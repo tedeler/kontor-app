@@ -5233,3 +5233,15 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   `betragLesen` von dort weiter, damit alle Aufrufer es bekommen. Exakt mit BigInt-Brüchen, keine Gleitkommazahlen;
   gerundet wird nur das Ergebnis. Der Dezimalpunkt ist neu erlaubt, außer er bildet eine Tausendergruppe.
 - Server unverändert (er bekommt weiter ganze Cent).
+
+## D-336 Split-Dialog: ein Kontofeld mit Liste statt Filterfeld und Auswahl (ersetzt D-334, 2026-11-28)
+
+- **Anlass (Auftraggeber, mit Bildschirmfoto):** „deine ui für den split ist total unverständlich“. D-334 setzte je
+  Zeile ein Filterfeld über die Auswahl: doppelt so hohe Zeilen, abgeschnittene Platzhalter, keine Beschriftung, und
+  bei schmalem Dialog waren Betrag und Notiz kaum zu sehen.
+- **Jetzt:** ein Eingabefeld je Zeile, in das man tippt; die gefilterte, gruppierte Liste klappt darunter auf
+  (`oberflaeche.md` 59). Spaltenköpfe, Platzhalter „Notiz“ und „0,00“, kürzere Knöpfe. Im schmalen Dialog (Container
+  unter 36rem) steht das Kontofeld über die ganze Breite, darunter Betrag, Notiz und Knöpfe.
+- **Vertrag geändert:** `split-konto-<i>` ist kein `<select>` mehr; Tests wählen über `split-option-<id>` (Hilfe
+  `m8.split_konto_waehlen`) und prüfen `data-konto-id`. `split-filter-<i>` entfällt.
+- Die Liste öffnet nicht schon beim Fokus: Sonst schob sie beim ersten Klick auf einen anderen Knopf die Zeilen weg.

@@ -56,7 +56,7 @@ def test_split_bearbeiten(daten, neue_seite, geraet):
     assert gesamt > 600
     d = _split_oeffnen(seite, geraet, bid)
     for i, s in enumerate(b["splits"]):
-        expect(d.get_by_test_id(f"split-konto-{i}")).to_have_value(str(s["konto_id"]))
+        expect(d.get_by_test_id(f"split-konto-{i}")).to_have_attribute("data-konto-id", str(s["konto_id"]))
         assert m8.lies_betrag(d.get_by_test_id(f"split-betrag-{i}").input_value()) == s["betrag"]
     expect(d.get_by_test_id("split-rest")).to_have_attribute("data-betrag", "0")
     i_gegen = [s["id"] for s in b["splits"]].index(gegen["id"])
@@ -66,7 +66,7 @@ def test_split_bearbeiten(daten, neue_seite, geraet):
     expect(d.get_by_test_id("split-rest")).to_have_attribute("data-betrag", str(-teil))
     expect(d.get_by_test_id("split-speichern")).to_be_disabled()
     d.get_by_test_id("split-hinzufuegen").click()
-    d.get_by_test_id("split-konto-2").select_option(str(haushalt))
+    m8.split_konto_waehlen(d, 2, haushalt)
     d.get_by_test_id("split-betrag-2").fill(m8.eingabe_betrag(teil))
     d.get_by_test_id("split-memo-2").fill("Spülmittel")
     d.get_by_test_id("split-betrag-2").press("Tab")

@@ -438,10 +438,12 @@ html.zieht, html.zieht * { cursor: grabbing !important; }
 .split-aktionen { display: flex; flex-wrap: wrap; gap: .35rem; }
 .split-vorlage { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; margin-top: .4rem; }
 .split-vorlage .feld { flex: 1 1 14rem; margin-bottom: 0; }
-[data-layout="mobil"] .split-zeile { grid-template-columns: 1fr 6.5rem; }
-[data-layout="mobil"] .split-zeile select, [data-layout="mobil"] .split-konto-wahl, [data-layout="mobil"] .split-aktionen { grid-column: 1 / -1; }
 .split-tabelle input, .split-tabelle select { width: 100%; }
-.split-konto-wahl { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+/* D-336: Kontofeld als Combobox, Liste klappt unter der Zeile auf; Spaltenköpfe */
+.split-zeile > .split-konto-liste { grid-column: 1 / -1; max-height: 15rem; margin-top: 0; }
+.split-kopf { font-size: .8rem; color: var(--text-2, inherit); margin-bottom: .1rem; }
+.split-tabelle input.zahl { text-align: right; font-variant-numeric: tabular-nums; }
+.split-fest input:disabled { opacity: .75; }
 .dialog-details { align-self: flex-end; width: 100%; }
 .loeschen-zahlen { padding-left: 1.2rem; }
 
@@ -2006,3 +2008,13 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 /* D-335: Betrag in den Einzelheiten mit Stift und Editor */
 .dk-betrag-feld { display: inline-flex; align-items: center; gap: .25rem; }
 .dk-betrag-editor { width: 9rem; text-align: right; font-variant-numeric: tabular-nums; }
+/* D-336: schmaler Dialog (auch Handy): Kontofeld über die ganze Breite, darunter Betrag, Notiz, Knöpfe */
+.split-tabelle { container-type: inline-size; }
+.split-zeile { grid-auto-flow: row dense; }
+.split-aktionen .knopf { white-space: nowrap; }
+@container (max-width: 36rem) {
+  .split-zeile { grid-template-columns: 7rem minmax(0, 1fr) auto; padding-bottom: .35rem; border-bottom: 1px solid var(--rand); }
+  .split-zeile > .split-konto, .split-zeile > .split-konto-liste { grid-column: 1 / -1; }
+  .split-zeile > .split-aktionen { grid-column: auto; flex-wrap: nowrap; }
+  .split-kopf { display: none; }
+}

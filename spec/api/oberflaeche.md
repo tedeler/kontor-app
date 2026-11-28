@@ -451,9 +451,8 @@ Dialog in `dialog-fehler` (`role="alert"`); der Dialog bleibt dann offen.
 ### 9.3 Split-Dialog (`split-dialog`)
 
 - Je Split eine Zeile `split-zeile-<i>` (`i` = 0, 1, … in Reihenfolge der
-  Splits) mit `split-konto-<i>` (`<select>`, alle Konten, Wert = ID,
-  Beschriftung = Pfad; seit D-334 in Gruppen `<optgroup>` „Kategorien“, „Konten“, „Sonstige“ und mit Filterfeld
-  `split-filter-<i>` darüber, siehe 57), `split-betrag-<i>` (Euro mit Vorzeichen wie
+  Splits) mit `split-konto-<i>` (seit D-336 ein Eingabefeld mit Liste, Pfad als Wert, gewählte ID in
+  `data-konto-id`, siehe 59; bis dahin `<select>`), `split-betrag-<i>` (Euro mit Vorzeichen wie
   gespeichert, 5), `split-memo-<i>` und `split-entfernen-<i>`.
 - `split-hinzufuegen` hängt eine leere Zeile an (nächster Index).
   `split-rest` zeigt die Summe aller Beträge (`data-betrag`).
@@ -3896,3 +3895,19 @@ Mehrfachdialoge) nimmt außer einer Zahl auch eine Rechnung:
   das Gegenstück (beim Kreditkonto zurückgerechnet, D-312). Erfolgsmeldung „Betrag geändert.“
 - **Mehr Splits:** Der Split-Dialog öffnet mit dem neuen Betrag im Split des Kontos der Ansicht und dem Hinweis
   `split-betrag-hinweis`; die übrigen Teile passt man dort an, gespeichert wird erst mit `split-speichern`.
+
+## 59. Split-Dialog: ein Kontofeld je Zeile (D-336, ersetzt 57)
+
+- Über den Zeilen stehen die Spaltenköpfe „Kategorie / Konto“, „Betrag €“, „Notiz“ (im schmalen Dialog ausgeblendet).
+- `split-konto-<i>` ist ein Eingabefeld (`role="combobox"`). Es zeigt den Pfad des gewählten Kontos; die ID steht in
+  `data-konto-id` (leer ohne Wahl). Platzhalter „Kategorie oder Konto…“.
+- Klick, Tippen oder ↓ öffnen darunter die Liste `split-konto-liste-<i>` (`role="listbox"`) mit den Gruppen
+  „Kategorien“ (Ausgaben, Einnahmen), „Konten“ (Giro-, Spar-, Kreditkonten) und „Sonstige“, je in Baumfolge; leere
+  Gruppen fehlen. Fokus allein öffnet sie nicht. Einträge `split-option-<id>`.
+- Tippen filtert (alle Wörter im Pfad, ohne Groß-/Kleinschreibung und Umlaute wie 9.4); markiert ist der erste
+  Treffer, ohne Treffer „Keine Treffer“. ↑/↓ markieren umlaufend, Enter oder Klick wählen; Enter springt danach zu
+  `split-betrag-<i>`. Esc schließt nur die Liste und stellt die bisherige Wahl wieder her; Verlassen ebenso.
+- Feste Zeilen (D-329) zeigen ein gesperrtes Feld mit dem Kontonamen.
+- `split-ausgleichen-<i>` heißt „Ausgleichen“, `split-entfernen-<i>` ist „✕“ (Beschriftung für Vorleser unverändert).
+- Schmaler Dialog (unter 36rem, auch am Handy): Kontofeld über die ganze Breite, darunter Betrag, Notiz und Knöpfe;
+  die Liste erscheint direkt unter dem Kontofeld.

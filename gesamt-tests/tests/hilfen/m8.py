@@ -641,3 +641,13 @@ def gleiche_herkunft(url: str, herkunft: str) -> bool:
 
 def chromium_pfad() -> str | None:
     return os.environ.get("KONTOR_TESTS_CHROMIUM") or None
+
+
+def split_konto_waehlen(dialog, i: int, konto_id: int):
+    """D-336: Kontofeld ``split-konto-<i>`` des Split-Dialogs (Combobox) öffnen und ``split-option-<id>`` wählen."""
+    from playwright.sync_api import expect
+
+    feld = dialog.get_by_test_id(f"split-konto-{i}")
+    feld.click()
+    dialog.get_by_test_id(f"split-konto-liste-{i}").get_by_test_id(f"split-option-{konto_id}").click()
+    expect(feld).to_have_attribute("data-konto-id", str(konto_id))
