@@ -717,7 +717,7 @@ class Kontoansicht {
     const z = this.zeilen.get(ziel);
     if (z && !this.virtual) {
       const links = this.listenSpalte ? this.listenSpalte.scrollLeft : 0;
-      z.scrollIntoView({ block: "center" });
+      this.mittigRollen(z);
       if (this.listenSpalte) this.listenSpalte.scrollLeft = links;
     }
   }
@@ -1852,6 +1852,16 @@ class Kontoansicht {
   }
 
   /** Höhe des klebenden Spaltenkopfs: so viel verdeckt er am oberen Rand der rollenden Liste (D-288). */
+  /** Zeile in die Mitte der Liste rollen. Das `scroll-padding-top` aus `fokussieren` (D-288) gilt dabei nicht: Chrome ab
+   *  etwa Version 158 bezieht es auch bei `block: "center"` ein, ältere nicht; so liegt die Zeile überall gleich (D-328). */
+  mittigRollen(z) {
+    const s = this.scrollBehaelter();
+    const alt = s.style.scrollPaddingTop;
+    s.style.scrollPaddingTop = "0px";
+    z.scrollIntoView({ block: "center" });
+    s.style.scrollPaddingTop = alt;
+  }
+
   kopfUeberstand() {
     const kopf = this.liste.querySelector(".liste-kopf");
     return kopf && getComputedStyle(kopf).position === "sticky" ? kopf.offsetHeight : 0;
@@ -3064,7 +3074,7 @@ class Kontoansicht {
     const z = this.zeilen.get(id);
     if (!z) return;
     const links = this.listenSpalte ? this.listenSpalte.scrollLeft : 0;
-    if (!this.virtual) z.scrollIntoView({ block: "center" });
+    if (!this.virtual) this.mittigRollen(z);
     if (this.listenSpalte) this.listenSpalte.scrollLeft = links;
     z.classList.add("sprung-ziel");
     setTimeout(() => z.classList.remove("sprung-ziel"), 2000);
