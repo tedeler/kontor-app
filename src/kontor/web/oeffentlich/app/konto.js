@@ -1463,6 +1463,37 @@ class Kontoansicht {
       this.stift(feld, `${name} bearbeiten`, () => this.detailBearbeiten(b, feld, wertEl), gesperrt));
   }
 
+  /** D-335: Betrag in den Einzelheiten bearbeiten; Eingabe als Zahl oder Rechnung, Enter übernimmt, Esc bricht ab. */
+  detailBetrag(b, stiftEl) {
+    const feldEl = stiftEl.closest(".dk-betrag-feld");
+    const anzeige = feldEl && tid("details-betrag", feldEl);
+    if (!anzeige) return;
+    const eigen = b.splits.find((s) => this.sichtKonten().has(s.konto_id));
+    const alt = betragEingabeText(eigen.betrag * this.vz);
+    const editor = h("input", { type: "text", inputmode: "decimal", value: alt, "aria-label": "Betrag",
+      class: "inline-editor dk-betrag-editor", tid: "inline-editor", "data-feld": "betrag",
+      title: "Betrag oder Rechnung, z. B. 12,50*3" });
+    let fertig = false;
+    const zurueck = () => { if (editor.isConnected) editor.replaceWith(anzeige); };
+    const uebernehmen = async () => {
+      if (fertig) return;
+      const cent = betragLesen(editor.value);
+      if (editor.value !== alt && (cent === null || cent === "")) { editor.setAttribute("aria-invalid", "true"); return; }
+      fertig = true;
+      zurueck();
+      if (editor.value !== alt) await this.betragAendern(b, cent, stiftEl);
+    };
+    editor.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") { e.preventDefault(); uebernehmen(); }
+      else if (e.key === "Escape") { e.preventDefault(); fertig = true; zurueck(); stiftEl.focus(); }
+    });
+    editor.addEventListener("blur", () => { if (!fertig) { fertig = true; zurueck(); } });
+    anzeige.replaceWith(editor);
+    editor.focus();
+    editor.select();
+  }
+
   /** Editor sitzt in der Einzelheiten-Zeile, nicht in der Liste. */
   detailBearbeiten(b, feld, wertEl) {
     if (feld !== "status" && (b.abgestimmt || b.status === "abgeglichen")) {
@@ -1558,7 +1589,10 @@ class Kontoansicht {
       h("div", { class: "dk-kopf-oben" },
         this.detailZeile(b, "empfaenger", "Empfänger", b.empfaenger ? nameAnzeige(b.empfaenger.name) : h("span", { class: "leer" }, "ohne Empfänger"),
           gesperrt, { klasse: "dk-empfaenger", ohneName: true }),
-        betrag === null ? null : betragEl("span", betrag, { class: "dk-betrag", tid: "details-betrag" })),
+        betrag === null ? null : h("span", { class: "dk-betrag-feld", "data-feld": "betrag" },
+          betragEl("span", betrag, { class: "dk-betrag", tid: "details-betrag" }),
+          // D-335: Betrag änderbar (auch als Rechnung), bei mehreren Teilen über den Split-Dialog
+          this.stift("betrag", "Betrag bearbeiten", (el) => this.detailBetrag(b, el), gesperrt || !this.betragBearbeitbar(b)))),
       h("div", { class: "dk-kopf-unten" },
         this.detailZeile(b, "datum", "Datum", h("span", null, h("span", { class: "dk-wochentag" }, wochentag(b.datum)), datumText(b.datum)),
           gesperrt, { klasse: "dk-datum", ohneName: true }),
@@ -3596,7 +3630,7 @@ class Kontoansicht {
       return;
     }
     if (feld === "betrag" && !this.betragBearbeitbar(b)) {
-      melde("hinweis", "Den Betrag dieser Buchung über „Splitten…“ bearbeiten.");
+      melde("hinweis", "Die Buchung hat keinen oder mehrere Teile in diesem Konto. Den Betrag über „Splitten…“ bearbeiten.");
       return;
     }
     const gegen = gegensplits(b);
@@ -3685,10 +3719,10 @@ class Kontoansicht {
       if (wert === alt || (feld === "datum" && !wert) || (feld === "kategorie" && !wert)) return;
       if (feld === "status") { await this.statusSetzen([id], wert, z); return; }
       if (feld === "betrag" && cent === null) return;
+      if (feld === "betrag") { await this.betragAendern(b, cent, z); return; }
       if (feld === "kategorie") { await this.kategorieSetzen([id], Number(wert)); return; }
       try {
         await aktion(() => {
-          if (feld === "betrag") return api("PUT", `/api/buchungen/${id}/splits`, { splits: this.betragSplits(b, cent) });
           if (feld === "empfaenger") return api("PATCH", `/api/buchungen/${id}`, { empfaenger_id: wert === "" ? null : Number(wert) });
           return api("PATCH", `/api/buchungen/${id}`, { [feld]: wert });
         }, { erfolg: "Buchung geändert." });
@@ -3712,16 +3746,35 @@ class Kontoansicht {
   }
 
   /** 23.2: nicht gesperrt, genau zwei Splits, genau einer davon auf dem Konto der Ansicht. */
+  /** D-335: nicht gesperrt und genau ein Split im Konto der Ansicht (mit Unterkonten samt Nachfahren); die Zahl der
+   *  übrigen Splits ist gleich. */
   betragBearbeitbar(b) {
-    return !b.abgestimmt && b.status !== "abgeglichen" && b.splits.length === 2
-      && b.splits.filter((s) => s.konto_id === this.konto.id).length === 1;
+    const sicht = this.sichtKonten();
+    return !b.abgestimmt && b.status !== "abgeglichen" && b.splits.filter((s) => sicht.has(s.konto_id)).length === 1;
   }
 
-  /** Split auf dem Konto der Ansicht v (angezeigter Betrag, D-312: beim Kreditkonto umgedreht gespeichert), der andere
-   *  −v; Reihenfolge, Konten und Memos bleiben. */
+  /** Split im Konto der Ansicht v (angezeigter Betrag, D-312: beim Kreditkonto umgedreht gespeichert), der andere
+   *  −v; Reihenfolge, Konten und Memos bleiben. Nur für Buchungen mit zwei Splits. */
   betragSplits(b, v) {
     const w = v * this.vz;
-    return b.splits.map((s) => ({ konto_id: s.konto_id, betrag: s.konto_id === this.konto.id ? w : -w, memo: s.memo }));
+    const sicht = this.sichtKonten();
+    return b.splits.map((s) => ({ konto_id: s.konto_id, betrag: sicht.has(s.konto_id) ? w : -w, memo: s.memo }));
+  }
+
+  /** D-335: Betrag einer Buchung ändern (v = angezeigter Betrag in Cent). Mit zwei Splits folgt die Gegenseite;
+   *  sind es mehr, öffnet der Split-Dialog mit dem neuen Betrag, die übrigen Teile passt man dort an. */
+  async betragAendern(b, v, ausloeser) {
+    const sicht = this.sichtKonten();
+    const eigen = b.splits.find((s) => sicht.has(s.konto_id));
+    if (!eigen || eigen.betrag === v * this.vz) return;
+    if (b.splits.length !== 2) {
+      splitDialog(b, ausloeser, null, null, { vorgabe: { split_id: eigen.id, betrag: v * this.vz } });
+      return;
+    }
+    try {
+      await aktion(() => api("PUT", `/api/buchungen/${b.id}/splits`, { splits: this.betragSplits(b, v) }),
+        { erfolg: "Betrag geändert." });
+    } catch (e) { /* gemeldet; die Zelle zeigt wieder den Stand des Servers */ }
   }
 }
 

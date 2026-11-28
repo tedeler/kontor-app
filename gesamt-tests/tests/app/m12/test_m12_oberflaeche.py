@@ -389,11 +389,30 @@ def test_betrag_inline(starte_server, neue_seite):
     expect(zeile(seite, b["b2"]).locator('[data-feld="betrag"]')).to_have_attribute("data-betrag", "-12345")
     (a,) = aenderungen_seit(api, vor)
     assert a["aktion"] == "splits_ersetzen"
-    # drei Splits und gesperrte Buchung: kein Betrags-Editor
-    for x in ("b4", "b3"):
-        zelle = zeile(seite, b[x]).locator('[data-feld="betrag"]')
-        zelle.dblclick()
-        expect(zelle.get_by_test_id("inline-editor")).to_have_count(0)
+    # gesperrte Buchung: kein Betrags-Editor
+    zelle = zeile(seite, b["b3"]).locator('[data-feld="betrag"]')
+    zelle.dblclick()
+    expect(zelle.get_by_test_id("inline-editor")).to_have_count(0)
+    # D-335: Betrag in den Einzelheiten (stift-betrag), auch als Rechnung. Gesperrt: Stift deaktiviert
+    zeile(seite, b["b3"]).locator('[data-feld="betrag"]').click()
+    expect(tid(seite, "panel-details").get_by_test_id("stift-betrag")).to_be_disabled()
+    # zwei Splits: die Gegenseite folgt
+    m8.stift(seite, b["b2"], "betrag")
+    e = tid(seite, "panel-details").get_by_test_id("inline-editor")
+    e.fill("-(100+23,45)*2")
+    e.press("Enter")
+    warte_bis(lambda: [x["betrag"] for x in api.buchung_lesen(b["b2"])["splits"]] == [24690, -24690], text="Rechnung")
+    # drei Splits: der Split-Dialog öffnet mit dem neuen Betrag
+    m8.stift(seite, b["b4"], "betrag")
+    e = tid(seite, "panel-details").get_by_test_id("inline-editor")
+    e.fill("-40")
+    e.press("Enter")
+    d = tid(seite, "split-dialog")
+    expect(d).to_be_visible()
+    expect(d.get_by_test_id("split-betrag-hinweis")).to_be_visible()
+    assert m8.lies_betrag(d.get_by_test_id("split-betrag-0").input_value()) == -4000
+    d.get_by_test_id("split-abbrechen").click()
+    expect(d).to_be_hidden()
 
 
 def test_status_inline_mobil_ueber_kontextmenue(starte_server, neue_seite):

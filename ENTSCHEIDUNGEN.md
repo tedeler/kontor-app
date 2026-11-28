@@ -5222,3 +5222,14 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Entscheidung:** Die Auswahl bleibt ein `<select>` (Vertrag `oberflaeche.md` 9.3, Tests), bekommt Gruppen
   „Kategorien“, „Konten“, „Sonstige“ und je Zeile ein Filterfeld `split-filter-<i>` (`oberflaeche.md` 57). Der
   Filter wählt den ersten Treffer, damit Tippen und Enter ohne Maus genügen.
+
+## D-335 Betrag einer Buchung änderbar, Rechnungen als Eingabe (2026-11-28)
+
+- **Anlass (Auftraggeber):** „Der Betrag einer Buchung muss änderbar sein. Es sind mathematische Ausdrücke erlaubt.“
+  Bisher ging der Betrag nur über den Split-Dialog (seit 37.8 gibt es keinen Betrags-Editor in der Liste).
+- **Einzelheiten:** `stift-betrag` am Betrag (`oberflaeche.md` 58.2). Bei zwei Splits folgt die Gegenseite. Bei mehr
+  Splits ist nicht eindeutig, welcher Teil sich ändern soll; deshalb öffnet der Split-Dialog mit dem neuen Betrag.
+- **Rechnungen** in jedem Betragsfeld (`oberflaeche.md` 58.1): neues reines Modul `app/betrag.js`; `kern.js` gibt
+  `betragLesen` von dort weiter, damit alle Aufrufer es bekommen. Exakt mit BigInt-Brüchen, keine Gleitkommazahlen;
+  gerundet wird nur das Ergebnis. Der Dezimalpunkt ist neu erlaubt, außer er bildet eine Tausendergruppe.
+- Server unverändert (er bekommt weiter ganze Cent).

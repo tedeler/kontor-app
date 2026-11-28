@@ -2,7 +2,7 @@
 import {
   ApiFehler, BESTAND, aktion, anhaengen, api, betragEingabe, betragEl, betragLesen, betragText, datumText, ebeneOeffnen,
   ebeneSchliessen, fehlerText, h, kategorien, klasse, kontoNach, kontoPfad, baumFolge, melde, neueId, normalisieren,
-  oberflaeche, passt,
+  istRechnung, oberflaeche, passt,
   personBestaetigt, stamm, tagHolen, tid, vorzeichen,
 } from "./kern.js";
 
@@ -642,12 +642,15 @@ function splitOptionenFuellen(select, optionen, filterText, gewaehlt) {
 /** D-329, D-333: Mit `alle` (mehrere Buchungen gleichen Betrags) und `sicht` (`{konto_id, unterkonten, ids}`, das
  *  Konto der Ansicht) gilt der Split für alle: der Split jeder Buchung im Konto der Ansicht bleibt – Bestandskonto
  *  oder Kategorie –, die übrigen Zeilen ersetzen ihre anderen Splits. Vorbelegt wird mit `buchung`. */
-export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
+/** `optionen.vorgabe` (D-335): `{split_id, betrag}` – neuer Betrag für einen Split, die übrigen passt man an. */
+export function splitDialog(buchung, ausloeser, alle = null, sicht = null, optionen = {}) {
   const mehrfach = Array.isArray(alle) && alle.length > 1 && !!sicht;
   const istFest = (id) => mehrfach && sicht.ids.has(id);
   dialog("split-dialog", mehrfach ? `${alle.length} Buchungen splitten` : "Buchung splitten", (inhalt, d) => {
     const zeilen = buchung.splits.map((s) => ({ konto_id: s.konto_id, betrag: betragEingabe(s.betrag), memo: s.memo,
-      fest: istFest(s.konto_id) }));
+      fest: istFest(s.konto_id),
+      betrag_neu: optionen.vorgabe && s.id === optionen.vorgabe.split_id }));
+    for (const z of zeilen) if (z.betrag_neu) z.betrag = betragEingabe(optionen.vorgabe.betrag);
     const tabelle = h("div", { class: "split-tabelle" });
     const rest = h("output", { tid: "split-rest", class: "betrag", "data-betrag": "0" });
     const speichern = knopf("Speichern", { tid: "split-speichern", class: "knopf knopf-haupt" });
@@ -706,6 +709,11 @@ export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
         const betrag = h("input", { type: "text", inputmode: "decimal", tid: `split-betrag-${i}`, value: z.betrag,
           "aria-label": `Betrag von Split ${i + 1} in Euro` });
         betrag.addEventListener("input", () => { z.betrag = betrag.value; pruefen(); });
+        // D-335: eine Rechnung („12,50*3“) wird beim Verlassen durch ihr Ergebnis ersetzt
+        betrag.addEventListener("blur", () => {
+          const c = betragLesen(betrag.value);
+          if (typeof c === "number" && istRechnung(betrag.value)) { z.betrag = betragEingabe(c); betrag.value = z.betrag; }
+        });
         const memo = h("input", { type: "text", tid: `split-memo-${i}`, value: z.memo, maxlength: "1000",
           "aria-label": `Memo von Split ${i + 1}` });
         memo.addEventListener("input", () => { z.memo = memo.value; });
@@ -811,6 +819,9 @@ export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
     const vorlageWahl = h("select", { tid: "split-vorlage-wahl", "aria-label": "Split-Vorlage übernehmen", disabled: true },
       h("option", { value: "" }, "– Vorlage übernehmen –"));
     const vorlageHinweis = h("p", { class: "hinweis", tid: "split-vorlage-hinweis", hidden: true });
+    const betragHinweis = optionen.vorgabe ? h("p", { class: "hinweis", tid: "split-betrag-hinweis" },
+      "Der neue Betrag ist eingetragen. Die übrigen Teile so anpassen, dass die Summe 0 ist, etwa mit „Split Ausgleichen“.")
+      : "";
     let vorlagen = [];
     api("GET", "/api/vorlagen").then((liste) => {
       vorlagen = liste;
@@ -851,7 +862,7 @@ export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
         + "wird für alle dieselbe Aufteilung.") : null;
     // „Zur Vorlage machen“ nur, wenn alle denselben Empfänger haben (die Vorlage gilt über den Empfänger)
     const vorlageZeigen = !mehrfach || alle.every((b) => empfName(b) === empfName(buchung));
-    inhalt.append(kopf, verschieden || "", feld("Split-Vorlage", vorlageWahl), vorlageHinweis, tabelle, hinzufuegen, rest,
+    inhalt.append(kopf, betragHinweis, verschieden || "", feld("Split-Vorlage", vorlageWahl), vorlageHinweis, tabelle, hinzufuegen, rest,
     vorlageZeigen ? h("div", { class: "split-vorlage" }, feld("Name der Vorlage", vorlageName), vorlageKnopf) : "",
     knopfLeiste(speichern, knopf("Abbrechen", { tid: "split-abbrechen", onclick: () => d.schliessen(null) })));
   }, { ausloeser, klasse: "dialog-breit" });

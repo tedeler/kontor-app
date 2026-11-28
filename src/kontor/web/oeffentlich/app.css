@@ -2003,3 +2003,6 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 @media (prefers-reduced-motion: reduce) { .baum-eintrag[data-frisch="ja"] > .baum-zeile { animation: none; outline: 2px solid var(--erfolg); } }
 .ziel-suche { width: 100%; margin-bottom: .5rem; }
 [data-testid="ziel-liste"] mark { background: var(--akzent-hell); color: inherit; border-radius: 2px; }
+/* D-335: Betrag in den Einzelheiten mit Stift und Editor */
+.dk-betrag-feld { display: inline-flex; align-items: center; gap: .25rem; }
+.dk-betrag-editor { width: 9rem; text-align: right; font-variant-numeric: tabular-nums; }

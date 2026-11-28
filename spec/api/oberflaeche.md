@@ -3872,3 +3872,27 @@ im Kontoblatt eines Bankkontos. Seit D-316 ohne Dialog: die Datei wird direkt he
   eingegebenen Wörter enthält (ohne Groß-/Kleinschreibung und Umlaute, wie die Kategorieauswahl 9.4). Ist die
   bisherige Wahl herausgefiltert, wird der erste Treffer gewählt; ohne Treffer bleibt sie, mit „– keine Treffer –“.
 - Im Filterfeld wählen ↑/↓ unter den Treffern (umlaufend), Enter springt zu `split-betrag-<i>`.
+
+## 58. Betrag ändern, Rechnungen als Eingabe (D-335, ergänzt 5, 9.3, 37.8)
+
+### 58.1 Rechnungen statt Zahlen
+
+Jedes Eingabefeld für einen Betrag in Euro (Split-Dialog, Betrag in den Einzelheiten, Erfassen, Filter- und
+Mehrfachdialoge) nimmt außer einer Zahl auch eine Rechnung:
+- Zahlen mit Dezimalkomma und Tausenderpunkten wie bisher (`1.234,56`); neu auch Dezimalpunkt (`12.5`), wenn er keine
+  Tausendergruppe bildet (`1.234` bleibt 1 234 €).
+- `+ - * /` (auch `× ÷ : −`), Klammern, Vorzeichen, Punkt vor Strich, Leerzeichen.
+- Exakt gerechnet, das Ergebnis auf ganze Cent gerundet (halbe Cent vom Nullpunkt weg). Syntaxfehler und Division
+  durch 0 sind ungültig (`aria-invalid="true"`, keine Anfrage).
+- Im Split-Dialog ersetzt beim Verlassen des Feldes das Ergebnis die Rechnung.
+
+### 58.2 Betrag in den Einzelheiten
+
+- Neben `details-betrag` steht `stift-betrag` „Betrag bearbeiten“. Er ist deaktiviert bei gesperrten Buchungen und
+  wenn die Buchung keinen oder mehrere Splits im Konto der Ansicht hat (mit Unterkonten samt Nachfahren).
+- Der Stift ersetzt den Betrag durch den Editor `inline-editor` (`data-feld="betrag"`, angezeigter Betrag, Text
+  markiert). Enter übernimmt, Esc und Verlassen brechen ab; unveränderter Wert → keine Anfrage.
+- **Zwei Splits:** `PUT /api/buchungen/{id}/splits`; der Split im Konto der Ansicht bekommt den neuen Betrag, der andere
+  das Gegenstück (beim Kreditkonto zurückgerechnet, D-312). Erfolgsmeldung „Betrag geändert.“
+- **Mehr Splits:** Der Split-Dialog öffnet mit dem neuen Betrag im Split des Kontos der Ansicht und dem Hinweis
+  `split-betrag-hinweis`; die übrigen Teile passt man dort an, gespeichert wird erst mit `split-speichern`.
