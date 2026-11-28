@@ -846,6 +846,68 @@ def mehrfach_loeschen(con, ids: list[int]) -> dict:
     return {"geloescht": ids, "anzahl": len(ids)}
 
 
+def _mehrfach_laden(con, ids: list[int]) -> list[dict]:
+    """Gemeinsamer Anfang der Mehrfach-Endpunkte: unbekannte Buchungen 422, sonst alle laden."""
+    fehlend = sorted(set(ids) - _vorhandene_buchungen(con, ids))
+    if fehlend:
+        raise ApiFehler(422, "referenz_unbekannt", "Unbekannte Buchungen.", {"buchung_ids": fehlend})
+    return buchungen_laden(con, ids)
+
+
+def _gesperrte_ablehnen(buchungen: list[dict]) -> None:
+    gesperrt = [b["id"] for b in buchungen if ist_gesperrt(b)]
+    if gesperrt:
+        raise ApiFehler(409, "buchung_gesperrt", "Gesperrte Buchungen können nicht geändert werden.",
+                        {"buchung_ids": gesperrt})
+
+
+def mehrfach_splits(con, ids: list[int], teile: list[dict]) -> dict:
+    """D-329: einen Split auf mehrere Buchungen anwenden, atomar. Jede Buchung behält ihren einzigen Split auf
+    einem Bestandskonto; ``teile`` ersetzen alle übrigen Splits. Prüfreihenfolge: unbekannte Buchungen, unbekannte
+    Konten (422 ``referenz_unbekannt``), nicht genau ein Bestandssplit (422 ``split_unmoeglich``), Summe passt
+    nicht (422 ``betrag_abweichend``), gesperrte Buchungen (409)."""
+    ids = sorted(ids)
+    buchungen = _mehrfach_laden(con, ids)
+    art_von = kontoarten(con)
+    konten = {t["konto_id"] for t in teile}
+    if konten - set(art_von):
+        raise ApiFehler(422, "referenz_unbekannt", "Ein Split verweist auf ein unbekanntes Konto.",
+                        {"konto_ids": sorted(konten - set(art_von))})
+    eigen = {b["id"]: [s for s in b["splits"] if art_von[s["konto_id"]] in BESTAND] for b in buchungen}
+    unmoeglich = [bid for bid, sp in eigen.items() if len(sp) != 1]
+    if unmoeglich:
+        raise ApiFehler(422, "split_unmoeglich",
+                        "Mehrere Buchungen lassen sich nur splitten, wenn jede genau einen Split auf einem "
+                        "Bestandskonto hat.", {"buchung_ids": unmoeglich})
+    summe = sum(t["betrag"] for t in teile)
+    abweichend = [bid for bid, (s,) in eigen.items() if s["betrag"] + summe != 0]
+    if abweichend:
+        raise ApiFehler(422, "betrag_abweichend", "Die Teile passen nicht zum Betrag der Buchungen.",
+                        {"buchung_ids": abweichend})
+    _gesperrte_ablehnen(buchungen)
+    for bid, (s,) in eigen.items():
+        neu = [{"konto_id": s["konto_id"], "betrag": s["betrag"], "memo": s["memo"]}]
+        neu += [{"konto_id": t["konto_id"], "betrag": t["betrag"], "memo": t.get("memo", "")} for t in teile]
+        _splits_regeln(con, neu)
+        splits_schreiben(con, bid, neu)
+    vorschlag_entfernen(con, ids)
+    von_hand_zugeordnet(con, ids)
+    return {"geaendert": ids, "anzahl": len(ids)}
+
+
+def mehrfach_vorzeichen(con, ids: list[int]) -> dict:
+    """D-330: bei jeder Buchung das Vorzeichen aller Splits umkehren, atomar. Status, Tags, Memos und Herkunft
+    bleiben; offene Dublettenverdachte der Buchungen entfallen (sie beruhen auf dem alten Betrag)."""
+    ids = sorted(ids)
+    _gesperrte_ablehnen(_mehrfach_laden(con, ids))
+    for teil in _stueckweise(ids):
+        con.execute(f"UPDATE split SET betrag = -betrag WHERE buchung_id IN ({_platzhalter(len(teil))})",
+                    [sichere_id(x) for x in teil])
+    for bid in ids:
+        _offene_verdachte_entfernen(con, bid)
+    return {"geaendert": ids, "anzahl": len(ids)}
+
+
 # ============================================================ Buchungsliste
 
 SORTIERUNGEN = ("datum", "-datum", "betrag", "-betrag", "empfaenger", "-empfaenger")

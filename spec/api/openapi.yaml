@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.29.0
+  version: 2.30.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -770,6 +770,71 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/MehrfachLoeschErgebnis"}
+        "409":
+          description: "`buchung_gesperrt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422":
+          description: "`validierung`, `referenz_unbekannt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/buchungen/mehrfach/splits:
+    post:
+      tags: [buchungen]
+      operationId: mehrfachSplits
+      summary: "D-329: Einen Split auf mehrere Buchungen gleichen Betrags anwenden (datenmodell.md 22.1)"
+      description: |
+        Atomar. Jede Buchung behält ihren einzigen Split auf einem Bestandskonto;
+        `teile` ersetzen alle übrigen Splits. Prüfreihenfolge: 422 `validierung`,
+        422 `referenz_unbekannt` (Buchungen: `details.buchung_ids`; Konten:
+        `details.konto_ids`), 422 `split_unmoeglich`, 422 `betrag_abweichend`
+        (je `details.buchung_ids`), 409 `buchung_gesperrt`. Eine Änderung
+        `mehrfach_splits`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MehrfachSplits"}
+      responses:
+        "200":
+          description: Gesplittet
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MehrfachErgebnis"}
+        "409":
+          description: "`buchung_gesperrt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422":
+          description: "`validierung`, `referenz_unbekannt`, `split_unmoeglich`, `betrag_abweichend`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/buchungen/mehrfach/vorzeichen:
+    post:
+      tags: [buchungen]
+      operationId: mehrfachVorzeichen
+      summary: "D-330: Vorzeichen aller Splits mehrerer Buchungen umkehren (datenmodell.md 22.2)"
+      description: |
+        Atomar. Prüfreihenfolge: 422 `validierung`, 422 `referenz_unbekannt`,
+        409 `buchung_gesperrt` (je `details.buchung_ids`). Eine Änderung
+        `mehrfach_vorzeichen`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MehrfachLoeschen"}
+      responses:
+        "200":
+          description: Umgekehrt
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MehrfachErgebnis"}
         "409":
           description: "`buchung_gesperrt`"
           content:
@@ -5513,6 +5578,22 @@ components:
           minItems: 1
           uniqueItems: true
           items: {type: integer}
+
+    MehrfachSplits:
+      type: object
+      additionalProperties: false
+      description: D-329 (`datenmodell.md` 22.1)
+      required: [buchung_ids, teile]
+      properties:
+        buchung_ids:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: integer}
+        teile:
+          type: array
+          minItems: 1
+          items: {$ref: "#/components/schemas/SplitNeu"}
 
     MehrfachLoeschErgebnis:
       type: object

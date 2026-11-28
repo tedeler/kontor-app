@@ -3833,3 +3833,30 @@ im Kontoblatt eines Bankkontos. Seit D-316 ohne Dialog: die Datei wird direkt he
    gewöhnliche Tags stehen.
 7. **Farben:** Personen-Tags und `person-knopf` tragen `data-farbe` = Platz der Person in der Liste modulo 8
    (`0` … `7`); jede der acht Farben hat eine Fassung für hell und dunkel.
+
+## 56. Mehrere Buchungen splitten, Vorzeichen umkehren (Feature `split-mehrfach`, D-329, D-330, ergänzt 9.3, 11)
+
+### 56.1 Splitten mehrerer Buchungen
+
+- `km-splitten`, die Taste `x` und neu `mehrfach-splitten` in der Auswahlleiste („Splitten…“) wirken auf alle
+  markierten Buchungen. Bei genau einer bleibt alles wie in 9.3. Bei mehreren ist `km-splitten` nur aktiv, wenn
+  jede genau einen Split auf einem Bestandskonto hat, alle diesen mit gleichem Betrag und keine gesperrt ist;
+  sonst öffnet Taste bzw. Knopf keinen Dialog, sondern einen Hinweis mit dem Grund.
+- Der `split-dialog` heißt dann „n Buchungen splitten“, zeigt `split-mehrfach` (Anzahl und gemeinsamer Betrag)
+  und ist mit den Splits der fokussierten Buchung (sonst der ersten markierten) vorbelegt. Sind die Buchungen
+  bisher unterschiedlich aufgeteilt, erscheint `split-mehrfach-hinweis`.
+- Die Zeile des Bestandskontos ist fest: `split-konto-<i>` zeigt „Konto der jeweiligen Buchung“, Konto, Betrag und
+  Memo sind gesperrt, `split-ausgleichen-<i>` und `split-entfernen-<i>` fehlen. Alle übrigen Zeilen, „Split
+  hinzufügen“, „Split Ausgleichen“ und „Split-Vorlage“ wie in 9.3.
+- „Diesen Split zur Vorlage machen“ erscheint nur, wenn alle markierten Buchungen denselben Empfänger haben.
+- `split-speichern` sendet `POST /api/buchungen/mehrfach/splits` mit den markierten Buchungen und den nicht festen
+  Zeilen als `teile`. Danach werden importierte und vorläufige Buchungen wie in D-272 für die Person bestätigt
+  (nicht, wenn ein Teil auf „Unkategorisiert“ bleibt). Ein Strg+Z nimmt den Split zurück.
+
+### 56.2 Vorzeichen umkehren
+
+- `km-vorzeichen` „Vorzeichen umkehren“ steht im Kontextmenü wie `km-verschieben` nur mit gehaltener Alt-Taste
+  (Alt+Rechtsklick, Alt+Umschalt+F10, Alt+Kontextmenütaste), mobil immer; anders als `km-verschieben` auch in der
+  Kategorie-Ansicht. Er wirkt auf alle markierten Buchungen, ohne Rückfrage, sofort im Blatt (D-289) und sendet
+  `POST /api/buchungen/mehrfach/vorzeichen`. Erfolgsmeldung „Vorzeichen umgekehrt.“ bzw. „Vorzeichen von n
+  Buchungen umgekehrt.“

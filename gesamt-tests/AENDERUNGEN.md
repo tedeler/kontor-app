@@ -98,3 +98,5 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `m8/test_m8_grundgeruest.py::test_mock_hinweis_immer_sichtbar[*-/kategorien]` | D-326: Statusmeldung am Seitenende verlängerte das Dokument | Anwendung korrigiert (Statusmeldung oben), Test unverändert |
 | `tests/conftest.py` (`_laufzeile`) | `ist_schnelllauf` aus kontor-tests fehlte; Absturz mit `-v` | Kopfzeile nennt die Auswahl (`--alle`) |
 
+| `tests/test_browser_tastenbelegung.py::test_tastaturhilfe_je_blatt` | D-329: „Splitten…“ ist mit zwei markierten Buchungen nicht mehr grau (Mehrfach-Split) | Prüfung des grauen Eintrags auf „Gehe zur Gegenbuchung“ umgestellt; „Splitten“ ist nicht grau |
+| `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-329, D-330: zwei neue Pfade `POST /api/buchungen/mehrfach/splits` und `…/vorzeichen` | Menge `OPERATIONEN_D329` ergänzt |

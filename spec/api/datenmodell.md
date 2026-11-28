@@ -794,3 +794,34 @@ die Aussage in 2 und Regel 2 für Konten anderer Klassen in 10.3. Einzelheiten:
   und der Summe der Bestandskonten geht der Kontostand eines Kreditkontos wie gespeichert negativ ein.
 - **Protokoll und Sicherung:** `inhaber` gehört zur Protokollform des Kontos (`protokoll.md` 27); Sicherung ab
   Schemaversion 12 mit Tabelle `konto_inhaber` (`sicherung.md` 16).
+
+## 22. Mehrere Buchungen splitten, Vorzeichen umkehren (Feature `split-mehrfach`, D-329, D-330)
+
+### 22.1 `POST /api/buchungen/mehrfach/splits`
+
+Körper `{buchung_ids: [int], teile: [SplitNeu]}`; `buchung_ids` mindestens 1, ohne Doppelte; `teile` mindestens 1
+(sonst 422 `validierung`). `teile` dürfen Kategorien und Bestandskonten nennen.
+
+Prüfreihenfolge:
+1. Unbekannte Buchungen → 422 `referenz_unbekannt` mit `details.buchung_ids` (aufsteigend); unbekannte Konten in
+   `teile` → 422 `referenz_unbekannt` mit `details.konto_ids`.
+2. Buchungen, die nicht genau einen Split auf einem Bestandskonto (Giro-, Spar-, Kreditkonto) haben, etwa
+   Umbuchungen → 422 `split_unmoeglich` mit `details.buchung_ids`.
+3. Buchungen, bei denen Bestandssplit und Summe der `teile` nicht 0 ergeben → 422 `betrag_abweichend` mit
+   `details.buchung_ids`. Gemeinsam splitten lassen sich also nur Buchungen gleichen Betrags (mit Vorzeichen).
+4. Gesperrte Buchungen (abgeglichen oder abgestimmt) → 409 `buchung_gesperrt` mit `details.buchung_ids`.
+
+Wirkung je Buchung: Der Bestandssplit bleibt mit Konto, Betrag und Memo; alle übrigen Splits werden durch `teile`
+ersetzt (in dieser Reihenfolge nach dem Bestandssplit). Ein offener Vorschlag entfällt, die Buchung gilt als von
+Hand zugeordnet, wie bei `PUT /api/buchungen/{id}/splits`. Atomar: Bei einem Fehler ändert sich nichts.
+Antwort 200 `{geaendert: [int] aufsteigend, anzahl}`. Protokoll: genau eine Änderung `mehrfach_splits`.
+
+### 22.2 `POST /api/buchungen/mehrfach/vorzeichen`
+
+Körper `{buchung_ids: [int]}` (mindestens 1, ohne Doppelte). Prüfreihenfolge: 422 `referenz_unbekannt`, 409
+`buchung_gesperrt` (je mit `details.buchung_ids`).
+
+Wirkung je Buchung: Jeder Split bekommt das umgekehrte Vorzeichen; die Buchung bleibt ausgeglichen. Datum,
+Empfänger, Verwendungszweck, Status, Vorschlag, Tags, Memos, Dokumente und Herkunftskennungen bleiben. Offene
+Dublettenverdachte, an denen die Buchung beteiligt ist, entfallen. Atomar. Antwort 200 `{geaendert, anzahl}`.
+Protokoll: genau eine Änderung `mehrfach_vorzeichen`.

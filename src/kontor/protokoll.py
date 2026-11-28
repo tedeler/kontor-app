@@ -77,6 +77,8 @@ BESCHREIBUNG = {
     "mehrfach_tags": "Tags mehrerer Buchungen geändert",
     "mehrfach_aendern": "Mehrere Buchungen geändert",
     "mehrfach_loeschen": "Mehrere Buchungen gelöscht", "mehrfach_verschieben": "Buchungen auf anderes Konto verschoben",
+    "mehrfach_splits": "Split auf mehrere Buchungen angewendet",
+    "mehrfach_vorzeichen": "Vorzeichen von Buchungen umgekehrt",
     "vorschlag_entscheiden": "Vorschlag entschieden", "mehrfach_vorschlag": "Vorschläge entschieden",
     "tag_anlegen": "Tag angelegt", "tag_umbenennen": "Tag umbenannt", "tag_loeschen": "Tag gelöscht",
     "empfaenger_anlegen": "Empfänger angelegt", "empfaenger_aendern": "Empfänger geändert",

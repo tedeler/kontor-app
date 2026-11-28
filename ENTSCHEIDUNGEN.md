@@ -5146,3 +5146,27 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   ist ein Auftrag, Tests oder Anwendung nachzuziehen. Grund: die abgewählten Tests waren unbemerkt veraltet.
 - **Nebenbei:** `gesamt-tests/tests/conftest.py` stürzte mit `-v` ab (`ist_schnelllauf` aus kontor-tests fehlte).
 
+
+## D-329 Mehrere Buchungen gleichen Betrags gemeinsam splitten (Feature `split-mehrfach`, 2026-11-28)
+
+- **Anlass:** Auftraggeber: Sind mehrere Buchungen mit gleichem Betrag markiert, soll ein Split wie gewohnt
+  definiert und auf alle angewendet werden.
+- **Entscheidung:** Neuer Endpunkt `POST /api/buchungen/mehrfach/splits` (`datenmodell.md` 22.1) statt einer Schleife
+  über `PUT …/splits`: atomar, eine Änderung, ein Rückgängig. Jede Buchung behält ihren einzigen Bestandssplit, die
+  übrigen Splits werden ersetzt. So bleibt jede Buchung auf ihrem Konto (auch bei Auswahl mit Unterkonten).
+- **Gleicher Betrag mit Vorzeichen.** Falsche Vorzeichen korrigiert man vorher mit D-330. Umbuchungen (zwei
+  Bestandssplits) sind ausgenommen: welcher Split „der eigene“ ist, wäre nicht eindeutig.
+- **Rückfragen ohne Antwort, nach Vorschlag entschieden:** vorbelegt mit der fokussierten Buchung, bei
+  unterschiedlicher bisheriger Aufteilung ein Hinweis; „Zur Vorlage machen“ nur bei gleichem Empfänger; eine
+  gesperrte Buchung bricht den ganzen Vorgang ab (409), statt übersprungen zu werden.
+- **Nebenbei:** `validierung.py` prüft `min_items` jetzt auch bei Objektlisten (bisher nur bei Listen einfacher Werte).
+
+## D-330 Vorzeichen von Buchungen umkehren (Feature `split-mehrfach`, 2026-11-28)
+
+- **Anlass:** Auftraggeber: Über das versteckte Kontextmenü (Alt+Rechtsklick) soll sich bei einer oder mehreren
+  Buchungen das Vorzeichen ändern lassen.
+- **Entscheidung:** `km-vorzeichen` im erweiterten Kontextmenü (wie `km-verschieben`, D-160), mobil immer, auch in
+  Kategorien. `POST /api/buchungen/mehrfach/vorzeichen` kehrt alle Splits um (Bestandskonto und Gegenseiten), damit
+  die Buchung ausgeglichen bleibt. Keine Rückfrage, weil Strg+Z die Umkehr in einem Schritt zurücknimmt.
+- **Status bleibt** (Rückfrage ohne Antwort): Umkehren bestätigt nicht, anders als ein Split von Hand (D-272).
+  Offene Dublettenverdachte der Buchung entfallen, weil sie auf dem alten Betrag beruhen.

@@ -10,11 +10,16 @@
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
+
+from kontor.app import create_app
+from kontor.config import KontorConfig
 
 
-@pytest.fixture
-def welt(client):
-    c = client
+@pytest.fixture(scope="module")
+def welt(tmp_path_factory):
+    """Ein Bestand für die ganze Datei (Zeitbudget der Core-Tests); jeder Test legt eigene Buchungen an."""
+    c = TestClient(create_app(KontorConfig(datenbank=tmp_path_factory.mktemp("split_mehrfach") / "k.sqlite3")))
     k = {}
     for name, art in (("Giro", "girokonto"), ("Spar", "sparkonto"), ("Versicherung", "aufwand"),
                       ("Haftpflicht", "aufwand"), ("Hausrat", "aufwand"), ("Gehalt", "ertrag")):
@@ -80,8 +85,8 @@ def test_betrag_abweichend(welt):
     vorher = _splits(c, a)
     r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, b], "teile": [
         {"konto_id": k["Haftpflicht"], "betrag": 1000}, {"konto_id": k["Hausrat"], "betrag": 2000}]})
-    assert r.status_code == 422 and r.json()["code"] == "betrag_abweichend"
-    assert r.json()["details"]["buchung_ids"] == [b]
+    assert r.status_code == 422 and r.json()["fehler"]["code"] == "betrag_abweichend"
+    assert r.json()["fehler"]["details"]["buchung_ids"] == [b]
     assert _splits(c, a) == vorher
 
 
@@ -91,8 +96,8 @@ def test_umbuchung_nicht_moeglich(welt):
     u = buchen("Giro", 3000, "Spar")   # zwei Bestandssplits
     r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, u], "teile": [
         {"konto_id": k["Haftpflicht"], "betrag": 3000}]})
-    assert r.status_code == 422 and r.json()["code"] == "split_unmoeglich"
-    assert r.json()["details"]["buchung_ids"] == [u]
+    assert r.status_code == 422 and r.json()["fehler"]["code"] == "split_unmoeglich"
+    assert r.json()["fehler"]["details"]["buchung_ids"] == [u]
 
 
 def test_prueffolge_und_sperre(welt):
@@ -101,14 +106,14 @@ def test_prueffolge_und_sperre(welt):
     b = buchen("Giro", 3000)
     teile = [{"konto_id": k["Haftpflicht"], "betrag": 3000}]
     r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, 99999], "teile": teile})
-    assert r.status_code == 422 and r.json()["code"] == "referenz_unbekannt"
-    assert r.json()["details"]["buchung_ids"] == [99999]
+    assert r.status_code == 422 and r.json()["fehler"]["code"] == "referenz_unbekannt"
+    assert r.json()["fehler"]["details"]["buchung_ids"] == [99999]
     r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a], "teile": [{"konto_id": 99999, "betrag": 3000}]})
-    assert r.status_code == 422 and r.json()["code"] == "referenz_unbekannt"
+    assert r.status_code == 422 and r.json()["fehler"]["code"] == "referenz_unbekannt"
     assert c.patch(f"/api/buchungen/{b}", json={"status": "abgeglichen"}).status_code == 200
     r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, b], "teile": teile})
-    assert r.status_code == 409 and r.json()["code"] == "buchung_gesperrt"
-    assert r.json()["details"]["buchung_ids"] == [b]
+    assert r.status_code == 409 and r.json()["fehler"]["code"] == "buchung_gesperrt"
+    assert r.json()["fehler"]["details"]["buchung_ids"] == [b]
     assert _splits(c, a) == sorted([(k["Giro"], -3000, "bank"), (k["Versicherung"], 3000, "")])
 
 
@@ -121,7 +126,7 @@ def test_prueffolge_und_sperre(welt):
 def test_validierung(welt, koerper):
     c, _, _ = welt
     r = c.post("/api/buchungen/mehrfach/splits", json=koerper)
-    assert r.status_code == 422 and r.json()["code"] == "validierung"
+    assert r.status_code == 422 and r.json()["fehler"]["code"] == "validierung"
 
 
 # ------------------------------------------------------------------ 2. Vorzeichen umkehren
@@ -147,10 +152,10 @@ def test_vorzeichen_fehler(welt):
     a = buchen("Giro", 3000)
     b = buchen("Giro", 3000)
     r = c.post("/api/buchungen/mehrfach/vorzeichen", json={"buchung_ids": [a, 99999]})
-    assert r.status_code == 422 and r.json()["code"] == "referenz_unbekannt"
+    assert r.status_code == 422 and r.json()["fehler"]["code"] == "referenz_unbekannt"
     assert c.patch(f"/api/buchungen/{b}", json={"status": "abgeglichen"}).status_code == 200
     r = c.post("/api/buchungen/mehrfach/vorzeichen", json={"buchung_ids": [a, b]})
-    assert r.status_code == 409 and r.json()["details"]["buchung_ids"] == [b]
+    assert r.status_code == 409 and r.json()["fehler"]["details"]["buchung_ids"] == [b]
     assert _splits(c, a) == sorted([(k["Giro"], -3000, "bank"), (k["Versicherung"], 3000, "")])
     for koerper in ({"buchung_ids": []}, {"buchung_ids": [a, a]}, {}):
         assert c.post("/api/buchungen/mehrfach/vorzeichen", json=koerper).status_code == 422
