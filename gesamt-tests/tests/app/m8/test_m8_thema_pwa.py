@@ -78,6 +78,9 @@ def test_installierbar_und_service_worker(server, neue_seite):
     assert reg == server.url + "/"
     cdp = seite.context.new_cdp_session(seite)
     fehler = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
+    # Chrome ab etwa Version 158 meldet für den neuen (nicht dauerhaften) Kontext des Tests stets „in-incognito“;
+    # das betrifft die Testumgebung, nicht Manifest oder Service Worker (D-328). Alle übrigen Gründe zählen weiter.
+    fehler = [f for f in fehler if f.get("errorId") != "in-incognito"]
     assert fehler == [], f"nicht installierbar: {fehler}"
     m = cdp.send("Page.getAppManifest")
     assert m.get("url", "").endswith("/oeffentlich/manifest.webmanifest") and not m.get("errors"), m

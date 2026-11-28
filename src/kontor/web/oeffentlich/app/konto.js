@@ -717,9 +717,10 @@ class Kontoansicht {
     const z = this.zeilen.get(ziel);
     if (z && !this.virtual) {
       const links = this.listenSpalte ? this.listenSpalte.scrollLeft : 0;
-      z.scrollIntoView({ block: "center" });
+      this.mittigRollen(z);
       if (this.listenSpalte) this.listenSpalte.scrollLeft = links;
     }
+    if (mitDom) this.mittigHalten(ziel);
   }
 
   // ---------------------------------------------------------------- Laden
@@ -1852,6 +1853,40 @@ class Kontoansicht {
   }
 
   /** Höhe des klebenden Spaltenkopfs: so viel verdeckt er am oberen Rand der rollenden Liste (D-288). */
+  /** Zeile in die Mitte des rollenden Behälters bringen, selbst gerechnet statt `scrollIntoView({ block: "center" })`:
+   *  Chrome 158 setzt die Zeile dabei rund 45 px tiefer als Chrome 153 (klebender Kopf, `scroll-padding`), D-328. Rollt
+   *  der Behälter nicht (Liste kürzer als die Ansicht), bleibt es beim Browser. */
+  mittigRollen(z) {
+    const s = this.scrollBehaelter();
+    if (!s || s.scrollHeight <= s.clientHeight) { z.scrollIntoView({ block: "center" }); return; }
+    const rz = z.getBoundingClientRect();
+    const rs = s.getBoundingClientRect();
+    s.scrollTop += rz.top + rz.height / 2 - (rs.top + s.clientTop + s.clientHeight / 2);
+  }
+
+  /** Nach einem Sprung: Ändert sich die Höhe der Liste kurz danach noch (Mehrfachleiste, Umbruch je nach Schrift),
+   *  wird das Ziel neu in die Mitte gesetzt – höchstens eine Sekunde lang, solange niemand selbst gerollt hat und der
+   *  Fokus auf dem Ziel liegt (D-328; vorher lag es auf schmaleren Schriften bis zu 45 px daneben). */
+  mittigHalten(id) {
+    if (this.mittigBeobachter) this.mittigBeobachter.disconnect();
+    const s = this.scrollBehaelter();
+    if (!s || typeof ResizeObserver === "undefined") return;
+    let stand = s.scrollTop;
+    const ende = performance.now() + 1000;
+    const nachziehen = () => {
+      if (performance.now() > ende || this.fokusId !== id || Math.abs(s.scrollTop - stand) > 1) {
+        this.mittigBeobachter.disconnect();
+        return;
+      }
+      if (this.virtual) this.slotZeigen(id, "center");
+      else { const z = this.zeilen.get(id); if (z && z.isConnected) this.mittigRollen(z); }
+      stand = s.scrollTop;
+    };
+    this.mittigBeobachter = new ResizeObserver(() => requestAnimationFrame(nachziehen));
+    this.mittigBeobachter.observe(s);
+    setTimeout(() => { if (this.mittigBeobachter) this.mittigBeobachter.disconnect(); }, 1100);
+  }
+
   kopfUeberstand() {
     const kopf = this.liste.querySelector(".liste-kopf");
     return kopf && getComputedStyle(kopf).position === "sticky" ? kopf.offsetHeight : 0;
@@ -3064,8 +3099,9 @@ class Kontoansicht {
     const z = this.zeilen.get(id);
     if (!z) return;
     const links = this.listenSpalte ? this.listenSpalte.scrollLeft : 0;
-    if (!this.virtual) z.scrollIntoView({ block: "center" });
+    if (!this.virtual) this.mittigRollen(z);
     if (this.listenSpalte) this.listenSpalte.scrollLeft = links;
+    this.mittigHalten(id);
     z.classList.add("sprung-ziel");
     setTimeout(() => z.classList.remove("sprung-ziel"), 2000);
   }

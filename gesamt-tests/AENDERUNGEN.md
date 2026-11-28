@@ -97,4 +97,6 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `m28/test_m28_kontoblatt.py::test_bestaetigen_vorlaeufig_bleibt_und_zuruecknehmen` | Tag und Status sind zwei Anfragen (wackelte) | wartet auf beides |
 | `m8/test_m8_grundgeruest.py::test_mock_hinweis_immer_sichtbar[*-/kategorien]` | D-326: Statusmeldung am Seitenende verlängerte das Dokument | Anwendung korrigiert (Statusmeldung oben), Test unverändert |
 | `tests/conftest.py` (`_laufzeile`) | `ist_schnelllauf` aus kontor-tests fehlte; Absturz mit `-v` | Kopfzeile nennt die Auswahl (`--alle`) |
+| `m8/test_m8_thema_pwa.py::test_installierbar_und_service_worker` | Chrome 158 (GitHub-Runner) meldet für den Testkontext „in-incognito“ | dieser Grund zählt nicht, alle übrigen weiter |
+| `m21/test_m21_oberflaeche.py::test_sprung_ueber_adresse_mittig[desktop]`, `::test_gegenbuchung_springt_mittig` | auf dem Runner 45 px neben der Mitte (Liste wurde nach dem Sprung niedriger) | Anwendung korrigiert (`mittigHalten`), Tests unverändert |
 
