@@ -99,10 +99,10 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `tests/conftest.py` (`_laufzeile`) | `ist_schnelllauf` aus kontor-tests fehlte; Absturz mit `-v` | Kopfzeile nennt die Auswahl (`--alle`) |
 | `m8/test_m8_thema_pwa.py::test_installierbar_und_service_worker` | Chrome 158 (GitHub-Runner) meldet für den Testkontext „in-incognito“ | dieser Grund zählt nicht, alle übrigen weiter |
 | `m21/test_m21_oberflaeche.py::test_sprung_ueber_adresse_mittig[desktop]`, `::test_gegenbuchung_springt_mittig` | auf dem Runner 45 px neben der Mitte (Liste wurde nach dem Sprung niedriger) | Anwendung korrigiert (`mittigHalten`), Tests unverändert |
-
 | `tests/test_browser_tastenbelegung.py::test_tastaturhilfe_je_blatt` | D-329: „Splitten…“ ist mit zwei markierten Buchungen nicht mehr grau (Mehrfach-Split) | Prüfung des grauen Eintrags auf „Gehe zur Gegenbuchung“ umgestellt; „Splitten“ ist nicht grau |
 | `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-329, D-330: zwei neue Pfade `POST /api/buchungen/mehrfach/splits` und `…/vorzeichen` | Menge `OPERATIONEN_D329` ergänzt |
 | `hilfen/erwartung.py` (`pruefe_buchbestand`, alle Import-Abnahmen) | D-331: Split-Memos, die den Verwendungszweck wiederholen, werden beim Import leer | Orakel wendet die Regel unabhängig auf die Erwartung an (`_ohne_zweck_in_splits`) |
 | `m8/test_m8_kontoansicht.py` (Finanzübersicht) | D-332 ersetzt D-317: Kreditkonten erscheinen in der Finanzübersicht mit gespeichertem (negativem) Saldo | Erwartung des angezeigten Texts auf den gespeicherten Saldo umgestellt |
 | `m28/test_m28_kontoblatt.py::test_kontextmenue_reihenfolge_und_kuerzel_nur_darstellung`, `m26/test_m26_oberflaeche.py::test_mehrfach_leiste_und_mehr_wie_rechtsklick` | D-330 (parallel gemergt): „Vorzeichen umkehren“ im erweiterten und im mobilen Menü; vom ersten Volllauf auf main gefunden | erweiterte Reihenfolge und mobile Zusätze ergänzt |
-
+| `m12/test_m12_oberflaeche.py::test_betrag_inline` | D-335: Betrag ist in den Einzelheiten änderbar (`stift-betrag`), auch als Rechnung; drei Splits öffnen den Split-Dialog | Schluss des Tests: statt „kein Editor bei drei Splits“ Prüfung von Stift, Rechnung, Gegenseite und Split-Dialog; gesperrte Buchung: Stift deaktiviert |
+| `m8/test_m8_split_dnd.py`, `m28/test_m28_seiten.py` (Split-Dialog), `hilfen/m8.py` | D-336: `split-konto-<i>` ist ein Eingabefeld mit Liste statt `<select>` | Wahl über `m8.split_konto_waehlen` (`split-option-<id>`), Prüfung über `data-konto-id` statt Wert |

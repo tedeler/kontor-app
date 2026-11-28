@@ -902,24 +902,29 @@ def _gesperrte_ablehnen(buchungen: list[dict]) -> None:
                         {"buchung_ids": gesperrt})
 
 
-def mehrfach_splits(con, ids: list[int], teile: list[dict]) -> dict:
-    """D-329: einen Split auf mehrere Buchungen anwenden, atomar. Jede Buchung behält ihren einzigen Split auf
-    einem Bestandskonto; ``teile`` ersetzen alle übrigen Splits. Prüfreihenfolge: unbekannte Buchungen, unbekannte
-    Konten (422 ``referenz_unbekannt``), nicht genau ein Bestandssplit (422 ``split_unmoeglich``), Summe passt
-    nicht (422 ``betrag_abweichend``), gesperrte Buchungen (409)."""
+def mehrfach_splits(con, ids: list[int], teile: list[dict], konto_id: int, unterkonten: bool = False) -> dict:
+    """D-329, D-333: einen Split auf mehrere Buchungen anwenden, atomar. Fest bleibt je Buchung ihr Split auf dem
+    Konto der Ansicht (``konto_id``, mit ``unterkonten`` samt Nachfahren) – gleich ob Bestandskonto oder Kategorie;
+    ``teile`` ersetzen alle übrigen Splits. Prüfreihenfolge: unbekannte Buchungen, unbekanntes Konto der Ansicht,
+    unbekannte Konten in ``teile`` (422 ``referenz_unbekannt``), nicht genau ein Split im Konto der Ansicht
+    (422 ``split_unmoeglich``), Summe passt nicht (422 ``betrag_abweichend``), gesperrte Buchungen (409)."""
     ids = sorted(ids)
     buchungen = _mehrfach_laden(con, ids)
     art_von = kontoarten(con)
+    if konto_id not in art_von:
+        raise ApiFehler(422, "referenz_unbekannt", "Das Konto der Ansicht existiert nicht.",
+                        {"feld": "konto_id"})
     konten = {t["konto_id"] for t in teile}
     if konten - set(art_von):
         raise ApiFehler(422, "referenz_unbekannt", "Ein Split verweist auf ein unbekanntes Konto.",
                         {"konto_ids": sorted(konten - set(art_von))})
-    eigen = {b["id"]: [s for s in b["splits"] if art_von[s["konto_id"]] in BESTAND] for b in buchungen}
+    sicht = set(_listenkonten(con, konto_id, unterkonten) or [])
+    eigen = {b["id"]: [s for s in b["splits"] if s["konto_id"] in sicht] for b in buchungen}
     unmoeglich = [bid for bid, sp in eigen.items() if len(sp) != 1]
     if unmoeglich:
         raise ApiFehler(422, "split_unmoeglich",
-                        "Mehrere Buchungen lassen sich nur splitten, wenn jede genau einen Split auf einem "
-                        "Bestandskonto hat.", {"buchung_ids": unmoeglich})
+                        "Mehrere Buchungen lassen sich nur splitten, wenn jede genau einen Split im Konto der "
+                        "Ansicht hat.", {"buchung_ids": unmoeglich})
     summe = sum(t["betrag"] for t in teile)
     abweichend = [bid for bid, (s,) in eigen.items() if s["betrag"] + summe != 0]
     if abweichend:

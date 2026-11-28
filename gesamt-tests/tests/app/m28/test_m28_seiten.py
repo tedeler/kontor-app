@@ -161,7 +161,7 @@ def test_split_ausgleichen_und_vorlage(starte_server, neue_seite):
     d = tid(seite, "split-dialog")
     expect(d).to_be_visible()
     d.get_by_test_id("split-hinzufuegen").click()
-    d.get_by_test_id("split-konto-2").select_option(str(hh))
+    m8.split_konto_waehlen(d, 2, hh)
     d.get_by_test_id("split-betrag-1").fill(m8.eingabe_betrag(1000))
     d.get_by_test_id("split-ausgleichen-2").click()
     assert m8.lies_betrag(d.get_by_test_id("split-betrag-2").input_value()) == 2000

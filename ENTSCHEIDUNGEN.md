@@ -5204,3 +5204,48 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   genau so, wie er in „Summe der Bestandskonten“ eingeht. Der Hinweis unter der Tabelle sagt das.
 - **Unverändert:** Kontenliste, Kontoblatt und Abstimmung zeigen Kreditkonten weiter umgedreht (Schulden positiv,
   D-312, D-318). Server unverändert.
+
+## D-333 Gemeinsames Splitten: Konten und Kategorien gleich behandeln (ergänzt D-329, 2026-11-28)
+
+- **Anlass (Auftraggeber):** Meldung „…nur gemeinsam splitten, wenn keine eine Umbuchung ist“: „Kategorien und
+  Konten sollten doch gleich behandelt werden.“
+- **Bisher (D-329):** fest blieb der einzige Bestandssplit; Umbuchungen (zwei Bestandssplits) waren ausgeschlossen,
+  weil nicht eindeutig war, welcher bleibt.
+- **Jetzt:** Fest bleibt der Split im Konto der Ansicht – dem Kontoblatt, aus dem gesplittet wird, mit „Unterkonten“
+  samt Nachfahren. Das ist eindeutig, gleich ob die Ansicht ein Bestandskonto oder eine Kategorie ist; alle anderen
+  Splits (Kategorien und Bestandskonten) ersetzt der Dialog. `POST /api/buchungen/mehrfach/splits` bekommt dafür
+  `konto_id` (Pflicht) und `unterkonten`; die Prüfung „genau ein Split“ gilt für dieses Konto. Der Endpunkt ist erst
+  seit 0.96 da, deshalb ohne Übergang.
+- Ausgeschlossen bleiben nur Buchungen mit keinem oder mehreren Splits im Konto der Ansicht (Hinweis „…wenn jede genau
+  einen Split in diesem Konto hat“).
+
+## D-334 Split-Dialog: Kategorien filtern, Konten getrennt (2026-11-28)
+
+- **Anlass (Auftraggeber):** „Beim Splitdialog müssen die Kategorien durch ein Filterfeld filterbar sein. Konten sind
+  von Kategorien zu trennen.“
+- **Entscheidung:** Die Auswahl bleibt ein `<select>` (Vertrag `oberflaeche.md` 9.3, Tests), bekommt Gruppen
+  „Kategorien“, „Konten“, „Sonstige“ und je Zeile ein Filterfeld `split-filter-<i>` (`oberflaeche.md` 57). Der
+  Filter wählt den ersten Treffer, damit Tippen und Enter ohne Maus genügen.
+
+## D-335 Betrag einer Buchung änderbar, Rechnungen als Eingabe (2026-11-28)
+
+- **Anlass (Auftraggeber):** „Der Betrag einer Buchung muss änderbar sein. Es sind mathematische Ausdrücke erlaubt.“
+  Bisher ging der Betrag nur über den Split-Dialog (seit 37.8 gibt es keinen Betrags-Editor in der Liste).
+- **Einzelheiten:** `stift-betrag` am Betrag (`oberflaeche.md` 58.2). Bei zwei Splits folgt die Gegenseite. Bei mehr
+  Splits ist nicht eindeutig, welcher Teil sich ändern soll; deshalb öffnet der Split-Dialog mit dem neuen Betrag.
+- **Rechnungen** in jedem Betragsfeld (`oberflaeche.md` 58.1): neues reines Modul `app/betrag.js`; `kern.js` gibt
+  `betragLesen` von dort weiter, damit alle Aufrufer es bekommen. Exakt mit BigInt-Brüchen, keine Gleitkommazahlen;
+  gerundet wird nur das Ergebnis. Der Dezimalpunkt ist neu erlaubt, außer er bildet eine Tausendergruppe.
+- Server unverändert (er bekommt weiter ganze Cent).
+
+## D-336 Split-Dialog: ein Kontofeld mit Liste statt Filterfeld und Auswahl (ersetzt D-334, 2026-11-28)
+
+- **Anlass (Auftraggeber, mit Bildschirmfoto):** „deine ui für den split ist total unverständlich“. D-334 setzte je
+  Zeile ein Filterfeld über die Auswahl: doppelt so hohe Zeilen, abgeschnittene Platzhalter, keine Beschriftung, und
+  bei schmalem Dialog waren Betrag und Notiz kaum zu sehen.
+- **Jetzt:** ein Eingabefeld je Zeile, in das man tippt; die gefilterte, gruppierte Liste klappt darunter auf
+  (`oberflaeche.md` 59). Spaltenköpfe, Platzhalter „Notiz“ und „0,00“, kürzere Knöpfe. Im schmalen Dialog (Container
+  unter 36rem) steht das Kontofeld über die ganze Breite, darunter Betrag, Notiz und Knöpfe.
+- **Vertrag geändert:** `split-konto-<i>` ist kein `<select>` mehr; Tests wählen über `split-option-<id>` (Hilfe
+  `m8.split_konto_waehlen`) und prüfen `data-konto-id`. `split-filter-<i>` entfällt.
+- Die Liste öffnet nicht schon beim Fokus: Sonst schob sie beim ersten Klick auf einen anderen Knopf die Zeilen weg.

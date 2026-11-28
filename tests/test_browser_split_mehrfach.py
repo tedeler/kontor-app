@@ -76,10 +76,10 @@ def test_split_fuer_zwei_buchungen(blatt):
     expect(tid(d, "split-konto-0")).to_be_disabled()
     expect(tid(d, "split-betrag-0")).to_be_disabled()
     expect(tid(d, "split-entfernen-0")).to_have_count(0)
-    tid(d, "split-konto-1").select_option(str(k["Haftpflicht"]))
+    _konto(d, 1, k["Haftpflicht"])
     tid(d, "split-betrag-1").fill("10,00")
     tid(d, "split-hinzufuegen").click()
-    tid(d, "split-konto-2").select_option(str(k["Hausrat"]))
+    _konto(d, 2, k["Hausrat"])
     tid(d, "split-ausgleichen-2").click()
     tid(d, "split-speichern").click()
     expect(d).to_be_hidden()
@@ -107,3 +107,76 @@ def test_vorzeichen_umkehren(blatt):
     expect(page.get_by_test_id("seite-konto")).to_have_attribute("data-ausstehend", "0")
     assert _splits(url, b) == sorted([(k["Giro"], -3000), (k["Versicherung"], 3000)])
     assert _api(url, "GET", "/api/aenderungen?limit=1")["eintraege"][0]["aktion"] == "mehrfach_vorzeichen"
+
+
+def test_umbuchung_und_kategorieansicht(blatt):
+    """D-333: Fest bleibt der Split im Konto der Ansicht; Umbuchungen gehen wie Kategorien."""
+    url, page, k, (a, b, c) = blatt
+    bar = _api(url, "POST", "/api/konten", json={"name": "Bar", "art": "girokonto"})["id"]
+    u = _api(url, "POST", "/api/buchungen", json={"datum": "2026-04-02", "verwendungszweck": "Abheben", "splits": [
+        {"konto_id": k["Giro"], "betrag": -3000}, {"konto_id": bar, "betrag": 3000}]})["id"]
+    page.reload()
+    bereit(page, "konto")
+    _zelle(page, a).click()
+    _zelle(page, u).click(modifiers=["Control"])
+    page.keyboard.press("x")
+    d = tid(page, "split-dialog")
+    expect(d).to_be_visible()
+    expect(tid(d, "split-konto-0")).to_be_disabled()
+    expect(tid(d, "split-konto-0")).to_have_value("Giro")
+    _konto(d, 1, bar)
+    tid(d, "split-speichern").click()
+    expect(d).to_be_hidden()
+    erwartet = sorted([(k["Giro"], -3000), (bar, 3000)])
+    _warte(page, lambda: _splits(url, a) == erwartet and _splits(url, u) == erwartet, "nicht gesplittet")
+    # Ansicht einer Kategorie: ihr Split bleibt fest
+    page.goto(f"{url}/konten/{k['Versicherung']}")
+    bereit(page, "konto")
+    _zelle(page, b).click()
+    _zelle(page, c).click(modifiers=["Control"])
+    page.keyboard.press("x")
+    page.wait_for_timeout(300)
+    expect(tid(page, "split-dialog")).to_have_count(0)   # 30,00 € und 31,00 €
+
+
+def _konto(d, i, konto_id):
+    tid(d, f"split-konto-{i}").click()
+    tid(d, f"split-konto-liste-{i}").get_by_test_id(f"split-option-{konto_id}").click()
+    expect(tid(d, f"split-konto-{i}")).to_have_attribute("data-konto-id", str(konto_id))
+
+
+def test_kontofeld_im_split_dialog(blatt):
+    """D-336 (ersetzt D-334): ein Feld je Zeile; Tippen filtert die Liste, Gruppen Kategorien und Konten."""
+    url, page, k, (a, b, c) = blatt
+    _zelle(page, a).click()
+    page.keyboard.press("x")
+    d = tid(page, "split-dialog")
+    expect(d).to_be_visible()
+    feld = tid(d, "split-konto-1")
+    expect(feld).to_have_value("Versicherung")
+    feld.click()
+    liste = tid(d, "split-konto-liste-1")
+    expect(liste).to_be_visible()
+    expect(liste.locator(".auswahl-gruppe")).to_have_text(["Kategorien", "Konten"])
+    # Tippen filtert, der erste Treffer ist markiert, Enter wählt und springt zum Betrag
+    feld.fill("haft")
+    expect(liste.locator('[role="option"]')).to_have_text(["Haftpflicht"])
+    feld.press("Enter")
+    expect(feld).to_have_attribute("data-konto-id", str(k["Haftpflicht"]))
+    expect(feld).to_have_value("Haftpflicht")
+    expect(tid(d, "split-betrag-1")).to_be_focused()
+    expect(liste).to_be_hidden()
+    # Esc in der Liste stellt die Wahl wieder her und lässt den Dialog offen
+    feld.click()
+    feld.fill("haus")
+    feld.press("Escape")
+    expect(d).to_be_visible()
+    expect(feld).to_have_value("Haftpflicht")
+    # ↓ markiert den nächsten Treffer
+    feld.fill("h")
+    feld.press("ArrowDown")
+    feld.press("Enter")
+    expect(feld).to_have_attribute("data-konto-id", str(k["Hausrat"]))
+    tid(d, "split-speichern").click()
+    expect(d).to_be_hidden()
+    _warte(page, lambda: _splits(url, a) == sorted([(k["Giro"], -3000), (k["Hausrat"], 3000)]), "nicht gespeichert")

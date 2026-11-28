@@ -787,8 +787,9 @@ paths:
       operationId: mehrfachSplits
       summary: "D-329: Einen Split auf mehrere Buchungen gleichen Betrags anwenden (datenmodell.md 22.1)"
       description: |
-        Atomar. Jede Buchung behält ihren einzigen Split auf einem Bestandskonto;
-        `teile` ersetzen alle übrigen Splits. Prüfreihenfolge: 422 `validierung`,
+        Atomar. Jede Buchung behält ihren Split im Konto der Ansicht
+        (`konto_id`, mit `unterkonten` samt Nachfahren); `teile` ersetzen alle
+        übrigen Splits (D-333). Prüfreihenfolge: 422 `validierung`,
         422 `referenz_unbekannt` (Buchungen: `details.buchung_ids`; Konten:
         `details.konto_ids`), 422 `split_unmoeglich`, 422 `betrag_abweichend`
         (je `details.buchung_ids`), 409 `buchung_gesperrt`. Eine Änderung
@@ -5582,8 +5583,8 @@ components:
     MehrfachSplits:
       type: object
       additionalProperties: false
-      description: D-329 (`datenmodell.md` 22.1)
-      required: [buchung_ids, teile]
+      description: D-329, D-333 (`datenmodell.md` 22.1)
+      required: [buchung_ids, teile, konto_id]
       properties:
         buchung_ids:
           type: array
@@ -5594,6 +5595,12 @@ components:
           type: array
           minItems: 1
           items: {$ref: "#/components/schemas/SplitNeu"}
+        konto_id:
+          type: integer
+          description: Konto der Ansicht (Bestandskonto oder Kategorie); sein Split bleibt je Buchung fest
+        unterkonten:
+          type: boolean
+          description: Konto der Ansicht samt allen Nachfahren (Vorgabe false)
 
     MehrfachLoeschErgebnis:
       type: object

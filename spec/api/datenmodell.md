@@ -800,20 +800,22 @@ die Aussage in 2 und Regel 2 für Konten anderer Klassen in 10.3. Einzelheiten:
 
 ### 22.1 `POST /api/buchungen/mehrfach/splits`
 
-Körper `{buchung_ids: [int], teile: [SplitNeu]}`; `buchung_ids` mindestens 1, ohne Doppelte; `teile` mindestens 1
-(sonst 422 `validierung`). `teile` dürfen Kategorien und Bestandskonten nennen.
+Körper `{buchung_ids: [int], teile: [SplitNeu], konto_id: int, unterkonten?: bool}`; `buchung_ids` mindestens 1, ohne
+Doppelte; `teile` mindestens 1; `konto_id` Pflicht (sonst 422 `validierung`). `teile` dürfen Kategorien und
+Bestandskonten nennen. Seit D-333 ist `konto_id` das Konto der Ansicht (Bestandskonto oder Kategorie), mit
+`unterkonten = true` samt allen Nachfahren (Kontenmenge K wie in 16.1); Konten und Kategorien werden gleich behandelt.
 
 Prüfreihenfolge:
-1. Unbekannte Buchungen → 422 `referenz_unbekannt` mit `details.buchung_ids` (aufsteigend); unbekannte Konten in
-   `teile` → 422 `referenz_unbekannt` mit `details.konto_ids`.
-2. Buchungen, die nicht genau einen Split auf einem Bestandskonto (Giro-, Spar-, Kreditkonto) haben, etwa
-   Umbuchungen → 422 `split_unmoeglich` mit `details.buchung_ids`.
-3. Buchungen, bei denen Bestandssplit und Summe der `teile` nicht 0 ergeben → 422 `betrag_abweichend` mit
+1. Unbekannte Buchungen → 422 `referenz_unbekannt` mit `details.buchung_ids` (aufsteigend); unbekanntes Konto der
+   Ansicht → 422 `referenz_unbekannt` mit `details.feld = "konto_id"`; unbekannte Konten in `teile` → 422
+   `referenz_unbekannt` mit `details.konto_ids`.
+2. Buchungen, die nicht genau einen Split in K haben → 422 `split_unmoeglich` mit `details.buchung_ids`.
+3. Buchungen, bei denen ihr Split in K und die Summe der `teile` nicht 0 ergeben → 422 `betrag_abweichend` mit
    `details.buchung_ids`. Gemeinsam splitten lassen sich also nur Buchungen gleichen Betrags (mit Vorzeichen).
 4. Gesperrte Buchungen (abgeglichen oder abgestimmt) → 409 `buchung_gesperrt` mit `details.buchung_ids`.
 
-Wirkung je Buchung: Der Bestandssplit bleibt mit Konto, Betrag und Memo; alle übrigen Splits werden durch `teile`
-ersetzt (in dieser Reihenfolge nach dem Bestandssplit). Ein offener Vorschlag entfällt, die Buchung gilt als von
+Wirkung je Buchung: Ihr Split in K bleibt mit Konto, Betrag und Memo; alle übrigen Splits – Kategorien wie
+Bestandskonten – werden durch `teile` ersetzt (in dieser Reihenfolge nach dem festen Split). Ein offener Vorschlag entfällt, die Buchung gilt als von
 Hand zugeordnet, wie bei `PUT /api/buchungen/{id}/splits`. Atomar: Bei einem Fehler ändert sich nichts.
 Antwort 200 `{geaendert: [int] aufsteigend, anzahl}`. Protokoll: genau eine Änderung `mehrfach_splits`.
 

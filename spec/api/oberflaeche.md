@@ -451,8 +451,8 @@ Dialog in `dialog-fehler` (`role="alert"`); der Dialog bleibt dann offen.
 ### 9.3 Split-Dialog (`split-dialog`)
 
 - Je Split eine Zeile `split-zeile-<i>` (`i` = 0, 1, … in Reihenfolge der
-  Splits) mit `split-konto-<i>` (`<select>`, alle Konten, Wert = ID,
-  Beschriftung = Pfad), `split-betrag-<i>` (Euro mit Vorzeichen wie
+  Splits) mit `split-konto-<i>` (seit D-336 ein Eingabefeld mit Liste, Pfad als Wert, gewählte ID in
+  `data-konto-id`, siehe 59; bis dahin `<select>`), `split-betrag-<i>` (Euro mit Vorzeichen wie
   gespeichert, 5), `split-memo-<i>` und `split-entfernen-<i>`.
 - `split-hinzufuegen` hängt eine leere Zeile an (nächster Index).
   `split-rest` zeigt die Summe aller Beträge (`data-betrag`).
@@ -3840,17 +3840,19 @@ im Kontoblatt eines Bankkontos. Seit D-316 ohne Dialog: die Datei wird direkt he
 
 - `km-splitten`, die Taste `x` und neu `mehrfach-splitten` in der Auswahlleiste („Splitten…“) wirken auf alle
   markierten Buchungen. Bei genau einer bleibt alles wie in 9.3. Bei mehreren ist `km-splitten` nur aktiv, wenn
-  jede genau einen Split auf einem Bestandskonto hat, alle diesen mit gleichem Betrag und keine gesperrt ist;
+  jede genau einen Split im Konto der Ansicht hat (mit „Unterkonten“ samt Nachfahren; Bestandskonto oder Kategorie,
+  D-333), alle diesen mit gleichem Betrag und keine gesperrt ist;
   sonst öffnet Taste bzw. Knopf keinen Dialog, sondern einen Hinweis mit dem Grund.
 - Der `split-dialog` heißt dann „n Buchungen splitten“, zeigt `split-mehrfach` (Anzahl und gemeinsamer Betrag)
   und ist mit den Splits der fokussierten Buchung (sonst der ersten markierten) vorbelegt. Sind die Buchungen
   bisher unterschiedlich aufgeteilt, erscheint `split-mehrfach-hinweis`.
-- Die Zeile des Bestandskontos ist fest: `split-konto-<i>` zeigt „Konto der jeweiligen Buchung“, Konto, Betrag und
+- Die Zeile des Kontos der Ansicht ist fest: `split-konto-<i>` zeigt dessen Pfad (mit Unterkonten „Konto der
+  jeweiligen Buchung“), Konto, Betrag und
   Memo sind gesperrt, `split-ausgleichen-<i>` und `split-entfernen-<i>` fehlen. Alle übrigen Zeilen, „Split
   hinzufügen“, „Split Ausgleichen“ und „Split-Vorlage“ wie in 9.3.
 - „Diesen Split zur Vorlage machen“ erscheint nur, wenn alle markierten Buchungen denselben Empfänger haben.
-- `split-speichern` sendet `POST /api/buchungen/mehrfach/splits` mit den markierten Buchungen und den nicht festen
-  Zeilen als `teile`. Danach werden importierte und vorläufige Buchungen wie in D-272 für die Person bestätigt
+- `split-speichern` sendet `POST /api/buchungen/mehrfach/splits` mit den markierten Buchungen, den nicht festen
+  Zeilen als `teile` sowie `konto_id` und `unterkonten` der Ansicht. Danach werden importierte und vorläufige Buchungen wie in D-272 für die Person bestätigt
   (nicht, wenn ein Teil auf „Unkategorisiert“ bleibt). Ein Strg+Z nimmt den Split zurück.
 
 ### 56.2 Vorzeichen umkehren
@@ -3860,3 +3862,52 @@ im Kontoblatt eines Bankkontos. Seit D-316 ohne Dialog: die Datei wird direkt he
   Kategorie-Ansicht. Er wirkt auf alle markierten Buchungen, ohne Rückfrage, sofort im Blatt (D-289) und sendet
   `POST /api/buchungen/mehrfach/vorzeichen`. Erfolgsmeldung „Vorzeichen umgekehrt.“ bzw. „Vorzeichen von n
   Buchungen umgekehrt.“
+
+## 57. Split-Dialog: Kategorien filtern, Konten getrennt (D-334, ergänzt 9.3)
+
+- `split-konto-<i>` gliedert die Auswahl in die Gruppen (`<optgroup label>`) „Kategorien“ (Ausgaben, Einnahmen),
+  „Konten“ (Giro-, Spar-, Kreditkonten) und „Sonstige“ (übrige Konten), jeweils in Baumfolge; leere Gruppen fehlen.
+- Über jeder nicht festen Auswahl steht das Filterfeld `split-filter-<i>`. Es zeigt nur Konten, deren Pfad alle
+  eingegebenen Wörter enthält (ohne Groß-/Kleinschreibung und Umlaute, wie die Kategorieauswahl 9.4). Ist die
+  bisherige Wahl herausgefiltert, wird der erste Treffer gewählt; ohne Treffer bleibt sie, mit „– keine Treffer –“.
+- Im Filterfeld wählen ↑/↓ unter den Treffern (umlaufend), Enter springt zu `split-betrag-<i>`.
+
+## 58. Betrag ändern, Rechnungen als Eingabe (D-335, ergänzt 5, 9.3, 37.8)
+
+### 58.1 Rechnungen statt Zahlen
+
+Jedes Eingabefeld für einen Betrag in Euro (Split-Dialog, Betrag in den Einzelheiten, Erfassen, Filter- und
+Mehrfachdialoge) nimmt außer einer Zahl auch eine Rechnung:
+- Zahlen mit Dezimalkomma und Tausenderpunkten wie bisher (`1.234,56`); neu auch Dezimalpunkt (`12.5`), wenn er keine
+  Tausendergruppe bildet (`1.234` bleibt 1 234 €).
+- `+ - * /` (auch `× ÷ : −`), Klammern, Vorzeichen, Punkt vor Strich, Leerzeichen.
+- Exakt gerechnet, das Ergebnis auf ganze Cent gerundet (halbe Cent vom Nullpunkt weg). Syntaxfehler und Division
+  durch 0 sind ungültig (`aria-invalid="true"`, keine Anfrage).
+- Im Split-Dialog ersetzt beim Verlassen des Feldes das Ergebnis die Rechnung.
+
+### 58.2 Betrag in den Einzelheiten
+
+- Neben `details-betrag` steht `stift-betrag` „Betrag bearbeiten“. Er ist deaktiviert bei gesperrten Buchungen und
+  wenn die Buchung keinen oder mehrere Splits im Konto der Ansicht hat (mit Unterkonten samt Nachfahren).
+- Der Stift ersetzt den Betrag durch den Editor `inline-editor` (`data-feld="betrag"`, angezeigter Betrag, Text
+  markiert). Enter übernimmt, Esc und Verlassen brechen ab; unveränderter Wert → keine Anfrage.
+- **Zwei Splits:** `PUT /api/buchungen/{id}/splits`; der Split im Konto der Ansicht bekommt den neuen Betrag, der andere
+  das Gegenstück (beim Kreditkonto zurückgerechnet, D-312). Erfolgsmeldung „Betrag geändert.“
+- **Mehr Splits:** Der Split-Dialog öffnet mit dem neuen Betrag im Split des Kontos der Ansicht und dem Hinweis
+  `split-betrag-hinweis`; die übrigen Teile passt man dort an, gespeichert wird erst mit `split-speichern`.
+
+## 59. Split-Dialog: ein Kontofeld je Zeile (D-336, ersetzt 57)
+
+- Über den Zeilen stehen die Spaltenköpfe „Kategorie / Konto“, „Betrag €“, „Notiz“ (im schmalen Dialog ausgeblendet).
+- `split-konto-<i>` ist ein Eingabefeld (`role="combobox"`). Es zeigt den Pfad des gewählten Kontos; die ID steht in
+  `data-konto-id` (leer ohne Wahl). Platzhalter „Kategorie oder Konto…“.
+- Klick, Tippen oder ↓ öffnen darunter die Liste `split-konto-liste-<i>` (`role="listbox"`) mit den Gruppen
+  „Kategorien“ (Ausgaben, Einnahmen), „Konten“ (Giro-, Spar-, Kreditkonten) und „Sonstige“, je in Baumfolge; leere
+  Gruppen fehlen. Fokus allein öffnet sie nicht. Einträge `split-option-<id>`.
+- Tippen filtert (alle Wörter im Pfad, ohne Groß-/Kleinschreibung und Umlaute wie 9.4); markiert ist der erste
+  Treffer, ohne Treffer „Keine Treffer“. ↑/↓ markieren umlaufend, Enter oder Klick wählen; Enter springt danach zu
+  `split-betrag-<i>`. Esc schließt nur die Liste und stellt die bisherige Wahl wieder her; Verlassen ebenso.
+- Feste Zeilen (D-329) zeigen ein gesperrtes Feld mit dem Kontonamen.
+- `split-ausgleichen-<i>` heißt „Ausgleichen“, `split-entfernen-<i>` ist „✕“ (Beschriftung für Vorleser unverändert).
+- Schmaler Dialog (unter 36rem, auch am Handy): Kontofeld über die ganze Breite, darunter Betrag, Notiz und Knöpfe;
+  die Liste erscheint direkt unter dem Kontofeld.

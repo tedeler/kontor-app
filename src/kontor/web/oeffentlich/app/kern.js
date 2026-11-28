@@ -72,15 +72,8 @@ export function betragText(cent) {
 }
 
 /** Betragseingabe „[-]Ziffern[,Ziffern]“ (Tausenderpunkte erlaubt) → Cent; ungültig → null, leer → "". */
-export function betragLesen(text) {
-  const s = String(text ?? "").trim();
-  if (s === "") return "";
-  const m = /^(-?)(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(s);
-  if (!m) return null;
-  const cent = Number(m[2].replace(/\./g, "")) * 100 + Number((m[3] || "0").padEnd(2, "0"));
-  if (!Number.isSafeInteger(cent)) return null;
-  return m[1] ? -cent : cent;
-}
+// D-335: Beträge dürfen Rechnungen sein („12,50*3“, „100-20,5“); exakt in Cent, siehe betrag.js
+export { betragLesen, istRechnung } from "./betrag.js";
 
 /** Cent → Eingabetext „-12,34“ (ohne Tausenderpunkte). */
 export function betragEingabe(cent) {
