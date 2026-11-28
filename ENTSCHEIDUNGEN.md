@@ -5249,3 +5249,15 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Vertrag geändert:** `split-konto-<i>` ist kein `<select>` mehr; Tests wählen über `split-option-<id>` (Hilfe
   `m8.split_konto_waehlen`) und prüfen `data-konto-id`. `split-filter-<i>` entfällt.
 - Die Liste öffnet nicht schon beim Fokus: Sonst schob sie beim ersten Klick auf einen anderen Knopf die Zeilen weg.
+
+## D-337 Jahresabgleich eines Kredits: Vergleichstabelle und Vorschau der Korrekturbuchung (2026-11-28)
+
+- **Anlass (Auftraggeber, mit Bildschirmfoto):** „Mache die Kreditberechnung hübscher.“ Das Ergebnis des Probelaufs
+  war eine lose Werteliste; in der Liste der Korrektursplits fehlten Leerzeichen zwischen Konto und Betrag, der
+  Ausgleichssplit hatte keinen Zweck.
+- **Jetzt:** Statuszeile (stimmt überein / weicht ab, farbig markiert), Tabelle „Laut Auszug – Gebucht – Differenz“
+  für Restschuld und Zinsen, die Korrekturbuchung als Tabelle Konto/Zweck/Betrag (Ausgleichssplit „Ausgleich der
+  Differenzen“, fehlendes Konto „Korrekturen (wird angelegt)“), Knöpfe „Abgleich buchen“ und „Verwerfen“. Bisherige
+  Abgleiche als Tabelle Jahr/Restschuld/Zinsen. Auf dem Handy schmalere Tabellen ohne Abschneiden.
+- **Vertrag unverändert** (`oberflaeche.md` 13.4): alle `data-testid` und `data-betrag` bleiben; `abgleich-korrektur-<i>`
+  ist jetzt eine Tabellenzeile, der Betrag steht in einer Zelle mit `data-betrag`.
