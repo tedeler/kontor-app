@@ -320,7 +320,8 @@ def test_mehrfach_leiste_und_mehr_wie_rechtsklick(starte_server, neue_seite):
     zeile(d, b["einfach"]).locator('[data-feld="verwendungszweck"]').click(button="right")
     expect(tid(d, "kontextmenue")).to_be_visible()
     desktop = m26.kontextmenue_eintraege(d)
-    nur_mobil = {"km-dokument-foto", "km-verschieben", "km-details"}   # D-278: „Einzelheiten“ mobil vorn
+    # D-278: „Einzelheiten“ mobil vorn; D-330: „Vorzeichen umkehren“ mobil wie im erweiterten Menü
+    nur_mobil = {"km-dokument-foto", "km-verschieben", "km-details", "km-vorzeichen"}
     assert [e for e in mobil if e not in nur_mobil] == [e for e in desktop if e not in nur_mobil]
 
 

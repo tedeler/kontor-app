@@ -15,7 +15,7 @@ from .m8 import tid
 MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
           "November", "Dezember"]
 #: Reihenfolge der Einträge einer Buchungsauswahl (Desktop, ohne Alt, 37.9)
-# D-300 Sonderposten, D-303 Nachweis, D-304 Teilen
+# D-300 Sonderposten, D-303 Nachweis, D-304 Teilen (D-330 „Vorzeichen umkehren“ nur erweitert/mobil)
 KM_REIHENFOLGE = ["km-kategorie", "km-tags", "km-splitten", "km-dublette", "km-vorschlag-annehmen",
                   "km-vorschlag-ablehnen", "km-bearbeiten", "km-status", "km-bestaetigen", "km-sonderposten",
                   "km-filter", "km-mehrfach", "km-nachweis", "km-gegenbuchung", "km-dokument-anhaengen",

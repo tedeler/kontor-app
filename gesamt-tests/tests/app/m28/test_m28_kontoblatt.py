@@ -193,7 +193,8 @@ def test_kontextmenue_reihenfolge_und_kuerzel_nur_darstellung(starte_server, neu
     seite.keyboard.press("Escape")
     zeile(seite, b["einfach"]).click(button="right", modifiers=["Alt"])
     i = m28.KM_REIHENFOLGE.index("km-teilen")   # D-304: Teilen steht hinter „Verschieben“
-    soll = m28.KM_REIHENFOLGE[:i] + ["km-verschieben"] + m28.KM_REIHENFOLGE[i:]
+    # D-330: erweitert zusätzlich „Vorzeichen umkehren“ hinter „Verschieben“
+    soll = m28.KM_REIHENFOLGE[:i] + ["km-verschieben", "km-vorzeichen"] + m28.KM_REIHENFOLGE[i:]
     assert m28.menue(seite) == soll
     expect(tid(seite, "km-verschieben")).to_have_js_property("textContent", "Auf anderes Konto verschieben…")
     seite.keyboard.press("Escape")
