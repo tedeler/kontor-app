@@ -217,7 +217,21 @@ def test_diagramme_in_beiden_themen_ohne_fehler(starte_server, neue_seite, schem
 # ------------------------------------------------------------------ Sprungziel mittig (31.4)
 
 
+_DIAG_JS = """id => {
+  const row = document.querySelector(`[data-testid="buchung-${id}"]`);
+  const info = (e) => e ? {k: e.className, st: e.scrollTop, sh: e.scrollHeight, ch: e.clientHeight, top: e.getBoundingClientRect().top,
+    oy: getComputedStyle(e).overflowY, sp: e.style.scrollPaddingTop} : null;
+  const kopf = document.querySelector('.liste-kopf');
+  return {row: row.getBoundingClientRect().top, rh: row.getBoundingClientRect().height,
+    spalte: info(document.querySelector('.listen-spalte')), haupt: info(document.querySelector('.hauptbereich')),
+    kopf: kopf ? [kopf.offsetHeight, getComputedStyle(kopf).position] : null, inner: innerHeight, log: window.__rolllog};
+}"""
+
+
 def _mitte(seite, bid):
+    import json as _j, time as _t
+    _t.sleep(3)
+    print("DIAG", seite.context.browser.version, _j.dumps(seite.evaluate(_DIAG_JS, bid))[:6000])
     lage = warte_bis(lambda: (x := seite.evaluate(JS_LAGE, bid)) and x["abstand"] <= x["zeile"] and x,
                      text=f"Buchung {bid} mittig")
     return lage

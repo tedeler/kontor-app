@@ -123,6 +123,11 @@ def neue_seite(browser):
                     "reduced_motion": "reduce", "color_scheme": "light", "accept_downloads": True}
         optionen.update(kw)
         kontext = browser.new_context(**optionen)
+        kontext.add_init_script("""(() => { window.__rolllog = []; const t0 = performance.now();
+          const orig = Element.prototype.scrollIntoView;
+          Element.prototype.scrollIntoView = function (o) { window.__rolllog.push(['siv', Math.round(performance.now() - t0), this.dataset && this.dataset.testid, JSON.stringify(o), (new Error().stack || '').split('\\n').slice(2, 5).join(' | ')]); return orig.call(this, o); };
+          document.addEventListener('scroll', (e) => { const el = e.target === document ? document.scrollingElement : e.target; if (window.__rolllog.length < 80) window.__rolllog.push(['scroll', Math.round(performance.now() - t0), el.className, el.scrollTop]); }, true);
+        })();""")
         kontext.set_default_timeout(m8.WARTEN_MS)
         if person is not None:
             kontext.add_init_script(m8.person_skript(person))
