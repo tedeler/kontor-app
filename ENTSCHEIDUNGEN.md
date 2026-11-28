@@ -5152,7 +5152,8 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   dem Ziel liegt; `mittigRollen` rechnet die Lage selbst statt `scrollIntoView({block: "center"})`. (2) Chrome 158
   meldet für den Testkontext „in-incognito“ als Grund, warum die App nicht installierbar sei; der Test in
   `m8/test_m8_thema_pwa.py` lässt genau diesen Grund aus. (3) Im Volllauf-Workflow liefen die eigenen Tests ohne
-  Browser mit Browser-Pflicht (die root-Tests galten als Fehler); getrennt wie in der Release-CI.- **Hänger im ersten Volllauf auf main:** Ein Job (Browser, Teil 1) blieb nach 87 % ohne Ausgabe stehen und wurde
+  Browser mit Browser-Pflicht (die root-Tests galten als Fehler); getrennt wie in der Release-CI.
+- **Hänger im ersten Volllauf auf main:** Ein Job (Browser, Teil 1) blieb nach 87 % ohne Ausgabe stehen und wurde
   nach 30 Minuten abgebrochen; in zwei weiteren Läufen auf GitHub und zwei lokal nicht wieder aufgetreten. Der
   Volllauf hat deshalb eine Zeitgrenze je Test (`pytest-timeout`, 240 s, nur im Workflow installiert): ein hängender
   Test schlägt dann mit Namen und Aufrufstapel fehl. Noch nicht gefunden; beim nächsten Auftreten nachgehen.

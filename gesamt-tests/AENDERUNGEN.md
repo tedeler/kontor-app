@@ -104,3 +104,5 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-329, D-330: zwei neue Pfade `POST /api/buchungen/mehrfach/splits` und `…/vorzeichen` | Menge `OPERATIONEN_D329` ergänzt |
 | `hilfen/erwartung.py` (`pruefe_buchbestand`, alle Import-Abnahmen) | D-331: Split-Memos, die den Verwendungszweck wiederholen, werden beim Import leer | Orakel wendet die Regel unabhängig auf die Erwartung an (`_ohne_zweck_in_splits`) |
 | `m8/test_m8_kontoansicht.py` (Finanzübersicht) | D-332 ersetzt D-317: Kreditkonten erscheinen in der Finanzübersicht mit gespeichertem (negativem) Saldo | Erwartung des angezeigten Texts auf den gespeicherten Saldo umgestellt |
+| `m28/test_m28_kontoblatt.py::test_kontextmenue_reihenfolge_und_kuerzel_nur_darstellung`, `m26/test_m26_oberflaeche.py::test_mehrfach_leiste_und_mehr_wie_rechtsklick` | D-330 (parallel gemergt): „Vorzeichen umkehren“ im erweiterten und im mobilen Menü; vom ersten Volllauf auf main gefunden | erweiterte Reihenfolge und mobile Zusätze ergänzt |
+
