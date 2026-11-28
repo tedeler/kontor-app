@@ -2018,3 +2018,35 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
   .split-zeile > .split-aktionen { grid-column: auto; flex-wrap: nowrap; }
   .split-kopf { display: none; }
 }
+
+/* Jahresabgleich eines Kredits (Feature jahresabgleich-ansicht) */
+.abgleich-hinweis { margin: 0 0 .6rem; max-width: 46rem; }
+.abgleich-eingabe .feld { flex: 0 1 13rem; }
+.abgleich-eingabe .feld:first-child { flex-basis: 7rem; }
+.abgleich-titel { font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-2); margin: 1rem 0 .3rem; }
+.abgleich-ergebnis { margin-top: .9rem; padding: .8rem .9rem; border: 1px solid var(--rand); border-left: 4px solid var(--hinweis);
+  border-radius: var(--radius); background: var(--hg-2); max-width: 46rem; }
+.abgleich-ergebnis[data-stimmt="ja"] { border-left-color: var(--erfolg); }
+.abgleich-status { display: flex; align-items: center; gap: .55rem; margin: 0 0 .7rem; font-weight: 600; }
+.abgleich-symbol { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.6rem; height: 1.6rem;
+  border-radius: 50%; background: var(--hinweis); color: var(--hg); font-weight: 700; }
+.abgleich-ergebnis[data-stimmt="ja"] .abgleich-symbol { background: var(--erfolg); }
+.abgleich-ergebnis .tabelle, .abgleich-tabelle { width: auto; min-width: min(100%, 30rem); margin-bottom: .2rem; }
+.abgleich-ergebnis .tabelle th, .abgleich-ergebnis .tabelle td, .abgleich-tabelle td, .abgleich-tabelle th { white-space: nowrap; padding-inline: .7rem; }
+.abgleich-ergebnis .tabelle td.klein { white-space: normal; }
+.abgleich-vergleich tbody th { text-align: left; font-weight: 600; }
+.abgleich-ergebnis .zahl, .abgleich-tabelle .zahl { font-variant-numeric: tabular-nums; }
+.abgleich-differenz { font-weight: 600; }
+.abgleich-ok { color: var(--erfolg); }
+.abgleich-abweichung { color: var(--hinweis); }
+.abgleich-ergebnis .tabelle tbody tr:last-child > * { border-bottom: 0; }
+[data-layout="mobil"] .abgleich-ergebnis { padding: .6rem; overflow-x: auto; }
+[data-layout="mobil"] .abgleich-status { font-weight: 500; font-size: .95rem; }
+[data-layout="mobil"] .abgleich-ergebnis .tabelle { width: 100%; min-width: 0; font-size: .85rem; }
+[data-layout="mobil"] .abgleich-ergebnis .tabelle :is(th, td) { padding-inline: .25rem; }
+[data-layout="mobil"] .abgleich-ergebnis .tabelle thead th { white-space: normal; }
+[data-layout="mobil"] .abgleich-korrektur td:first-child { white-space: normal; }
+.abgleich-eingabe input { box-sizing: border-box; height: var(--knopf-h); }
+.abgleich-ergebnis .tabelle :is(td, th) { vertical-align: baseline; }
+.abgleich-tabelle { min-width: min(100%, 20rem); }
+.abgleich-eingabe > .knopf { margin-bottom: .5rem; }
