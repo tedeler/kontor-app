@@ -1,0 +1,163 @@
+"""Core-Tests zum Feature „split-mehrfach“ (D-329, D-330).
+
+1. ``POST /api/buchungen/mehrfach/splits``: Ein Split wird auf mehrere Buchungen mit gleichem Betrag angewendet.
+   Jede Buchung behält ihren einzigen Split auf einem Bestandskonto; alle übrigen Splits werden durch ``teile``
+   ersetzt. Atomar, genau eine Änderung ``mehrfach_splits``.
+2. ``POST /api/buchungen/mehrfach/vorzeichen``: Bei jeder Buchung bekommen alle Splits das umgekehrte Vorzeichen.
+   Atomar, genau eine Änderung ``mehrfach_vorzeichen``.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+
+@pytest.fixture
+def welt(client):
+    c = client
+    k = {}
+    for name, art in (("Giro", "girokonto"), ("Spar", "sparkonto"), ("Versicherung", "aufwand"),
+                      ("Haftpflicht", "aufwand"), ("Hausrat", "aufwand"), ("Gehalt", "ertrag")):
+        k[name] = c.post("/api/konten", json={"name": name, "art": art}).json()["id"]
+    emp = c.post("/api/empfaenger", json={"name": "DBK"}).json()["id"]
+
+    def buchen(konto, betrag, gegen=None, datum="2026-03-01", status="bestaetigt"):
+        r = c.post("/api/buchungen", json={
+            "datum": datum, "empfaenger_id": emp, "verwendungszweck": "Beitrag", "status": status,
+            "splits": [{"konto_id": k[konto], "betrag": -betrag, "memo": "bank"},
+                       {"konto_id": k[gegen or "Versicherung"], "betrag": betrag}]})
+        assert r.status_code == 201, r.text
+        return r.json()["id"]
+
+    return c, k, buchen
+
+
+def _splits(c, bid):
+    b = c.get(f"/api/buchungen/{bid}").json()
+    return sorted((s["konto_id"], s["betrag"], s["memo"]) for s in b["splits"])
+
+
+def _letzte(c):
+    return c.get("/api/aenderungen?limit=1").json()["eintraege"][0]
+
+
+# ------------------------------------------------------------------ 1. Mehrfach-Split
+
+def test_split_auf_mehrere_buchungen(welt):
+    c, k, buchen = welt
+    a = buchen("Giro", 3000, datum="2026-01-01")
+    b = buchen("Giro", 3000, datum="2026-02-01")
+    s = buchen("Spar", 3000, datum="2026-03-01")   # anderes Bestandskonto, gleicher Betrag
+    teile = [{"konto_id": k["Haftpflicht"], "betrag": 1000, "memo": "HP"},
+             {"konto_id": k["Hausrat"], "betrag": 2000}]
+    r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [s, a, b], "teile": teile})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"geaendert": sorted([a, b, s]), "anzahl": 3}
+    for bid, konto in ((a, "Giro"), (b, "Giro"), (s, "Spar")):
+        assert _splits(c, bid) == sorted([(k[konto], -3000, "bank"), (k["Haftpflicht"], 1000, "HP"),
+                                          (k["Hausrat"], 2000, "")])
+    letzte = _letzte(c)
+    assert letzte["aktion"] == "mehrfach_splits"
+    assert c.post(f"/api/aenderungen/{letzte['id']}/rueckgaengig").status_code == 200
+    for bid, konto in ((a, "Giro"), (b, "Giro"), (s, "Spar")):
+        assert _splits(c, bid) == sorted([(k[konto], -3000, "bank"), (k["Versicherung"], 3000, "")])
+
+
+def test_split_einnahmen(welt):
+    c, k, buchen = welt
+    a = buchen("Giro", -5000, "Gehalt")
+    b = buchen("Giro", -5000, "Gehalt")
+    r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, b], "teile": [
+        {"konto_id": k["Gehalt"], "betrag": -6000}, {"konto_id": k["Versicherung"], "betrag": 1000}]})
+    assert r.status_code == 200, r.text
+    assert _splits(c, a) == sorted([(k["Giro"], 5000, "bank"), (k["Gehalt"], -6000, ""), (k["Versicherung"], 1000, "")])
+
+
+def test_betrag_abweichend(welt):
+    c, k, buchen = welt
+    a = buchen("Giro", 3000)
+    b = buchen("Giro", 3001)
+    vorher = _splits(c, a)
+    r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, b], "teile": [
+        {"konto_id": k["Haftpflicht"], "betrag": 1000}, {"konto_id": k["Hausrat"], "betrag": 2000}]})
+    assert r.status_code == 422 and r.json()["code"] == "betrag_abweichend"
+    assert r.json()["details"]["buchung_ids"] == [b]
+    assert _splits(c, a) == vorher
+
+
+def test_umbuchung_nicht_moeglich(welt):
+    c, k, buchen = welt
+    a = buchen("Giro", 3000)
+    u = buchen("Giro", 3000, "Spar")   # zwei Bestandssplits
+    r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, u], "teile": [
+        {"konto_id": k["Haftpflicht"], "betrag": 3000}]})
+    assert r.status_code == 422 and r.json()["code"] == "split_unmoeglich"
+    assert r.json()["details"]["buchung_ids"] == [u]
+
+
+def test_prueffolge_und_sperre(welt):
+    c, k, buchen = welt
+    a = buchen("Giro", 3000)
+    b = buchen("Giro", 3000)
+    teile = [{"konto_id": k["Haftpflicht"], "betrag": 3000}]
+    r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, 99999], "teile": teile})
+    assert r.status_code == 422 and r.json()["code"] == "referenz_unbekannt"
+    assert r.json()["details"]["buchung_ids"] == [99999]
+    r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a], "teile": [{"konto_id": 99999, "betrag": 3000}]})
+    assert r.status_code == 422 and r.json()["code"] == "referenz_unbekannt"
+    assert c.patch(f"/api/buchungen/{b}", json={"status": "abgeglichen"}).status_code == 200
+    r = c.post("/api/buchungen/mehrfach/splits", json={"buchung_ids": [a, b], "teile": teile})
+    assert r.status_code == 409 and r.json()["code"] == "buchung_gesperrt"
+    assert r.json()["details"]["buchung_ids"] == [b]
+    assert _splits(c, a) == sorted([(k["Giro"], -3000, "bank"), (k["Versicherung"], 3000, "")])
+
+
+@pytest.mark.parametrize("koerper", [
+    {"buchung_ids": [], "teile": [{"konto_id": 1, "betrag": 1}]},
+    {"buchung_ids": [1, 1], "teile": [{"konto_id": 1, "betrag": 1}]},
+    {"buchung_ids": [1], "teile": []},
+    {"buchung_ids": [1]},
+])
+def test_validierung(welt, koerper):
+    c, _, _ = welt
+    r = c.post("/api/buchungen/mehrfach/splits", json=koerper)
+    assert r.status_code == 422 and r.json()["code"] == "validierung"
+
+
+# ------------------------------------------------------------------ 2. Vorzeichen umkehren
+
+def test_vorzeichen_umkehren(welt):
+    c, k, buchen = welt
+    a = buchen("Giro", 3000)
+    b = buchen("Giro", -5000, "Gehalt")
+    r = c.post("/api/buchungen/mehrfach/vorzeichen", json={"buchung_ids": [b, a]})
+    assert r.status_code == 200, r.text
+    assert r.json() == {"geaendert": sorted([a, b]), "anzahl": 2}
+    assert _splits(c, a) == sorted([(k["Giro"], 3000, "bank"), (k["Versicherung"], -3000, "")])
+    assert _splits(c, b) == sorted([(k["Giro"], -5000, "bank"), (k["Gehalt"], 5000, "")])
+    assert c.get(f"/api/buchungen/{a}").json()["status"] == "bestaetigt"
+    letzte = _letzte(c)
+    assert letzte["aktion"] == "mehrfach_vorzeichen"
+    assert c.post(f"/api/aenderungen/{letzte['id']}/rueckgaengig").status_code == 200
+    assert _splits(c, a) == sorted([(k["Giro"], -3000, "bank"), (k["Versicherung"], 3000, "")])
+
+
+def test_vorzeichen_fehler(welt):
+    c, k, buchen = welt
+    a = buchen("Giro", 3000)
+    b = buchen("Giro", 3000)
+    r = c.post("/api/buchungen/mehrfach/vorzeichen", json={"buchung_ids": [a, 99999]})
+    assert r.status_code == 422 and r.json()["code"] == "referenz_unbekannt"
+    assert c.patch(f"/api/buchungen/{b}", json={"status": "abgeglichen"}).status_code == 200
+    r = c.post("/api/buchungen/mehrfach/vorzeichen", json={"buchung_ids": [a, b]})
+    assert r.status_code == 409 and r.json()["details"]["buchung_ids"] == [b]
+    assert _splits(c, a) == sorted([(k["Giro"], -3000, "bank"), (k["Versicherung"], 3000, "")])
+    for koerper in ({"buchung_ids": []}, {"buchung_ids": [a, a]}, {}):
+        assert c.post("/api/buchungen/mehrfach/vorzeichen", json=koerper).status_code == 422
+
+
+def test_oberflaeche_enthaelt_eintraege(auslieferung):
+    konto = auslieferung.get("/oeffentlich/app/konto.js").text
+    assert "km-vorzeichen" in konto and "/api/buchungen/mehrfach/vorzeichen" in konto
+    ui = auslieferung.get("/oeffentlich/app/ui.js").text
+    assert "/api/buchungen/mehrfach/splits" in ui
