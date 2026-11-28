@@ -108,7 +108,8 @@ Nicht übernommen: `tests/_selbstpruefung` (Wegwerf-Referenz und Mutanten; nur n
 
 Die abgewählten Tests laufen nicht in der Release-CI. Damit sie nicht veralten, lässt `.github/workflows/alle-tests.yml`
 alles mit `--alle` laufen (sonntags und von Hand: Actions → „Alle Tests“ → „Run workflow“), ohne die Leistungstests.
-Ein roter Lauf blockiert kein Release, ist aber nachzuziehen (D-328). Lokal:
+Ein roter Lauf blockiert kein Release, ist aber nachzuziehen (D-328). Jeder Test hat dort höchstens 240 s
+(`pytest-timeout`), ein Hänger nennt sich mit Aufrufstapel. Lokal:
 
 ```bash
 python -m pytest -n auto tests                                   # eigene Tests mit Browser
