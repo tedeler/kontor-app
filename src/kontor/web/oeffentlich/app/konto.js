@@ -720,6 +720,7 @@ class Kontoansicht {
       this.mittigRollen(z);
       if (this.listenSpalte) this.listenSpalte.scrollLeft = links;
     }
+    if (mitDom) this.mittigHalten(ziel);
   }
 
   // ---------------------------------------------------------------- Laden
@@ -1861,6 +1862,29 @@ class Kontoansicht {
     const rz = z.getBoundingClientRect();
     const rs = s.getBoundingClientRect();
     s.scrollTop += rz.top + rz.height / 2 - (rs.top + s.clientTop + s.clientHeight / 2);
+  }
+
+  /** Nach einem Sprung: Ändert sich die Höhe der Liste kurz danach noch (Mehrfachleiste, Umbruch je nach Schrift),
+   *  wird das Ziel neu in die Mitte gesetzt – höchstens eine Sekunde lang, solange niemand selbst gerollt hat und der
+   *  Fokus auf dem Ziel liegt (D-328; vorher lag es auf schmaleren Schriften bis zu 45 px daneben). */
+  mittigHalten(id) {
+    if (this.mittigBeobachter) this.mittigBeobachter.disconnect();
+    const s = this.scrollBehaelter();
+    if (!s || typeof ResizeObserver === "undefined") return;
+    let stand = s.scrollTop;
+    const ende = performance.now() + 1000;
+    const nachziehen = () => {
+      if (performance.now() > ende || this.fokusId !== id || Math.abs(s.scrollTop - stand) > 1) {
+        this.mittigBeobachter.disconnect();
+        return;
+      }
+      if (this.virtual) this.slotZeigen(id, "center");
+      else { const z = this.zeilen.get(id); if (z && z.isConnected) this.mittigRollen(z); }
+      stand = s.scrollTop;
+    };
+    this.mittigBeobachter = new ResizeObserver(() => requestAnimationFrame(nachziehen));
+    this.mittigBeobachter.observe(s);
+    setTimeout(() => { if (this.mittigBeobachter) this.mittigBeobachter.disconnect(); }, 1100);
   }
 
   kopfUeberstand() {
@@ -3077,6 +3101,7 @@ class Kontoansicht {
     const links = this.listenSpalte ? this.listenSpalte.scrollLeft : 0;
     if (!this.virtual) this.mittigRollen(z);
     if (this.listenSpalte) this.listenSpalte.scrollLeft = links;
+    this.mittigHalten(id);
     z.classList.add("sprung-ziel");
     setTimeout(() => z.classList.remove("sprung-ziel"), 2000);
   }
