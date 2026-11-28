@@ -55,6 +55,7 @@ ALT_ZIELE = [("uebersicht", "/"), ("konten", "/konten"), ("kategorien", "/katego
              ("berichte", "/berichte"), ("import", "/import"), ("einstellungen", "/einstellungen")]
 #: „Gehe zu“-Einträge der Befehlspalette in dieser Reihenfolge (37.2)
 PALETTE_GEHE = ["uebersicht", "konten", "kategorien", "kredite", "berichte", "import", "einstellungen", "protokoll",
+                "sicherung",   # D-302: Sicherungspunkte
                 "empfaenger", "regeln", "vorlagen", "dubletten", "sync", "erwartet", "mail",
                 "benachrichtigungen"]
 #: Ab M32 (41.1, E-306): Einträge mit freier Stelle unter den „Gehe zu“-Einträgen; ``statistik`` entfällt
@@ -516,8 +517,14 @@ def _cdp(seite):
     return seite._kontor_cdp
 
 
+#: D-281/D-282: Tippen und lange Berührung zählen im mobilen Kontoblatt erst 500 ms nach dem letzten Rollen
+LISTE_RUHE_MS = 600
+
+
 def lange_beruehrung(seite, locator, dauer_ms: int = 800) -> None:
     x, y = _mitte(locator)
+    # Gestenbedingung (D-282), kein Warten auf einen Zustand: _mitte kann die Liste gerade gerollt haben
+    seite.wait_for_timeout(LISTE_RUHE_MS)
     cdp = _cdp(seite)
     cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x, "y": y}]})
     seite.wait_for_timeout(dauer_ms)  # Dauer der Geste selbst, keine Wartezeit auf einen Zustand

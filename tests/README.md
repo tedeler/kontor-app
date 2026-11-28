@@ -103,3 +103,17 @@ bleiben deshalb im Verzeichnis und sind mit `--alle` jederzeit ausführbar. Die 
 Test umbenannt, läuft er wieder mit.
 
 Nicht übernommen: `tests/_selbstpruefung` (Wegwerf-Referenz und Mutanten; nur noch in der git-Geschichte, `legacy-tests/` bis D-328).
+
+## Volllauf
+
+Die abgewählten Tests laufen nicht in der Release-CI. Damit sie nicht veralten, lässt `.github/workflows/alle-tests.yml`
+alles mit `--alle` laufen (sonntags und von Hand: Actions → „Alle Tests“ → „Run workflow“), ohne die Leistungstests.
+Ein roter Lauf blockiert kein Release, ist aber nachzuziehen (D-328). Lokal:
+
+```bash
+python -m pytest -n auto tests                                   # eigene Tests mit Browser
+cd gesamt-tests && python -m pytest -n auto --alle -m "not leistung"
+```
+
+Ändert ein Feature Verhalten, das abgewählte Tests prüfen, werden auch diese angepasst (Suche mit `--alle -k …`).
+

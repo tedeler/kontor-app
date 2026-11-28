@@ -493,7 +493,7 @@ export function kategorienBaum(optionen) {
   });
 
   // Umsortieren per Drag and Drop (10, E-144, D-326). Ziele: auf eine Kategorie (Unterkategorie), zwischen zwei Zeilen
-  // (oberes bzw. unteres Viertel: Ebene der Nachbarn), auf die Gruppenüberschrift (oberste Ebene). Ein zugeklappter
+  // (obere bzw. untere 6 px einer Zeile, D-328: Ebene der Nachbarn), auf die Gruppenüberschrift (oberste Ebene). Ein zugeklappter
   // Eintrag klappt nach 700 ms Verweilen auf. Der Baum kann beim Ziehen neu gezeichnet werden; deshalb wird das Ziel
   // im aktuellen Dokument gesucht, nicht nur in diesem Element.
   let verweilen = { id: null, timer: null };
@@ -509,8 +509,9 @@ export function kategorienBaum(optionen) {
     const k = kontoVon(el);
     if (!k) return null;
     const r = (el.firstElementChild || el).getBoundingClientRect();
-    const rel = r.height ? (y - r.top) / r.height : 0.5;
-    const ort = rel < 0.25 ? "davor" : rel > 0.75 ? "danach" : "hinein";
+    // D-328: „zwischen zwei Zeilen“ sind die äußeren 6 px einer Zeile (höchstens ein Viertel), alles andere „auf“
+    const rand = Math.min(6, r.height / 4);
+    const ort = y - r.top < rand ? "davor" : r.bottom - y < rand ? "danach" : "hinein";
     const elternId = ort === "hinein" ? k.id : (k.eltern_id ?? null);
     const annehmen = el.dataset.klasse === quelle.art && !(elternId !== null && quelle.gesperrt.has(elternId))
       && !quelle.konten.every((q) => (q.eltern_id ?? null) === elternId);

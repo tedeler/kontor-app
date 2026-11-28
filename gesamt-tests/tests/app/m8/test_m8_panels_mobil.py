@@ -8,7 +8,7 @@ import json
 import pytest
 
 from tests.hilfen import m8
-from tests.hilfen.m8 import (ausgewaehlt, lange_beruehrung, maus_ziehen, maus_ziehen_um, oeffnen, tid, tippen,
+from tests.hilfen.m8 import (ausgewaehlt, lange_beruehrung, maus_ziehen_um, oeffnen, tid, tippen,
                              wischen, zeile)
 
 pytestmark = pytest.mark.browser
@@ -51,37 +51,39 @@ def _pruefe_trenner(seite, p):
 
 # ------------------------------------------------------------------ Panels (15)
 def test_vorgaben(daten, neue_seite):
+    """D-265: nur noch das Panel „Einzelheiten“ (rechts, 320 px); die Liste steht links davon."""
     server, erw, ids = daten
     seite = neue_seite(server)
     _konto(seite, server, ids.konto[erw["m8"]["konten"]["giro"]])
-    for p, bereich, breite in (("kategorien", "links", 240), ("details", "rechts", 320)):
-        panel = tid(seite, f"panel-{p}")
-        expect(panel).to_have_attribute("data-bereich", bereich)
-        expect(panel).to_have_attribute("data-eingeklappt", "nein")
-        assert abs(_breite(seite, p) - breite) <= 1, (p, _breite(seite, p))
-        assert _pruefe_trenner(seite, p) == breite
-        expect(tid(seite, f"bereich-{bereich}").get_by_test_id(f"panel-{p}")).to_be_visible()
+    expect(tid(seite, "panel-kategorien")).to_have_count(0)
+    panel = tid(seite, "panel-details")
+    expect(panel).to_have_attribute("data-bereich", "rechts")
+    expect(panel).to_have_attribute("data-eingeklappt", "nein")
+    assert abs(_breite(seite, "details") - 320) <= 1, _breite(seite, "details")
+    assert _pruefe_trenner(seite, "details") == 320
+    expect(tid(seite, "bereich-rechts").get_by_test_id("panel-details")).to_be_visible()
     liste = tid(seite, "buchungsliste").bounding_box()
-    assert tid(seite, "panel-kategorien").bounding_box()["x"] < liste["x"] < tid(seite, "panel-details").bounding_box()["x"]
+    assert liste["x"] < panel.bounding_box()["x"]
 
 
 def test_groesse_aendern_und_speichern(daten, neue_seite):
+    """D-265: geprüft am Griff der Einzelheiten (rechts angedockt: nach links ziehen = breiter)."""
     server, erw, ids = daten
     seite = neue_seite(server)
     _konto(seite, server, ids.konto[erw["m8"]["konten"]["giro"]])
-    maus_ziehen_um(seite, tid(seite, "panel-groesse-kategorien"), 100)
-    m8.warte_bis(lambda: abs(_breite(seite, "kategorien") - 340) <= 2, text="linkes Panel 340 px")
-    maus_ziehen_um(seite, tid(seite, "panel-groesse-details"), -80)        # rechts: nach links = breiter
+    maus_ziehen_um(seite, tid(seite, "panel-groesse-details"), -80)
     m8.warte_bis(lambda: abs(_breite(seite, "details") - 400) <= 2, text="rechtes Panel 400 px")
-    maus_ziehen_um(seite, tid(seite, "panel-groesse-kategorien"), 1000)     # Obergrenze
-    m8.warte_bis(lambda: abs(_breite(seite, "kategorien") - 600) <= 2)
-    k, d = _pruefe_trenner(seite, "kategorien"), _pruefe_trenner(seite, "details")
+    maus_ziehen_um(seite, tid(seite, "panel-groesse-details"), 1000)       # Untergrenze
+    m8.warte_bis(lambda: abs(_breite(seite, "details") - 160) <= 2, text="rechtes Panel 160 px")
+    maus_ziehen_um(seite, tid(seite, "panel-groesse-details"), -100)
+    m8.warte_bis(lambda: abs(_breite(seite, "details") - 260) <= 2, text="rechtes Panel 260 px")
+    d = _pruefe_trenner(seite, "details")
     lay = _layout(seite)
     assert lay["version"] == 1
-    assert lay["panels"]["kategorien"]["breite"] == k and lay["panels"]["details"]["breite"] == d
+    assert lay["panels"]["details"]["breite"] == d
     seite.reload()
     m8.warte_geladen(seite, "konto")
-    assert abs(_breite(seite, "kategorien") - k) <= 1 and abs(_breite(seite, "details") - d) <= 1
+    assert abs(_breite(seite, "details") - d) <= 1
 
 
 def test_groesse_per_tastatur(daten, neue_seite):
@@ -123,31 +125,27 @@ def test_einklappen_und_speichern(daten, neue_seite):
     assert abs(_breite(seite, "details") - 320) <= 1, "Breite bleibt beim Einklappen erhalten"
 
 
-def test_verschieben_per_drag_und_knopf(daten, neue_seite):
+def test_verschieben_per_knopf(daten, neue_seite):
+    """D-266: der Knopf im Kopf der Einzelheiten wechselt zwischen rechts und unten; der Ort bleibt gemerkt.
+    (Vorher: Ziehen des Panelkopfs in eine Ablage und Panel Kategorien, entfallen mit D-265/D-266.)"""
     server, erw, ids = daten
     seite = neue_seite(server)
     _konto(seite, server, ids.konto[erw["m8"]["konten"]["giro"]])
-
-    def ablage_rechts():
-        box = tid(seite, "ablage-rechts").bounding_box()
-        assert box and box["width"] >= 48, f"Ablage rechts während des Ziehens: {box}"
-        return box["x"] + box["width"] / 2, box["y"] + min(box["height"] / 2, 200)
-
-    maus_ziehen(seite, tid(seite, "panel-kopf-kategorien"), ablage_rechts)
-    expect(tid(seite, "panel-kategorien")).to_have_attribute("data-bereich", "rechts")
+    knopf = tid(seite, "panel-verschieben-details")
+    expect(knopf).to_have_attribute("data-ziel", "unten")
+    knopf.click()
+    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "unten")
     liste = tid(seite, "buchungsliste").bounding_box()
-    kat, det = tid(seite, "panel-kategorien").bounding_box(), tid(seite, "panel-details").bounding_box()
-    assert liste["x"] < kat["x"] < det["x"], "das verschobene Panel kommt nach innen, neben die Liste (15.2)"
-    lay = _layout(seite)["panels"]
-    assert lay["kategorien"]["bereich"] == "rechts" and lay["kategorien"]["position"] > lay["details"]["position"]
+    assert tid(seite, "panel-details").bounding_box()["y"] > liste["y"], "unten = unter der Liste"
+    assert _layout(seite)["panels"]["details"]["bereich"] == "unten"
     seite.reload()
     m8.warte_geladen(seite, "konto")
-    expect(tid(seite, "panel-kategorien")).to_have_attribute("data-bereich", "rechts")
+    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "unten")
     tid(seite, "panel-verschieben-details").click()
-    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "links")
+    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "rechts")
     seite.reload()
     m8.warte_geladen(seite, "konto")
-    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "links")
+    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "rechts")
 
 
 def test_falsch_gespeichertes_layout_und_zuruecksetzen(daten, neue_seite):
@@ -158,14 +156,15 @@ def test_falsch_gespeichertes_layout_und_zuruecksetzen(daten, neue_seite):
     seite.evaluate("() => localStorage.setItem('kontor.layout', '{kaputt')")
     seite.reload()
     m8.warte_geladen(seite, "konto")
-    expect(tid(seite, "panel-kategorien")).to_have_attribute("data-bereich", "links")
-    tid(seite, "panel-verschieben-kategorien").click()
+    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "rechts")   # Vorgabe (D-265)
+    tid(seite, "panel-verschieben-details").click()
+    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "unten")
     tid(seite, "panel-einklappen-details").click()
     oeffnen(seite, server, "/einstellungen", seitenname="einstellungen")
     tid(seite, "layout-zuruecksetzen").click()
-    m8.warte_bis(lambda: _layout(seite) is None or _layout(seite)["panels"]["kategorien"]["bereich"] == "links")
+    m8.warte_bis(lambda: _layout(seite) is None or _layout(seite)["panels"]["details"]["bereich"] == "rechts")
     _konto(seite, server, giro)
-    expect(tid(seite, "panel-kategorien")).to_have_attribute("data-bereich", "links")
+    expect(tid(seite, "panel-details")).to_have_attribute("data-bereich", "rechts")
     expect(tid(seite, "panel-details")).to_have_attribute("data-eingeklappt", "nein")
 
 
@@ -198,7 +197,8 @@ def test_kompakte_liste_und_details(daten, neue_seite):
         b = api.buchung_lesen(bid)
         if b["empfaenger"]:
             expect(z.locator('[data-feld="empfaenger"]')).to_be_visible()
-    tippen(seite, zeile(seite, r[0]).locator('[data-feld="betrag"]'))
+    seite.wait_for_timeout(m8.LISTE_RUHE_MS)   # Gestenbedingung (D-281)
+    m8.doppeltipp(seite, zeile(seite, r[0]).locator('[data-feld="betrag"]'))   # D-278: Doppeltipp öffnet
     d = tid(seite, "panel-details")
     expect(d).to_be_visible()
     expect(d).to_have_attribute("role", "dialog")
@@ -208,22 +208,34 @@ def test_kompakte_liste_und_details(daten, neue_seite):
     expect(d).to_be_hidden()
 
 
-def test_wischen_rechts_waehlt_aus(daten, neue_seite):
+def test_wischen_rechts_bestaetigt(daten, neue_seite):
+    """D-278 (oberflaeche.md 43, löst 36.4.1 ab): nach rechts wischen bestätigt als die gewählte Person, ohne Auswahl.
+    Der Auswahlmodus beginnt über „Mehrfachauswahl“; darin schaltet Tippen um, die Leiste steht unten."""
     server, erw, ids = daten
+    api = server.api
     seite = neue_seite(server, "handy")
     r = _konto(seite, server, ids.konto[erw["m8"]["konten"]["giro"]])
-    wischen(seite, zeile(seite, r[1]), "rechts")
-    expect(zeile(seite, r[1])).to_have_attribute("aria-selected", "true")
+    # eine offene Buchung mit Kategorie (ohne Kategorie fragt der Wisch zuerst danach, D-260)
+    offen = [bid for bid in r if api.buchung_lesen(bid)["status"] in ("importiert", "vorlaeufig")
+             and api.buchung_lesen(bid)["kategorie_id"] is not None]
+    assert offen, "Testdaten ohne offene Buchung mit Kategorie"
+    wischen(seite, zeile(seite, offen[0]), "rechts")
+    m8.warte_bis(lambda: api.buchung_lesen(offen[0])["status"] == "bestaetigt", text="bestätigt")
+    assert any(t["name"].endswith("-Bestätigt") for t in api.buchung_lesen(offen[0])["tags"])
+    assert ausgewaehlt(seite) == set()
+    expect(tid(seite, "seite-konto")).to_have_attribute("data-ausstehend", "0")
+    rueck = tid(seite, "wisch-rueckgaengig")   # 43 Nr. 1: drei Sekunden über der Zeile
+    expect(rueck).to_be_hidden(timeout=8000)
+    andere = [bid for bid in r if bid != offen[0]]
+    # Auswahlmodus ausdrücklich (D-281)
+    m8.auswahl_starten_mobil(seite, zeile(seite, andere[0]))
     expect(tid(seite, "mehrfach-leiste")).to_be_visible()
-    wischen(seite, zeile(seite, r[3]), "rechts")
-    assert ausgewaehlt(seite) == {r[1], r[3]}
-    # im Auswahlmodus schaltet Tippen um
-    tippen(seite, zeile(seite, r[5]).locator('[data-feld="datum"]'))
-    expect(zeile(seite, r[5])).to_have_attribute("aria-selected", "true")
-    tippen(seite, zeile(seite, r[1]).locator('[data-feld="datum"]'))
-    expect(zeile(seite, r[1])).to_have_attribute("aria-selected", "false")
-    wischen(seite, zeile(seite, r[3]), "rechts")
-    assert ausgewaehlt(seite) == {r[5]}
+    seite.wait_for_timeout(m8.LISTE_RUHE_MS)
+    tippen(seite, zeile(seite, andere[4]).locator('[data-feld="datum"]'))
+    expect(zeile(seite, andere[4])).to_have_attribute("aria-selected", "true")
+    tippen(seite, zeile(seite, andere[0]).locator('[data-feld="datum"]'))
+    expect(zeile(seite, andere[0])).to_have_attribute("aria-selected", "false")
+    assert ausgewaehlt(seite) == {andere[4]}
     expect(tid(seite, "auswahl-anzahl")).to_have_attribute("data-anzahl", "1")
     leiste = tid(seite, "mehrfach-leiste").bounding_box()
     assert leiste["y"] + leiste["height"] >= seite.viewport_size["height"] - 2, "Leiste am unteren Rand"
@@ -267,8 +279,11 @@ def test_mehrfachbearbeitung_mobil(daten, neue_seite):
     api = server.api
     seite = neue_seite(server, "handy")
     r = _konto(seite, server, ids.konto[erw["m8"]["konten"]["giro"]])
-    for bid in r[:3]:
-        wischen(seite, zeile(seite, bid), "rechts")
+    m8.auswahl_starten_mobil(seite, zeile(seite, r[0]))   # D-278/D-281: Auswahl über „Mehrfachauswahl“
+    for bid in r[1:3]:
+        seite.wait_for_timeout(m8.LISTE_RUHE_MS)
+        tippen(seite, zeile(seite, bid).locator('[data-feld="datum"]'))
+    m8.warte_bis(lambda: ausgewaehlt(seite) == set(r[:3]), text="drei ausgewählt")
     tippen(seite, tid(seite, "mehrfach-tags"))
     tid(seite, "tag-auswahl-name").fill("Urlaub")
     tippen(seite, tid(seite, "tag-auswahl-hinzufuegen"))

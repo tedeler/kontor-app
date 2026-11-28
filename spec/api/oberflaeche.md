@@ -550,8 +550,8 @@ In der Kontoansicht öffnet `buchung-erfassen` den Dialog für
   nach…“; mobil Wischen (16.4).
 - **Kategorien ordnen (D-326):** Ziehen und „Verschieben nach…“ wirken über
   `POST /api/kategorien/verschieben` (eine Änderung, auch für mehrere).
-  - Ablageort je Eintrag nach der Höhe in seiner Zeile: oberes bzw. unteres
-    Viertel = Ebene dieses Eintrags (`eltern_id` = dessen Oberkategorie,
+  - Ablageort je Eintrag nach der Höhe in seiner Zeile: die oberen bzw.
+    unteren 6 px (höchstens ein Viertel der Zeile, D-328) = Ebene dieses Eintrags (`eltern_id` = dessen Oberkategorie,
     `data-ablage-ort="davor"` bzw. `"danach"`, Linie über bzw. unter der
     Zeile), Mitte = Unterkategorie (`"hinein"`). Die Gruppenüberschrift bleibt
     Ziel für die oberste Ebene.

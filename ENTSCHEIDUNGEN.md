@@ -5124,3 +5124,25 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   Push auf main, ein Release entsteht nur bei Grün. Neue Tests unter `tests/` sind damit automatisch in der CI.
 - **Künftig:** keine Arbeits- oder Zwischenstände im Wurzelverzeichnis (`CLAUDE.md`).
 
+## D-328 Aufräumen, zweiter Teil: ein Testbestand, alle Tests grün, wöchentlicher Volllauf (2026-11-28)
+
+- **Anlass:** Auftrag des Auftraggebers: „Tests sollen nicht extra sein, sondern liegen in diesem Repository. Setze
+  alles um, prüfe alles zuverlässig, und wenn alles grün ist, merge auf main.“
+- **Entfernt (auf Rückfrage freigegeben):** `legacy-tests/` (eingefrorene Kopie von kontor-tests, lief nirgends; jede
+  Testfunktion lebt in `gesamt-tests/` weiter, die zwei Ausnahmen sind bewusst geändert, `gesamt-tests/AENDERUNGEN.md`)
+  und die Prozessdateien des früheren Test-Threads in `spec/definitionen/` (`AUFTRAG.md`, `abnahme-stand-main.txt`,
+  `widersprueche-*.md`). Die Meilenstein-Definitionen und `anlagen/` bleiben (Spezifikation). Es gibt nur noch
+  `tests/core`, `tests/` und `gesamt-tests/`.
+- **Volllauf mit `--alle` (auch abgewählte Tests):** vorher 34 rot. 30 davon schon in 0.91 – veraltete Erwartungen aus
+  D-242, D-265/D-266, D-272, D-278 bis D-283, D-300 bis D-304, ein Zeitfehler. Alle nach dem heutigen Verhalten
+  (`oberflaeche.md`) nachgezogen, drei Tests entfernt, deren Funktion es nicht mehr gibt; Einzelheiten in
+  `gesamt-tests/AENDERUNGEN.md`. Kein Anwendungsfehler darunter außer den folgenden zwei aus D-326.
+- **Korrekturen an D-326:** (1) Die Statusmeldung `kategorien-status` steht oben auf der Seite; am Ende verlängerte das
+  absolut gesetzte Element das Dokument, der Mock-Hinweis rollte weg. (2) „Zwischen zwei Zeilen“ sind die äußeren
+  6 px einer Zeile (höchstens ein Viertel) statt je ein Viertel: Bei 36 px hohen Zeilen galt ein Ablegen 8 px unter
+  der Oberkante schon als „davor“; ein Ablegen auf der Zeile soll aber Unterkategorie bleiben (`oberflaeche.md` 10).
+- **Wöchentlicher Volllauf:** neu `.github/workflows/alle-tests.yml`, sonntags und von Hand, fünf Jobs mit `--alle`
+  (ohne Marker `leistung`). Blockiert kein Release; die Release-CI und ihr Budget bleiben unverändert. Ein roter Lauf
+  ist ein Auftrag, Tests oder Anwendung nachzuziehen. Grund: die abgewählten Tests waren unbemerkt veraltet.
+- **Nebenbei:** `gesamt-tests/tests/conftest.py` stürzte mit `-v` ab (`ist_schnelllauf` aus kontor-tests fehlte).
+

@@ -112,12 +112,12 @@ def test_ablegen_zwischen_zeilen_macht_zur_oberkategorie(tmp_path, browser):  # 
         k = _anlegen(url)
         _start(page, url)
         # Ökostrom (Wohnen › Strom) in das obere Viertel von „Kino“ (oberste Ebene) → oberste Ebene
-        _ziehen(page, _zeile(page, k["Ökostrom"]), _zeile(page, k["Kino"]), anteil=0.1, loslassen=False)
+        _ziehen(page, _zeile(page, k["Ökostrom"]), _zeile(page, k["Kino"]), anteil=0.05, loslassen=False)
         expect(page.locator(f'[data-testid="kategorie-{k["Kino"]}"]')).to_have_attribute("data-ablage-ort", "davor")
         page.mouse.up()
         _warte_eltern(page, url, k["Ökostrom"], None)
         # Supermarkt in das untere Viertel von „Miete“ (unter Wohnen) → Unterkategorie von Wohnen
-        _ziehen(page, _zeile(page, k["Supermarkt"]), _zeile(page, k["Miete"]), anteil=0.9)
+        _ziehen(page, _zeile(page, k["Supermarkt"]), _zeile(page, k["Miete"]), anteil=0.95)
         _warte_eltern(page, url, k["Supermarkt"], k["Wohnen"])
         # auf die Mitte → Unterkategorie
         _ziehen(page, _zeile(page, k["Kino"]), _zeile(page, k["Freizeit"]))

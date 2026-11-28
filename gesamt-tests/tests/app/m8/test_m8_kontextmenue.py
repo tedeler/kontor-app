@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
 from tests.hilfen import m8
@@ -113,44 +115,41 @@ def test_kategorie_setzen_ueber_menue(konto):
     expect(tid(seite, "kontextmenue")).to_be_hidden()
     tid(seite, "kategorie-auswahl-suche").fill("miete")
     tid(seite, f"kategorie-option-{miete}").click()
-    neu = m8.warte_bis(lambda: m8.aenderungen_seit(server.api, a0))
+    neu = m8.warte_bis(lambda: [a for a in m8.aenderungen_seit(server.api, a0) if a["aktion"] == "mehrfach_kategorie"]
+                       and m8.aenderungen_seit(server.api, a0))
+    # D-272: mit gewählter Person setzt die Zuordnung von Hand auch deren Tag (eigene Änderungen)
+    neu = [a for a in neu if a["aktion"] not in ("mehrfach_tags", "tag_anlegen")]
     assert [a["aktion"] for a in neu] == ["mehrfach_kategorie"]
     ein = {e["objekt_id"] for e in neu[0]["eintraege"] if e["objekt"] == "buchung"}
     assert set(wahl) >= ein and all(server.api.buchung_lesen(b)["kategorie_id"] == miete for b in wahl)
 
 
 @pytest.mark.kern
-def test_kategorie_setzen_umbuchung_meldet_ablehnung(konto):
-    """W-007, E-151: „Kategorie setzen…“ ist auch bei einer Umbuchung aktiv (8.2); der Server lehnt mit 422
-    `nicht_kategorisierbar` ab (datenmodell.md 3.2), die Oberfläche zeigt dessen `meldung` als Fehlermeldung
-    (1 Nr. 8, 4.3) und weiter den Stand des Servers."""
-    from tests.hilfen.api import fehlercode
-
+def test_kategorie_setzen_auf_umbuchung(konto):
+    """Früher W-007/E-151 (Ablehnung mit 422 `nicht_kategorisierbar`). Seit D-242: „Kategorie setzen…“ auf einer
+    Umbuchung ohne Bankumsatz auf der Gegenseite hängt diese Seite auf die Kategorie um; die Seite des Kontoblatts
+    bleibt. Eine Änderung `kategorie_setzen` (dazu nach D-272 das Tag der Person)."""
     server, seite, erw, ids, giro, r = konto
     api = server.api
     kino = ids.konto[erw["m8"]["konten"]["kino"]]
     umb = m8.umbuchung_zeile(erw, ids, r)
     vorher = api.buchung_lesen(umb)
     zelle = zeile(seite, umb).locator('[data-feld="kategorie"]')
-    expect(zelle).to_have_text("Umbuchung")
+    expect(zelle).to_have_text(re.compile(r"^Umbuchung [→←] \S"))   # D-242: „Umbuchung → <Konto>“
     a0 = m8.max_aenderung(api)
     _zweck(seite, umb).click(button="right")
     m = _menue(seite)
     expect(m.get_by_test_id("km-kategorie")).not_to_have_attribute("aria-disabled", "true")
     m.get_by_test_id("km-kategorie").click()
     tid(seite, f"kategorie-option-{kino}").click()
-    fehler = tid(seite, "meldungen").locator('[data-testid="meldung"][data-art="fehler"]')
-    expect(fehler).to_be_visible()
-    expect(fehler).to_have_attribute("role", "alert")
-    assert m8.max_aenderung(api) == a0
-    assert api.buchung_lesen(umb) == vorher
-    expect(zelle).to_have_attribute("data-kategorie-id", "")
-    expect(zelle).to_have_text("Umbuchung")
-    # dieselbe Anfrage direkt: Ablehnung laut Vertrag, ihre meldung steht in der Fehlermeldung (4.3)
-    antwort = api.put(f"/api/buchungen/{umb}/kategorie", json={"kategorie_id": kino}, erwartet=422)
-    assert fehlercode(antwort) == "nicht_kategorisierbar"
-    expect(fehler).to_contain_text(antwort.json()["fehler"]["meldung"])
-    assert api.buchung_lesen(umb) == vorher
+    neu = m8.warte_bis(lambda: [a for a in m8.aenderungen_seit(api, a0) if a["aktion"] == "kategorie_setzen"],
+                       text="Kategorie gesetzt")
+    assert len(neu) == 1
+    nachher = api.buchung_lesen(umb)
+    assert nachher["kategorie_id"] == kino
+    eigene = [s for s in vorher["splits"] if s["konto_id"] == giro]
+    assert eigene and all(s in nachher["splits"] for s in eigene)   # die Seite des Kontoblatts bleibt
+    expect(zelle).to_have_attribute("data-kategorie-id", str(kino))
 
 
 def test_dublette_markieren(starte_server, neue_seite):
@@ -289,16 +288,14 @@ def test_lange_beruehrung_oeffnet_menue(starte_server, neue_seite):
     oeffnen(seite, server, f"/konten/{giro}", seitenname="konto")
     r = m8.rest_liste(server.api, giro)
     m8.warte_liste(seite, r)
-    # M26 (oberflaeche.md 36.3, E-248): lange Berührung wählt aus statt das Menü zu öffnen
+    # D-278 (oberflaeche.md 43, löst 36.3 ab): lange Berührung öffnet das Menü der Zeile, ohne auszuwählen;
+    # vorn „Einzelheiten“ und „Mehrfachauswahl“
     lange_beruehrung(seite, zeile(seite, r[3]))
-    expect(tid(seite, "buchungsliste")).to_have_attribute("data-auswahlmodus", "ja")
-    assert ausgewaehlt(seite) == {r[3]}
-    expect(tid(seite, "auswahl-kopf")).to_be_visible()
-    expect(tid(seite, "auswahl-kopf-anzahl")).to_have_text("1 ausgewählt")
-    expect(tid(seite, "kontextmenue")).to_be_hidden()    # kein Menü (fehlt oder verborgen)
-    expect(tid(seite, "panel-details")).to_be_hidden()   # kein Tippen nach der langen Berührung
-    tid(seite, "mehrfach-mehr").click()
     m = _menue(seite)
+    assert ausgewaehlt(seite) == set()
+    expect(tid(seite, "panel-details")).to_be_hidden()   # kein Tippen nach der langen Berührung
+    for e in ("km-details", "km-auswahl"):
+        expect(m.get_by_test_id(e)).to_be_attached()
     _im_sichtbaren_bereich(seite, m)
     for e in BUCHUNG_EINTRAEGE:
         expect(m.get_by_test_id(e)).to_be_attached()

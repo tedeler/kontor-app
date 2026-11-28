@@ -939,7 +939,7 @@ tests/app/m8/test_m8_grundgeruest.py::test_mock_hinweis_immer_sichtbar[handy-/kr
 tests/app/m8/test_m8_grundgeruest.py::test_navigation_ohne_neuladen_und_zurueck[handy]
 tests/app/m8/test_m8_grundgeruest.py::test_wiederkehrend_entfallen[desktop]
 tests/app/m8/test_m8_kontextmenue.py::test_kategorie_setzen_ueber_menue
-tests/app/m8/test_m8_kontextmenue.py::test_kategorie_setzen_umbuchung_meldet_ablehnung
+tests/app/m8/test_m8_kontextmenue.py::test_kategorie_setzen_auf_umbuchung
 tests/app/m8/test_m8_kontextmenue.py::test_konto_verschieben_ueber_menue
 tests/app/m8/test_m8_kontextmenue.py::test_lange_beruehrung_oeffnet_menue
 tests/app/m8/test_m8_kontextmenue.py::test_menue_tastatur_und_klick_ausserhalb
@@ -974,9 +974,9 @@ tests/app/m8/test_m8_panels_mobil.py::test_groesse_aendern_und_speichern
 tests/app/m8/test_m8_panels_mobil.py::test_kompakte_liste_und_details
 tests/app/m8/test_m8_panels_mobil.py::test_kurzes_wischen_und_scrollen_ohne_wirkung
 tests/app/m8/test_m8_panels_mobil.py::test_mehrfachbearbeitung_mobil
-tests/app/m8/test_m8_panels_mobil.py::test_verschieben_per_drag_und_knopf
+tests/app/m8/test_m8_panels_mobil.py::test_verschieben_per_knopf
 tests/app/m8/test_m8_panels_mobil.py::test_vorgaben
-tests/app/m8/test_m8_panels_mobil.py::test_wischen_rechts_waehlt_aus
+tests/app/m8/test_m8_panels_mobil.py::test_wischen_rechts_bestaetigt
 tests/app/m8/test_m8_seiten.py::test_bericht_kontostand
 tests/app/m8/test_m8_seiten.py::test_buchung_erfassen[handy]
 tests/app/m8/test_m8_seiten.py::test_einstellungen_geheimnis_und_sicherung
@@ -984,8 +984,6 @@ tests/app/m8/test_m8_seiten.py::test_einstellungen_ohne_plugin
 tests/app/m8/test_m8_seiten.py::test_einstellungen_test_benachrichtigung_mock
 tests/app/m8/test_m8_seiten.py::test_kategorienbaum[desktop]
 tests/app/m8/test_m8_seiten.py::test_kategorienbaum[handy]
-tests/app/m8/test_m8_split_dnd.py::test_buchung_auf_kategorie_ziehen
-tests/app/m8/test_m8_split_dnd.py::test_kategorien_umsortieren[panel]
 tests/app/m8/test_m8_split_dnd.py::test_split_abbrechen_und_entfernen
 tests/app/m8/test_m8_split_dnd.py::test_split_bearbeiten[handy]
 tests/app/m8/test_m8_tan_kredit.py::test_kreditabgleich[desktop]

@@ -186,10 +186,9 @@ def pytest_report_header(config: pytest.Config) -> list[str]:
 
 def _laufzeile(config: pytest.Config) -> str:
     profil = settings._current_profile  # noqa: SLF001 - nur für die Kopfzeile
-    if ist_schnelllauf(config):
-        return (f"Schnelllauf (E-175): ohne {', '.join(SCHNELLLAUF_OHNE)}, Hypothesis-Profil {profil}; "
-                "Volllauf mit --voll")
-    return f"Volllauf bzw. eigene Auswahl, Hypothesis-Profil {profil}"
+    # Den Schnelllauf von kontor-tests (E-175) gibt es hier nicht mehr; ausgewählt wird über abgewaehlt.txt (--alle).
+    alle = "mit" if config.getoption("alle", False) else "ohne"
+    return f"Auswahl {alle} abgewaehlt.txt (--alle), Hypothesis-Profil {profil}"
 
 
 # ---------------------------------------------------------------------------------------------------------------

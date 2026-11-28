@@ -200,13 +200,17 @@ def test_tab_liste_tippen_daneben_und_layoutwechsel(starte_server, neue_seite):
 
 
 def test_lange_beruehrung_beginnt_auswahlmodus(starte_server, neue_seite):
+    """Seit D-278/D-281 (oberflaeche.md 43, löst 36.3.1 ab): lange Berührung öffnet das Kontextmenü der Zeile; erst
+    „Mehrfachauswahl“ (`km-auswahl`) beginnt den Auswahlmodus. Kopf des Auswahlmodus wie bisher (36.3)."""
     server, api, seite, k, b = _start(starte_server, neue_seite)
     r = _liste(api, k["giro"])
     liste = tid(seite, "buchungsliste")
     assert liste.get_attribute("data-auswahlmodus") in (None, "nein")
     expect(tid(seite, "auswahl-kopf")).to_be_hidden()
-    expect(tid(seite, "buchung-erfassen")).to_be_visible()
     lange_beruehrung(seite, zeile(seite, r[1]))
+    expect(tid(seite, "kontextmenue")).to_be_visible()
+    assert ausgewaehlt(seite) == set(), "lange Berührung allein wählt nicht aus (D-278)"
+    tid(seite, "km-auswahl").click()
     expect(liste).to_have_attribute("data-auswahlmodus", "ja")
     assert ausgewaehlt(seite) == {r[1]}
     expect(tid(seite, "kontextmenue")).to_be_hidden()
@@ -221,10 +225,11 @@ def test_lange_beruehrung_beginnt_auswahlmodus(starte_server, neue_seite):
     anzahl = kopf.get_by_test_id("auswahl-kopf-anzahl")
     expect(anzahl).to_have_text("1 ausgewählt")
     expect(anzahl).to_have_attribute("aria-live", "polite")
-    expect(tid(seite, "buchung-erfassen")).to_be_hidden()
-    # zweite lange Berührung nimmt hinzu
+    # im Auswahlmodus: lange Berührung nimmt hinzu und öffnet das Menü der Auswahl (43 Nr. 4)
     lange_beruehrung(seite, zeile(seite, r[3]))
     warte(seite, lambda: ausgewaehlt(seite) == {r[1], r[3]}, text="zwei ausgewählt")
+    expect(tid(seite, "km-auswahl")).to_have_count(0)
+    seite.keyboard.press("Escape")
     expect(anzahl).to_have_text("2 ausgewählt")
     # Tippen schaltet um, Einzelheiten öffnen sich nicht
     m8.tippen(seite, zeile(seite, r[0]))
@@ -241,20 +246,21 @@ def test_lange_beruehrung_beginnt_auswahlmodus(starte_server, neue_seite):
     warte(seite, lambda: ausgewaehlt(seite) == set(), text="Auswahl aufgehoben")
     assert liste.get_attribute("data-auswahlmodus") in (None, "nein")
     expect(kopf).to_be_hidden()
-    expect(tid(seite, "buchung-erfassen")).to_be_visible()
 
 
 def test_abwaehlen_der_letzten_beendet(starte_server, neue_seite):
     server, api, seite, k, b = _start(starte_server, neue_seite)
     r = _liste(api, k["giro"])
-    lange_beruehrung(seite, zeile(seite, r[0]))
+    m8.auswahl_starten_mobil(seite, zeile(seite, r[0]))      # D-278: Einstieg über km-auswahl
     expect(tid(seite, "auswahl-kopf")).to_be_visible()
+    seite.wait_for_timeout(m8.LISTE_RUHE_MS)                 # Gestenbedingung (D-281), kein Zustand
     m8.tippen(seite, zeile(seite, r[0]))
     warte(seite, lambda: ausgewaehlt(seite) == set(), text="letzte abgewählt")
     expect(tid(seite, "auswahl-kopf")).to_be_hidden()
     assert tid(seite, "buchungsliste").get_attribute("data-auswahlmodus") in (None, "nein")
-    # danach öffnet Tippen wieder die Einzelheiten (36.3.1)
-    m8.tippen(seite, zeile(seite, r[0]))
+    # danach markiert Tippen wieder nur, der Doppeltipp öffnet die Einzelheiten (43, löst 36.3.1 ab)
+    seite.wait_for_timeout(m8.LISTE_RUHE_MS)
+    m8.doppeltipp(seite, zeile(seite, r[0]))
     expect(tid(seite, "panel-details")).to_be_visible()
 
 
@@ -314,7 +320,7 @@ def test_mehrfach_leiste_und_mehr_wie_rechtsklick(starte_server, neue_seite):
     zeile(d, b["einfach"]).locator('[data-feld="verwendungszweck"]').click(button="right")
     expect(tid(d, "kontextmenue")).to_be_visible()
     desktop = m26.kontextmenue_eintraege(d)
-    nur_mobil = {"km-dokument-foto", "km-verschieben"}
+    nur_mobil = {"km-dokument-foto", "km-verschieben", "km-details"}   # D-278: „Einzelheiten“ mobil vorn
     assert [e for e in mobil if e not in nur_mobil] == [e for e in desktop if e not in nur_mobil]
 
 
@@ -361,7 +367,7 @@ def test_wischhinweis_rechts(starte_server, neue_seite):
     expect(h).to_have_attribute("aria-hidden", "true")
     expect(h).to_have_attribute("data-richtung", "rechts")
     expect(h).to_have_attribute("data-bereit", "nein")
-    expect(h).to_contain_text("✓ Auswählen")
+    expect(h).to_contain_text("✓ Bestätigen")   # D-278: Wischen nach rechts bestätigt
     warte(seite, lambda: box(z)["x"] > x0 + 10, text="Zeile folgt dem Finger")
     w.nach(110)
     expect(h).to_have_attribute("data-bereit", "ja")
@@ -370,12 +376,21 @@ def test_wischhinweis_rechts(starte_server, neue_seite):
     w.loslassen()
     warte(seite, lambda: m26.sichtbarer_hinweis(seite) is None, text="Hinweis nach Loslassen verborgen")
     warte(seite, lambda: abs(box(z)["x"] - x0) <= 1, text="Zeile wieder an ihrem Platz")
-    warte(seite, lambda: ausgewaehlt(seite) == {r[1]}, text="Wischen nach rechts wählt aus")
-    # ausgewählte Zeile: „✕ Abwählen“
+    warte(seite, lambda: api.buchung_lesen(r[1])["status"] == "bestaetigt"
+          and any(t["name"].endswith("-Bestätigt") for t in api.buchung_lesen(r[1])["tags"]),
+          text="Wischen nach rechts bestätigt (D-278)")
+    assert ausgewaehlt(seite) == set(), "es entsteht keine Auswahl"
+    # schon bestätigt: „Schon bestätigt“, nie bereit (43 Nr. 2)
+    expect(tid(seite, "seite-konto")).to_have_attribute("data-ausstehend", "0")
+    rueck = tid(seite, "wisch-rueckgaengig")   # 43 Nr. 1: drei Sekunden „Rückgängig“ über der Zeile
+    expect(rueck).to_be_visible()
+    expect(rueck).to_be_hidden(timeout=8000)
+    seite.wait_for_timeout(m8.LISTE_RUHE_MS)
     w = m26.Wisch(seite, z, start_dx=-120)
-    w.nach(60)
+    w.nach(150)
     h = warte(seite, lambda: m26.sichtbarer_hinweis(seite), text="Wischhinweis sichtbar")
-    expect(h).to_contain_text("✕ Abwählen")
+    expect(h).to_contain_text("Schon bestätigt")
+    expect(h).to_have_attribute("data-bereit", "nein")
     w.loslassen()
 
 
@@ -402,7 +417,8 @@ def test_langsames_wischen_loest_mobil_aus(starte_server, neue_seite):
     server, api, seite, k, b = _start(starte_server, neue_seite)
     r = _liste(api, k["giro"])
     m26.langsam_wischen(seite, zeile(seite, r[3]), "rechts")
-    warte(seite, lambda: ausgewaehlt(seite) == {r[3]}, text="langsames Wischen (> 1 s) schaltet die Auswahl um")
+    warte(seite, lambda: api.buchung_lesen(r[3])["status"] == "bestaetigt",
+          text="langsames Wischen (> 1 s) bestätigt (D-278)")
     m26.langsam_wischen(seite, zeile(seite, r[0]), "links")
     expect(tid(seite, "kategorie-auswahl")).to_be_visible()
 
@@ -445,8 +461,11 @@ def test_kontextmenue_als_blatt(starte_server, neue_seite):
 
 def test_dialog_als_blatt_fokus_und_hintergrund(starte_server, neue_seite):
     server, api, seite, k, b = _start(starte_server, neue_seite)
-    tid(seite, "buchung-erfassen").click()
-    d = tid(seite, "erfassen-dialog")
+    # D-283: mobil gibt es „Buchung erfassen“ nicht mehr; geprüft am Split-Dialog (über das Menü der Zeile)
+    r = _liste(api, k["giro"])
+    lange_beruehrung(seite, zeile(seite, r[1]))
+    tid(seite, "km-splitten").click()
+    d = tid(seite, "split-dialog")
     expect(d).to_be_visible()
     expect(d).to_have_attribute("role", "dialog")
     bx = _unten_volle_breite(seite, d)
