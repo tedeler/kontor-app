@@ -100,3 +100,7 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `m8/test_m8_thema_pwa.py::test_installierbar_und_service_worker` | Chrome 158 (GitHub-Runner) meldet für den Testkontext „in-incognito“ | dieser Grund zählt nicht, alle übrigen weiter |
 | `m21/test_m21_oberflaeche.py::test_sprung_ueber_adresse_mittig[desktop]`, `::test_gegenbuchung_springt_mittig` | auf dem Runner 45 px neben der Mitte (Liste wurde nach dem Sprung niedriger) | Anwendung korrigiert (`mittigHalten`), Tests unverändert |
 
+| `tests/test_browser_tastenbelegung.py::test_tastaturhilfe_je_blatt` | D-329: „Splitten…“ ist mit zwei markierten Buchungen nicht mehr grau (Mehrfach-Split) | Prüfung des grauen Eintrags auf „Gehe zur Gegenbuchung“ umgestellt; „Splitten“ ist nicht grau |
+| `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-329, D-330: zwei neue Pfade `POST /api/buchungen/mehrfach/splits` und `…/vorzeichen` | Menge `OPERATIONEN_D329` ergänzt |
+| `hilfen/erwartung.py` (`pruefe_buchbestand`, alle Import-Abnahmen) | D-331: Split-Memos, die den Verwendungszweck wiederholen, werden beim Import leer | Orakel wendet die Regel unabhängig auf die Erwartung an (`_ohne_zweck_in_splits`) |
+| `m8/test_m8_kontoansicht.py` (Finanzübersicht) | D-332 ersetzt D-317: Kreditkonten erscheinen in der Finanzübersicht mit gespeichertem (negativem) Saldo | Erwartung des angezeigten Texts auf den gespeicherten Saldo umgestellt |

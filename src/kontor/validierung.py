@@ -161,6 +161,8 @@ def _pruefe_wert(f: Feld, wert: Any, ort: list, fehler: list[dict]) -> Any:
         aus = []
         for i, x in enumerate(wert):
             aus.append(pruefe_objekt(x, f.unter, ort + [i], fehler))
+        if f.min_items is not None and len(wert) < f.min_items:
+            fehler.append(fehler_eintrag(ort, f"Mindestens {f.min_items} Einträge erforderlich."))
         return aus
     raise AssertionError(t)  # pragma: no cover
 

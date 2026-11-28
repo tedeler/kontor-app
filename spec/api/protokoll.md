@@ -117,6 +117,8 @@ Je erfolgreicher Anfrage höchstens eine Änderung:
 | `POST /api/buchungen/mehrfach/aendern` (M12, `datenmodell.md` 17.2) | `mehrfach_aendern` |
 | `POST /api/buchungen/mehrfach/loeschen` (M15, `datenmodell.md` 18.1) | `mehrfach_loeschen` |
 | `POST /api/buchungen/mehrfach/verschieben` (M15, `datenmodell.md` 18.2; nur mit Wirkung) | `mehrfach_verschieben` |
+| `POST /api/buchungen/mehrfach/splits` (D-329, `datenmodell.md` 22.1) | `mehrfach_splits` |
+| `POST /api/buchungen/mehrfach/vorzeichen` (D-330, `datenmodell.md` 22.2) | `mehrfach_vorzeichen` |
 | `POST /api/buchungen/{id}/vorschlag` | `vorschlag_entscheiden` |
 | `POST /api/buchungen/mehrfach/vorschlag` | `mehrfach_vorschlag` |
 | `POST /api/tags`, `PATCH /api/tags/{id}`, `DELETE /api/tags/{id}` | `tag_anlegen`, `tag_umbenennen`, `tag_loeschen` |

@@ -30,7 +30,7 @@ import zlib
 from dataclasses import dataclass, field
 
 from .. import buch, db, kontonamen, protokoll
-from ..buch import BESTAND, KLASSE, buchung_einfuegen
+from ..buch import BESTAND, KLASSE, buchung_einfuegen, ohne_zweck_in_splits
 from ..text import iban_gueltig, iban_normalisieren, passend
 from ..validierung import BETRAG_MAX
 from .ergebnis import ImportErgebnis, ImportMeldung
@@ -704,7 +704,9 @@ def _anwenden(con, b: _Buch, lauf: _Lauf, roh: bytes, dateiname: str | None, jet
                         " RETURNING id", (UNAUSGEGLICHEN,)).fetchone()
                 unausgeglichen_id = r["id"]
             splits.append({"konto_id": unausgeglichen_id, "betrag": -summe, "memo": ""})
-        bid = buchung_einfuegen(con, n.gb.datum, n.empfaenger_id, n.gb.notiz, "importiert", splits, (), [ext])
+        zweck, memos = ohne_zweck_in_splits(n.gb.notiz, [s["memo"] for s in splits])   # D-331
+        splits = [{**s, "memo": m} for s, m in zip(splits, memos)]
+        bid = buchung_einfuegen(con, n.gb.datum, n.empfaenger_id, zweck, "importiert", splits, (), [ext])
         lauf.z["buchungen_neu"] += 1
         lauf.z["splits_neu"] += len(splits)
         kandidaten = n.exakt | n.aehnlich

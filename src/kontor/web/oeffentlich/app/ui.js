@@ -614,9 +614,14 @@ export function casefold(t) {
 }
 
 // ------------------------------------------------------------------ Split-Dialog (9.3)
-export function splitDialog(buchung, ausloeser) {
-  dialog("split-dialog", "Buchung splitten", (inhalt, d) => {
-    const zeilen = buchung.splits.map((s) => ({ konto_id: s.konto_id, betrag: betragEingabe(s.betrag), memo: s.memo }));
+/** D-329: Mit `alle` (mehrere Buchungen gleichen Betrags, je genau ein Bestandssplit) gilt der Split für alle; der
+ *  Bestandssplit jeder Buchung bleibt, die übrigen Zeilen ersetzen ihre anderen Splits. Vorbelegt wird mit `buchung`. */
+export function splitDialog(buchung, ausloeser, alle = null) {
+  const mehrfach = Array.isArray(alle) && alle.length > 1;
+  const istBestand = (id) => { const k = id ? kontoNach(id) : null; return !!(k && BESTAND.has(k.art)); };
+  dialog("split-dialog", mehrfach ? `${alle.length} Buchungen splitten` : "Buchung splitten", (inhalt, d) => {
+    const zeilen = buchung.splits.map((s) => ({ konto_id: s.konto_id, betrag: betragEingabe(s.betrag), memo: s.memo,
+      fest: mehrfach && istBestand(s.konto_id) }));
     const tabelle = h("div", { class: "split-tabelle" });
     const rest = h("output", { tid: "split-rest", class: "betrag", "data-betrag": "0" });
     const speichern = knopf("Speichern", { tid: "split-speichern", class: "knopf knopf-haupt" });
@@ -637,9 +642,12 @@ export function splitDialog(buchung, ausloeser) {
     }
     function zeichnen() {
       tabelle.replaceChildren(...zeilen.map((z, i) => {
-        const konto = h("select", { tid: `split-konto-${i}`, "aria-label": `Konto von Split ${i + 1}` },
-          h("option", { value: "" }, "– Konto wählen –"),
-          kontoOptionen.map((k) => h("option", { value: String(k.id), selected: k.id === z.konto_id }, k.pfad)));
+        const konto = z.fest
+          ? h("select", { tid: `split-konto-${i}`, "aria-label": `Konto von Split ${i + 1}`, disabled: true },
+            h("option", { value: String(z.konto_id) }, "Konto der jeweiligen Buchung"))
+          : h("select", { tid: `split-konto-${i}`, "aria-label": `Konto von Split ${i + 1}` },
+            h("option", { value: "" }, "– Konto wählen –"),
+            kontoOptionen.map((k) => h("option", { value: String(k.id), selected: k.id === z.konto_id }, k.pfad)));
         if (z.konto_id) konto.value = String(z.konto_id);
         konto.addEventListener("change", () => { z.konto_id = konto.value ? Number(konto.value) : null; pruefen(); });
         const betrag = h("input", { type: "text", inputmode: "decimal", tid: `split-betrag-${i}`, value: z.betrag,
@@ -648,6 +656,14 @@ export function splitDialog(buchung, ausloeser) {
         const memo = h("input", { type: "text", tid: `split-memo-${i}`, value: z.memo, maxlength: "1000",
           "aria-label": `Memo von Split ${i + 1}` });
         memo.addEventListener("input", () => { z.memo = memo.value; });
+        if (z.fest) {   // D-329: Konto, Betrag und Memo der jeweiligen Buchung bleiben
+          betrag.disabled = true;
+          memo.disabled = true;
+          memo.value = "";
+          memo.placeholder = "Memo der jeweiligen Buchung";
+          return h("div", { class: "split-zeile split-fest", tid: `split-zeile-${i}` }, konto, betrag, memo,
+            h("div", { class: "split-aktionen" }));
+        }
         const ausgleichen = knopf("Split Ausgleichen", { tid: `split-ausgleichen-${i}`,
           "aria-label": `Split ${i + 1} ausgleichen`,
           onclick: () => {
@@ -712,6 +728,7 @@ export function splitDialog(buchung, ausloeser) {
         { stillBeiFehler: true, ohneNeuLaden: true, erfolg: "Split-Vorlage angelegt." });
     }));
     speichern.addEventListener("click", () => imDialog(d, speichern, async () => {
+      if (mehrfach) { await mehrfachSpeichern(); return; }
       const splits = zeilen.map((z) => ({ konto_id: z.konto_id, betrag: betragLesen(z.betrag), memo: z.memo }));
       // D-272: Splits von Hand bestätigen die Buchung, also auch das Tag der Person – außer es bleibt ein Teil
       // auf „Unkategorisiert“
@@ -725,6 +742,17 @@ export function splitDialog(buchung, ausloeser) {
       },
         { stillBeiFehler: true, danach: () => d.schliessen(true), erfolg: "Splits gespeichert." });
     }));
+    async function mehrfachSpeichern() {
+      const teile = zeilen.filter((z) => !z.fest).map((z) => ({ konto_id: z.konto_id, betrag: betragLesen(z.betrag), memo: z.memo }));
+      const unk = stamm.konten.find((k) => k.extern_id === "kontor:unkategorisiert");
+      const offen = unk && teile.some((t) => t.konto_id === unk.id) ? []
+        : alle.filter((b) => b.status === "importiert" || b.status === "vorlaeufig").map((b) => b.id);
+      await aktion(async () => {
+        const r = await api("POST", "/api/buchungen/mehrfach/splits", { buchung_ids: alle.map((b) => b.id), teile });
+        await personBestaetigt(offen);
+        return r;
+      }, { stillBeiFehler: true, danach: () => d.schliessen(true), erfolg: `Split auf ${alle.length} Buchungen angewendet.` });
+    }
     // D-267: eine Split-Vorlage von Hand übernehmen – auch wenn ihr Betrag nicht zur Buchung passt
     const vorlageWahl = h("select", { tid: "split-vorlage-wahl", "aria-label": "Split-Vorlage übernehmen", disabled: true },
       h("option", { value: "" }, "– Vorlage übernehmen –"));
@@ -754,9 +782,22 @@ export function splitDialog(buchung, ausloeser) {
         + "„Split Ausgleichen“ wählen.";
     });
     zeichnen();
-    inhalt.append(h("p", null, `${datumText(buchung.datum)} · ${buchung.empfaenger ? buchung.empfaenger.name : ""} · `,
-      betragEl("span", buchung.betrag)), feld("Split-Vorlage", vorlageWahl), vorlageHinweis, tabelle, hinzufuegen, rest,
-    h("div", { class: "split-vorlage" }, feld("Name der Vorlage", vorlageName), vorlageKnopf),
+    const ein = (b) => JSON.stringify(b.splits.filter((x) => !istBestand(x.konto_id))
+      .map((x) => [x.konto_id, x.betrag, x.memo || ""]).sort());
+    const empfName = (b) => (b.empfaenger && b.empfaenger.name ? String(b.empfaenger.name).trim() : "");
+    const kopf = mehrfach
+      ? h("p", { tid: "split-mehrfach" }, `${alle.length} Buchungen zu je `, betragEl("span", buchung.betrag),
+        ". Der Split gilt für alle; jede behält ihr Konto.")
+      : h("p", null, `${datumText(buchung.datum)} · ${buchung.empfaenger ? buchung.empfaenger.name : ""} · `,
+        betragEl("span", buchung.betrag));
+    const verschieden = mehrfach && alle.some((b) => ein(b) !== ein(buchung))
+      ? h("p", { class: "hinweis", tid: "split-mehrfach-hinweis" },
+        "Die markierten Buchungen sind bisher unterschiedlich aufgeteilt; vorbelegt ist die fokussierte. Gespeichert "
+        + "wird für alle dieselbe Aufteilung.") : null;
+    // „Zur Vorlage machen“ nur, wenn alle denselben Empfänger haben (die Vorlage gilt über den Empfänger)
+    const vorlageZeigen = !mehrfach || alle.every((b) => empfName(b) === empfName(buchung));
+    inhalt.append(kopf, verschieden || "", feld("Split-Vorlage", vorlageWahl), vorlageHinweis, tabelle, hinzufuegen, rest,
+    vorlageZeigen ? h("div", { class: "split-vorlage" }, feld("Name der Vorlage", vorlageName), vorlageKnopf) : "",
     knopfLeiste(speichern, knopf("Abbrechen", { tid: "split-abbrechen", onclick: () => d.schliessen(null) })));
   }, { ausloeser, klasse: "dialog-breit" });
 }

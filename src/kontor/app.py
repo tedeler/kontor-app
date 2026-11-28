@@ -201,6 +201,11 @@ KATEGORIEN_VERSCHIEBEN = {   # D-326
     "eltern_id": S("int", pflicht=True, nullbar=True),
 }
 MEHRFACH_LOESCHEN = {"buchung_ids": S("int_liste", pflicht=True, min_items=1, eindeutig=True)}
+MEHRFACH_SPLITS = {   # D-329
+    "buchung_ids": S("int_liste", pflicht=True, min_items=1, eindeutig=True),
+    "teile": S("objekte", pflicht=True, min_items=1, unter=SPLIT_NEU),
+}
+MEHRFACH_VORZEICHEN = MEHRFACH_LOESCHEN   # D-330
 MEHRFACH_VERSCHIEBEN = {
     "von_konto_id": S("int", pflicht=True),
     "nach_konto_id": S("int", pflicht=True),
@@ -741,6 +746,16 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     async def mehrfach_loeschen(request: Request):
         d = await koerper(request, MEHRFACH_LOESCHEN)
         return await aendern("mehrfach_loeschen", buch.mehrfach_loeschen, d["buchung_ids"])
+
+    @endpunkt("POST", "/api/buchungen/mehrfach/splits")
+    async def mehrfach_splits(request: Request):
+        d = await koerper(request, MEHRFACH_SPLITS)
+        return await aendern("mehrfach_splits", buch.mehrfach_splits, d["buchung_ids"], d["teile"])
+
+    @endpunkt("POST", "/api/buchungen/mehrfach/vorzeichen")
+    async def mehrfach_vorzeichen(request: Request):
+        d = await koerper(request, MEHRFACH_VORZEICHEN)
+        return await aendern("mehrfach_vorzeichen", buch.mehrfach_vorzeichen, d["buchung_ids"])
 
     @endpunkt("POST", "/api/buchungen/mehrfach/verschieben")
     async def mehrfach_verschieben(request: Request):

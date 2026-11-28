@@ -157,7 +157,8 @@ OPERATIONEN_M32 = {("get", "/api/empfaenger/anzahlen"), ("get", "/api/empfaenger
                    ("get", "/api/dokumente/{dokument_id}/mail/bilder"), ("get", "/api/konfiguration")}
 # Feature benutzer (D-324): Personen aus KONTOR_BENUTZER
 OPERATIONEN_D324 = {("get", "/api/benutzer")}
-ERWARTETE_OPERATIONEN = (OPERATIONEN_D324 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
+OPERATIONEN_D329 = {("post", "/api/buchungen/mehrfach/splits"), ("post", "/api/buchungen/mehrfach/vorzeichen")}
+ERWARTETE_OPERATIONEN = (OPERATIONEN_D324 | OPERATIONEN_D329 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
                          | OPERATIONEN_M5 | OPERATIONEN_M6 | OPERATIONEN_M7 | OPERATIONEN_M8 | OPERATIONEN_M12
                          | OPERATIONEN_M13 | OPERATIONEN_M15 | OPERATIONEN_M16 | OPERATIONEN_M18
                          | OPERATIONEN_M19 | OPERATIONEN_M20 | OPERATIONEN_M23 | OPERATIONEN_M25 | OPERATIONEN_M27

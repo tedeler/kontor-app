@@ -171,7 +171,9 @@ def test_tastaturhilfe_je_blatt(tmp_path, browser):  # noqa: F811
         page.locator(ZEILEN).nth(1).locator('[data-feld="datum"]').click(modifiers=["Control"])
         page.keyboard.press("h")
         expect(filter.locator("tr.inaktiv", has_text=re.compile("^f e"))).to_have_count(1)
-        expect(tid(page, "tastatur-hilfe-aktionen").locator("tr.inaktiv", has_text="Splitten")).to_have_count(1)
+        expect(tid(page, "tastatur-hilfe-aktionen").locator("tr.inaktiv", has_text="Gegenbuchung")).to_have_count(1)
+        # D-329: Splitten geht auch mit mehreren Buchungen gleichen Betrags
+        expect(tid(page, "tastatur-hilfe-aktionen").locator("tr.inaktiv", has_text="Splitten")).to_have_count(0)
         page.keyboard.press("Escape")
         # Kategorienbaum: keine Kürzel des Kontoblatts, dafür die Tasten des Baums
         page.goto(url + "/kategorien")

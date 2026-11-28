@@ -218,7 +218,7 @@ const KUERZEL = [
   ["", "a", "Vorschlag annehmen", (s) => s.mitZielen((ids) => s.vorschlagTaste(ids, "annehmen"))],
   ["", "A", "Vorschlag ablehnen", (s) => s.mitZielen((ids) => s.vorschlagTaste(ids, "ablehnen"))],
   ["", "e", "Bearbeiten… (mehrere Felder)", (s) => s.mitZielen((ids, el) => s.mehrfachDialog(ids, el))],
-  ["", "x", "Splitten…", (s) => s.mitZielen((ids, el) => s.einzeln(ids, (b) => splitDialog(b, el))), "eine"],
+  ["", "x", "Splitten…", (s) => s.mitZielen((ids, el) => s.splitten(ids, el))],
   ["", "X", "Als Dublette markieren…", (s) => s.mitZielen((ids, el) => {
     const d = s.dubletteFuer(ids);
     if (d) dubletteDialog(d, el); else melde("hinweis", "Dafür eine Buchung mit Verdacht oder genau zwei Buchungen markieren.");
@@ -2815,6 +2815,35 @@ class Kontoansicht {
     return wirkung(ids, el);
   }
 
+  /** D-329: Grund, warum die markierten Buchungen nicht gemeinsam gesplittet werden können, sonst null. */
+  splitHindernis(ids) {
+    const bs = ids.map((id) => this.eintraege.find((b) => b.id === id)).filter(Boolean);
+    if (bs.length < 2) return "Dafür mindestens zwei Buchungen markieren.";
+    const eigen = bs.map((b) => b.splits.filter((x) => { const k = kontoNach(x.konto_id); return k && BESTAND.has(k.art); }));
+    if (eigen.some((e) => e.length !== 1)) return "Mehrere Buchungen lassen sich nur gemeinsam splitten, wenn keine eine Umbuchung ist.";
+    if (eigen.some((e) => e[0].betrag !== eigen[0][0].betrag)) return "Mehrere Buchungen lassen sich nur gemeinsam splitten, wenn sie den gleichen Betrag haben.";
+    if (bs.some((b) => b.status === "abgeglichen" || b.abgestimmt)) return "Abgeglichene oder abgestimmte Buchungen lassen sich nicht splitten.";
+    return null;
+  }
+
+  splitten(ids, el) {
+    if (ids.length === 1) return this.einzeln(ids, (b) => splitDialog(b, el));
+    const grund = this.splitHindernis(ids);
+    if (grund) { melde("hinweis", grund); return undefined; }
+    const alle = ids.map((id) => this.eintraege.find((b) => b.id === id));
+    const vorne = alle.find((b) => b.id === this.fokusId) || alle[0];
+    return splitDialog(vorne, el, alle);
+  }
+
+  /** D-330: Vorzeichen aller Splits der markierten Buchungen umkehren (eine Änderung). */
+  vorzeichenUmkehren(ids) {
+    return this.sofort(ids, (b) => {
+      b.betrag = -b.betrag;
+      b.splits = b.splits.map((x) => ({ ...x, betrag: -x.betrag }));
+    }, () => api("POST", "/api/buchungen/mehrfach/vorzeichen", { buchung_ids: ids }),
+    { erfolg: ids.length === 1 ? "Vorzeichen umgekehrt." : `Vorzeichen von ${ids.length} Buchungen umgekehrt.` });
+  }
+
   einzeln(ids, wirkung) {
     if (ids.length !== 1) { melde("hinweis", "Dafür genau eine Buchung markieren."); return undefined; }
     return wirkung(this.eintraege.find((b) => b.id === ids[0]));
@@ -2970,7 +2999,8 @@ class Kontoansicht {
       mobil && nurIds ? { tid: "km-auswahl", text: "Mehrfachauswahl", tun: () => this.auswahlStarten(ids[0]) } : null,
       { tid: "km-kategorie", kuerzel: "k", text: "Kategorie setzen…", tun: () => this.kategorieWaehlen(ids, ausloeser) },
       { tid: "km-tags", kuerzel: "t", text: "Tags…", tun: () => this.tagsDialog(ids, ausloeser) },
-      { tid: "km-splitten", kuerzel: "x", text: "Splitten…", aktiv: eine, tun: () => splitDialog(b, ausloeser) },
+      { tid: "km-splitten", kuerzel: "x", text: "Splitten…", aktiv: eine || !this.splitHindernis(ids),
+        tun: () => this.splitten(ids, ausloeser) },
       { tid: "km-dublette", kuerzel: "⇧X", text: "Als Dublette markieren…", aktiv: !!dublette,
         tun: () => { if (dublette) dubletteDialog(dublette, ausloeser); } },
       { tid: "km-vorschlag-annehmen", kuerzel: "a", text: "Vorschlag annehmen", aktiv: mitVorschlag, tun: () => this.vorschlag(null, ids, "annehmen") },
@@ -2993,6 +3023,9 @@ class Kontoansicht {
       // Verschieben nur mit gehaltener Alt-Taste, auf dem Handy im Menü (D-160)
       ...(!this.istKategorie && (alt || oberflaeche.istMobil()) ? [{ tid: "km-verschieben",
         text: "Auf anderes Konto verschieben…", tun: () => this.verschiebenDialog(ids, ausloeser) }] : []),
+      // D-330: Vorzeichen umkehren, wie Verschieben nur im erweiterten Menü (Alt) und auf dem Handy
+      ...(alt || oberflaeche.istMobil() ? [{ tid: "km-vorzeichen", text: "Vorzeichen umkehren",
+        tun: () => this.vorzeichenUmkehren(ids) }] : []),
       { tid: "km-teilen", text: "Teilen…", aktiv: eine, tun: () => this.teilen(b, ausloeser) },
       { tid: "km-loeschen", kuerzel: "Entf", text: "Löschen…", tun: () => this.loeschen(ausloeser, ids) },
     ].filter(Boolean), ausloeser);
@@ -3115,6 +3148,7 @@ class Kontoansicht {
     k("mehrfach-tags", "Tags…", (el) => this.tagsDialog(this.auswahlIds(), el)),
     k("mehrfach-status", "Status…", (el) => this.statusWaehlen(this.auswahlIds(), el)),
     k("mehrfach-bearbeiten", "Bearbeiten…", (el) => this.mehrfachDialog(this.auswahlIds(), el)),
+    k("mehrfach-splitten", "Splitten…", (el) => this.splitten(this.auswahlIds(), el)),   // D-329
     k("mehrfach-vorschlag-annehmen", "Vorschläge annehmen", () => this.vorschlag(null, this.auswahlIds(), "annehmen")),
     k("mehrfach-vorschlag-ablehnen", "Vorschläge ablehnen", () => this.vorschlag(null, this.auswahlIds(), "ablehnen")),
     this.istKategorie ? null : knopf("Verschieben…", { tid: "mehrfach-verschieben", class: "knopf nur-mobil",
