@@ -1,0 +1,73 @@
+# CI von Kontor: alle Tests, auch die abgewählten (D-328, tests/README.md „Auswahl“).
+#
+# Die Release-CI (release.yml) lässt nur die Auswahl der Gesamtsuite laufen (fünf Jobs unter 5 Minuten).
+# Die Tests in gesamt-tests/abgewaehlt.txt liefen dadurch nie und veralteten unbemerkt (bis D-328 waren 30 rot).
+# Dieser Lauf führt sie wöchentlich und auf Knopfdruck mit --alle aus. Er erzeugt kein Release und blockiert keines;
+# ein roter Lauf ist ein Auftrag, die betroffenen Tests oder die Anwendung nachzuziehen.
+# Die Leistungstests (Marker leistung) bleiben außen vor: sie hängen von der Maschine ab und laufen nur von Hand.
+name: Alle Tests
+
+on:
+  schedule:
+    - cron: "17 2 * * 0"   # sonntags 02:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alle-tests
+  cancel-in-progress: true
+
+jobs:
+  alle:
+    name: Alle Tests (${{ matrix.teil }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [eigene, gesamt-1, gesamt-2, browser-1, browser-2]
+    steps:
+      - name: Quellstand holen
+        uses: actions/checkout@v4
+
+      - name: Python einrichten
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Abhängigkeiten installieren
+        run: python -m pip install -e ".[test]"
+
+      - name: Eigene Tests (mit Browser)
+        if: matrix.teil == 'eigene'
+        env:
+          KONTOR_TESTS_BROWSER_PFLICHT: "1"
+        run: python -m pytest -q -p no:cacheprovider -n auto tests
+
+      - name: Gesamtsuite ohne Browser, alle, Teil 1 von 2
+        if: matrix.teil == 'gesamt-1'
+        working-directory: gesamt-tests
+        run: python -m pytest -q -p no:cacheprovider -n auto --alle -m "not browser and not leistung" --teil 1/2
+
+      - name: Gesamtsuite ohne Browser, alle, Teil 2 von 2
+        if: matrix.teil == 'gesamt-2'
+        working-directory: gesamt-tests
+        run: python -m pytest -q -p no:cacheprovider -n auto --alle -m "not browser and not leistung" --teil 2/2
+
+      - name: Gesamtsuite mit Browser, alle, Teil 1 von 2
+        if: matrix.teil == 'browser-1'
+        working-directory: gesamt-tests
+        env:
+          KONTOR_TESTS_BROWSER_PFLICHT: "1"
+        run: python -m pytest -q -p no:cacheprovider -n auto --alle -m "browser and not leistung" --teil 1/2
+
+      - name: Gesamtsuite mit Browser, alle, Teil 2 von 2
+        if: matrix.teil == 'browser-2'
+        working-directory: gesamt-tests
+        env:
+          KONTOR_TESTS_BROWSER_PFLICHT: "1"
+        run: python -m pytest -q -p no:cacheprovider -n auto --alle -m "browser and not leistung" --teil 2/2

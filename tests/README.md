@@ -20,7 +20,6 @@ D-253; das frühere Repository kontor-tests ist aufgegeben). Ein Thread schreibt
 | `tests/core/` | Core-Tests der Entwicklungsschleife, Regeln in `tests/core/README.md` | bei jeder Änderung, CI |
 | `tests/` | eigene Tests je Feature; `test_browser*.py` tragen den Marker `browser` | CI |
 | `gesamt-tests/` | gekürzte Fassung der früheren Abnahmetests (eigene `pytest.ini`, Fixtures, Generator) | CI |
-| `legacy-tests/` | unveränderter Stand von kontor-tests, nur Referenz | nie |
 
 Aufrufe:
 
@@ -103,4 +102,18 @@ Aussage prüfen, die kein verbleibender Test prüft, obwohl er denselben Code du
 bleiben deshalb im Verzeichnis und sind mit `--alle` jederzeit ausführbar. Die Liste gilt nach Knoten-ID: wird ein
 Test umbenannt, läuft er wieder mit.
 
-Nicht übernommen: `tests/_selbstpruefung` (Wegwerf-Referenz und Mutanten; nur in `legacy-tests`).
+Nicht übernommen: `tests/_selbstpruefung` (Wegwerf-Referenz und Mutanten; nur noch in der git-Geschichte, `legacy-tests/` bis D-328).
+
+## Volllauf
+
+Die abgewählten Tests laufen nicht in der Release-CI. Damit sie nicht veralten, lässt `.github/workflows/alle-tests.yml`
+alles mit `--alle` laufen (sonntags und von Hand: Actions → „Alle Tests“ → „Run workflow“), ohne die Leistungstests.
+Ein roter Lauf blockiert kein Release, ist aber nachzuziehen (D-328). Lokal:
+
+```bash
+python -m pytest -n auto tests                                   # eigene Tests mit Browser
+cd gesamt-tests && python -m pytest -n auto --alle -m "not leistung"
+```
+
+Ändert ein Feature Verhalten, das abgewählte Tests prüfen, werden auch diese angepasst (Suche mit `--alle -k …`).
+

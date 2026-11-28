@@ -205,6 +205,9 @@ def test_buchung_erfassen(daten, neue_seite, geraet):
     haushalt = ids.konto[erw["m8"]["konten"]["haushalt"]]
     seite = neue_seite(server, geraet)
     oeffnen(seite, server, f"/konten/{giro}", seitenname="konto")
+    if geraet == "handy":   # D-283: mobil keine Buchung von Hand, der Knopf ist ausgeblendet
+        expect(tid(seite, "buchung-erfassen")).to_be_hidden()
+        return
     tid(seite, "buchung-erfassen").click()
     d = tid(seite, "erfassen-dialog")
     expect(d).to_be_visible()

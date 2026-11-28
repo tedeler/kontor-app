@@ -80,13 +80,14 @@ export async function kategorienSeite(seite, _p, suche) {
   const ort = h("div", { class: "baum-rahmen kat-rahmen", "data-geladen": "nein" });
   const hilfe = h("p", { class: "kat-hilfe klein", tid: "kategorien-hilfe" },
     h("kbd", null, "Doppelklick"), " oder ", h("kbd", null, "Enter"), " öffnet das Kontoblatt · ",
-    "Ziehen auf eine Kategorie ordnet unter, zwischen zwei Zeilen auf deren Ebene, auf die Überschrift an die oberste Ebene · ",
+    "Ziehen auf eine Kategorie ordnet unter, an den Rand zwischen zwei Zeilen auf deren Ebene, auf die Überschrift an die oberste Ebene · ",
     h("kbd", null, "Strg"), "/", h("kbd", null, "Umschalt"), " markiert mehrere (zum Verschieben oder Zusammenführen) · ",
     h("kbd", null, "v"), " verschiebt · ",
     h("kbd", null, "F2"), " benennt um · Rechtsklick oder ", h("span", { class: "kat-knopf-bild" }, "⋯"), " für alle Aktionen");
-  // D-326: Ergebnis einer Verschiebung für Bildschirmleser
+  // D-326: Ergebnis einer Verschiebung für Bildschirmleser; steht oben, damit das absolut gesetzte Element die Seite
+  // nicht über den Rollbereich hinaus verlängert (sonst rollt das ganze Dokument, m8 Mock-Hinweis)
   const statusEl = h("p", { class: "nur-vorleser", tid: "kategorien-status", role: "status", "aria-live": "polite" });
-  seite.append(leiste, kacheln, ort, hilfe, statusEl);
+  seite.append(statusEl, leiste, kacheln, ort, hilfe);
 
   const leisteZeichnen = () => {
     zeitraumOrt.replaceChildren(umschalter("kategorien-zeitraum", "Zeitraum", ZEITRAEUME, zeitraum, (w) => {

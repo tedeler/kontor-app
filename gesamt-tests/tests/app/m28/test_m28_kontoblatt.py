@@ -192,7 +192,8 @@ def test_kontextmenue_reihenfolge_und_kuerzel_nur_darstellung(starte_server, neu
     expect(tid(seite, "km-gegenbuchung")).to_have_js_property("textContent", "Gehe zur Gegenbuchung")
     seite.keyboard.press("Escape")
     zeile(seite, b["einfach"]).click(button="right", modifiers=["Alt"])
-    soll = m28.KM_REIHENFOLGE[:-1] + ["km-verschieben", "km-loeschen"]
+    i = m28.KM_REIHENFOLGE.index("km-teilen")   # D-304: Teilen steht hinter „Verschieben“
+    soll = m28.KM_REIHENFOLGE[:i] + ["km-verschieben"] + m28.KM_REIHENFOLGE[i:]
     assert m28.menue(seite) == soll
     expect(tid(seite, "km-verschieben")).to_have_js_property("textContent", "Auf anderes Konto verschieben…")
     seite.keyboard.press("Escape")
@@ -340,8 +341,9 @@ def test_bestaetigen_vorlaeufig_bleibt_und_zuruecknehmen(starte_server, neue_sei
     zeile(seite, b["split"]).locator('[data-feld="betrag"]').click()
     expect(tid(seite, "buchung-bestaetigung")).to_contain_text("Noch von niemandem bestätigt.")
     tid(seite, "buchung-bestaetigen").click()
-    warte_bis(lambda: [t["name"] for t in api.buchung_lesen(b["split"])["tags"]] == ["Torsten-Bestätigt"])   # M32: E-307
-    assert api.buchung_lesen(b["split"])["status"] == "bestaetigt"   # D-257: Bestätigen erfasst auch vorläufige
+    # M32: E-307; D-257: Bestätigen erfasst auch vorläufige (Tag und Status sind zwei Anfragen)
+    warte_bis(lambda: [t["name"] for t in api.buchung_lesen(b["split"])["tags"]] == ["Torsten-Bestätigt"]
+              and api.buchung_lesen(b["split"])["status"] == "bestaetigt", text="bestätigt")
     expect(tid(seite, "buchung-bestaetigen")).to_have_text("Bestätigung von Torsten zurücknehmen")
     tid(seite, "buchung-bestaetigen").click()
     warte_bis(lambda: api.buchung_lesen(b["split"])["tags"] == [], text="zurückgenommen")

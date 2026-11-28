@@ -113,8 +113,10 @@ def test_datum_und_kategorie(konto):
     expect(tid(seite, "kategorie-auswahl")).to_be_visible()
     expect(tid(seite, f"kategorie-option-{kino}")).to_have_text("Freizeit › Kino")
     tid(seite, f"kategorie-option-{kino}").click()
-    neu = _neue(server, a0)
-    assert [a["aktion"] for a in neu] == ["kategorie_setzen"]
+    neu = m8.warte_bis(lambda: [a for a in m8.aenderungen_seit(api, a0) if a["aktion"] == "kategorie_setzen"]
+                       and m8.aenderungen_seit(api, a0), text="Kategorie gesetzt")
+    # D-272: mit gewählter Person setzt die Zuordnung von Hand auch deren Tag (eigene Änderungen)
+    assert [a["aktion"] for a in neu if a["aktion"] not in ("mehrfach_tags", "tag_anlegen")] == ["kategorie_setzen"]
     assert api.buchung_lesen(bid)["kategorie_id"] == kino
 
 

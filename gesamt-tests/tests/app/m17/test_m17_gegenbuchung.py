@@ -70,7 +70,9 @@ def test_eintrag_position_text_und_aktivierung(starte_server, neue_seite):
     m = _menue(seite, b["einfach"])
     e = m17.menue_eintraege(seite)
     assert "km-gegenbuchung" in e and "km-mehrfach" in e
-    assert e.index("km-gegenbuchung") == e.index("km-mehrfach") + 1, f"direkt nach „Bearbeiten…“: {e}"
+    # direkt nach „Bearbeiten…“; seit D-303 steht der Nachweis (nur bei Bankkonten) dazwischen
+    zwischen = e[e.index("km-mehrfach") + 1:e.index("km-gegenbuchung")]
+    assert zwischen in ([], ["km-nachweis"]), f"direkt nach „Bearbeiten…“: {e}"
     assert e[-1] == "km-loeschen", f"„Löschen…“ bleibt der letzte Eintrag: {e}"
     expect(_eintrag(seite)).to_have_attribute("role", "menuitem")
     expect(_eintrag(seite)).not_to_have_attribute("aria-disabled", "true")
@@ -258,10 +260,16 @@ def test_mobil_lange_beruehrung(starte_server, neue_seite):
     expect(m17.leiste(seite)).to_be_hidden()
     expect(tid(seite, "tabs-knopf")).to_be_visible()
     expect(tid(seite, "tabs-zahl")).to_have_text("1")
-    m8.auswahlmenue_mobil(seite, zeile(seite, b["einfach"]))
+    # D-278: lange Berührung öffnet das Menü der Zeile; D-281: mobil markiert der Sprung das Ziel, ohne es auszuwählen
+    m8.lange_beruehrung(seite, zeile(seite, b["einfach"]))
     expect(_eintrag(seite)).to_be_visible()
     _eintrag(seite).click()
-    _ziel_ausgewaehlt(seite, api, k["leb"], b["einfach"])
+    m17.warte_konto(seite, k["leb"])
+    warte_liste(seite, m8.rest_liste(api, k["leb"]))
+    expect(zeile(seite, b["einfach"])).to_have_attribute("data-markiert", "")   # Attribut vorhanden (43)
+    expect(zeile(seite, b["einfach"])).to_have_attribute("aria-selected", "false")
+    assert m17.fokuszeile(seite) == b["einfach"], "die Buchung hat den Fokus der Liste"
+    expect(zeile(seite, b["einfach"])).to_be_in_viewport()
     warte_tabs(seite, [g, leb], leb)
     expect(m17.leiste(seite)).to_be_hidden()
     expect(tid(seite, "tabs-zahl")).to_have_text("2")

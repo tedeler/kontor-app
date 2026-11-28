@@ -130,45 +130,12 @@ def test_split_ein_split_nicht_speicherbar(daten, neue_seite):
 
 
 # ------------------------------------------------------------------ Drag and Drop (10)
-def test_buchung_auf_kategorie_ziehen(daten, neue_seite):
-    server, erw, ids = daten
-    api = server.api
-    giro = ids.konto[erw["m8"]["konten"]["giro"]]
-    kino = ids.konto[erw["m8"]["konten"]["kino"]]
-    haushalt = ids.konto[erw["m8"]["konten"]["haushalt"]]
-    seite = neue_seite(server)
-    r = _konto(seite, server, giro)
-    # Zeilen nach der bekannten Wahrheit wählen, nicht nach Listenposition (W-007: Umbuchungen sind nicht
-    # kategorisierbar, datenmodell.md 3.2)
-    (einzeln,) = m8.kategorisierbare(erw, ids, r, ohne=(kino,))
-    block = m8.kategorisierbare(erw, ids, r, 3, ohne=(haushalt,), ab=r.index(einzeln) + 1, folge=True)
-    panel = tid(seite, "panel-kategorien")
-    expect(panel).to_be_visible()
-    ziel = panel.get_by_test_id(f"kategorie-{kino}")
-    a0 = m8.max_aenderung(api)
-    maus_ziehen(seite, zeile(seite, einzeln).locator('[data-feld="datum"]'), ziel)
-    neu = m8.warte_bis(lambda: m8.aenderungen_seit(api, a0))
-    assert [a["aktion"] for a in neu] == ["kategorie_setzen"]
-    assert api.buchung_lesen(einzeln)["kategorie_id"] == kino
-    assert m8.ausgewaehlt(seite) == {einzeln}, "nicht ausgewählte Zeile wird vor dem Ziehen ausgewählt"
-    # Auswahl ziehen
-    zeile(seite, block[0]).locator('[data-feld="datum"]').click()
-    zeile(seite, block[2]).locator('[data-feld="datum"]').click(modifiers=["Shift"])
-    a1 = m8.max_aenderung(api)
-    maus_ziehen(seite, zeile(seite, block[1]).locator('[data-feld="betrag"]'),
-                panel.get_by_test_id(f"kategorie-{haushalt}"))
-    neu = m8.warte_bis(lambda: m8.aenderungen_seit(api, a1))
-    assert [a["aktion"] for a in neu] == ["mehrfach_kategorie"]
-    assert all(api.buchung_lesen(b)["kategorie_id"] == haushalt for b in block)
-    expect(zeile(seite, block[1]).locator('[data-feld="kategorie"]')).to_have_attribute("data-kategorie-id",
-                                                                                         str(haushalt))
-    # Drag and Drop ist wie jede eigene Änderung rückgängig zu machen
-    seite.evaluate("() => document.activeElement && document.activeElement.blur()")
-    seite.keyboard.press("Control+z")
-    m8.warte_bis(lambda: all(api.buchung_lesen(b)["kategorie_id"] != haushalt for b in block))
+# D-265: Buchungen auf eine Kategorie ziehen entfällt mit dem Panel Kategorien im Kontoblatt; Zuordnen geht über „k“,
+# Kontextmenü, Zelle und Einzelheiten (test_m8_kontextmenue, test_m8_bearbeiten). Der frühere Test
+# test_buchung_auf_kategorie_ziehen ist deshalb entfernt.
 
 
-@pytest.mark.parametrize("ort", ["panel", "seite"])
+@pytest.mark.parametrize("ort", ["seite"])   # D-265: kein Panel Kategorien mehr im Kontoblatt
 def test_kategorien_umsortieren(daten, neue_seite, ort):
     server, erw, ids = daten
     api = server.api

@@ -1,4 +1,4 @@
-# Geänderte Tests gegenüber legacy-tests
+# Geänderte Tests gegenüber den früheren Abnahmetests (kontor-tests)
 
 Jede Anpassung eines früheren Abnahmetests (`gesamt-tests/`) oder eines eigenen Tests wegen geänderten Verhaltens,
 neueste unten. Bis 2026-11-28 stand diese Liste in `TESTUMBAU.md` im Wurzelverzeichnis (D-327).
@@ -78,3 +78,23 @@ Stabilität: Nach den Änderungen lief der Browser-Teil der Gesamtsuite viermal 
 - 2026-11-28 (D-326): `gesamt-tests/tests/spec/test_openapi.py` erwartet zusätzlich `POST /api/kategorien/verschieben`;
   `tests/test_oberflaeche.py` kennt den Pfad.
 - 2026-11-28 (D-327): Liste aus `TESTUMBAU.md` hierher verlegt; neu `tests/test_browser_status_farben.py` (D-260, D-264, D-267).
+
+## 2026-11-28 (D-328): abgewählte Tests auf den heutigen Stand
+
+Die Tests in `abgewaehlt.txt` liefen nie in der CI; mit `--alle` waren 30 rot (Stand 0.91), dazu 4 durch D-326.
+Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests stehen unter neuem Namen in der Liste).
+
+| Test | Ursache | Änderung |
+| --- | --- | --- |
+| `m8/test_m8_kontoansicht.py::test_liste_gleich_rest_und_darstellung` (2), `m8/test_m8_kontextmenue.py::test_kategorie_setzen_umbuchung_meldet_ablehnung` | D-242: Kategoriespalte „Umbuchung → <Konto>“; eine Umbuchung ohne Bankumsatz auf der Gegenseite lässt sich zuordnen | Text als Muster; Ablehnungstest umgeschrieben zu `test_kategorie_setzen_auf_umbuchung` (Gegenseite wird Kategorie, eigene Seite bleibt) |
+| `m8/test_m8_bearbeiten.py::test_datum_und_kategorie`, `m8/test_m8_kontextmenue.py::test_kategorie_setzen_ueber_menue`, `m8/test_m8_auswahl.py::test_einzelne_buchung_kategorie_per_put`, `::test_mehrfach_kategorie` | D-272: Zuordnung von Hand setzt das Tag der Person (eigene Änderungen) | Tag-Änderungen zugelassen, gewartet wird auf die Zuordnung (wie `test_split_bearbeiten`) |
+| `m28/test_m28_person_navigation.py::test_palette_ohne_wiederkehrend`, `m8/test_m8_tastatur.py::test_palette_woerter_pfeile_und_konten` | D-302: „Gehe zu: Sicherungspunkte“ | `hilfen/m8.PALETTE_GEHE` um `sicherung` ergänzt |
+| `m28/test_m28_kontoblatt.py::test_kontextmenue_reihenfolge_und_kuerzel_nur_darstellung`, `m17/test_m17_gegenbuchung.py::test_eintrag_position_text_und_aktivierung`, `m26/test_m26_oberflaeche.py::test_mehrfach_leiste_und_mehr_wie_rechtsklick` | D-300, D-303, D-304: Sonderposten, Nachweis, Teilen im Menü; D-278: „Einzelheiten“ mobil vorn | `hilfen/m28.KM_REIHENFOLGE` ergänzt; Nachweis darf zwischen „Bearbeiten“ und Gegenbuchung stehen; `km-details` nur mobil |
+| `m8/test_m8_panels_mobil.py::test_vorgaben`, `::test_groesse_aendern_und_speichern`, `::test_falsch_gespeichertes_layout_und_zuruecksetzen`, `::test_verschieben_per_drag_und_knopf` | D-265/D-266: kein Panel Kategorien, Einzelheiten rechts oder unten per Knopf | auf das Panel Einzelheiten umgeschrieben; letzter heißt jetzt `test_verschieben_per_knopf` |
+| `m8/test_m8_split_dnd.py::test_buchung_auf_kategorie_ziehen`, `::test_kategorien_umsortieren[panel]` | D-265: Ziehen auf das Panel Kategorien entfällt | entfernt (Zuordnen prüfen `test_m8_kontextmenue`, `test_m8_bearbeiten`; Umsortieren `[seite]` bleibt) |
+| m26 `test_lange_beruehrung_beginnt_auswahlmodus`, `test_abwaehlen_der_letzten_beendet`, `test_wischhinweis_rechts`, `test_langsames_wischen_loest_mobil_aus`, `test_dialog_als_blatt_fokus_und_hintergrund`; m8 `test_m8_kontextmenue.py::test_lange_beruehrung_oeffnet_menue`, `test_m8_panels_mobil.py::test_kompakte_liste_und_details`, `::test_wischen_rechts_waehlt_aus`, `::test_mehrfachbearbeitung_mobil`, `test_m8_split_dnd.py::test_split_bearbeiten[handy]`; `m17/...::test_mobil_lange_beruehrung`; `m21/...::test_sprung_ueber_adresse_mittig[handy]`; `m8/test_m8_seiten.py::test_buchung_erfassen[handy]` | D-278 bis D-283 (`oberflaeche.md` 43): lange Berührung = Menü, Auswahl über `km-auswahl`, Doppeltipp = Einzelheiten, Wischen rechts = bestätigen, Sprünge markieren mobil nur, kein Erfassen am Handy | nach 43 umgeschrieben; `test_wischen_rechts_waehlt_aus` heißt `test_wischen_rechts_bestaetigt`; „Schon bestätigt“ (43 Nr. 2) jetzt geprüft |
+| `hilfen/m8.lange_beruehrung` | D-282: lange Berührung zählt erst 500 ms nach dem letzten Rollen | wartet `LISTE_RUHE_MS` nach dem In-Sicht-Rollen |
+| `m28/test_m28_kontoblatt.py::test_bestaetigen_vorlaeufig_bleibt_und_zuruecknehmen` | Tag und Status sind zwei Anfragen (wackelte) | wartet auf beides |
+| `m8/test_m8_grundgeruest.py::test_mock_hinweis_immer_sichtbar[*-/kategorien]` | D-326: Statusmeldung am Seitenende verlängerte das Dokument | Anwendung korrigiert (Statusmeldung oben), Test unverändert |
+| `tests/conftest.py` (`_laufzeile`) | `ist_schnelllauf` aus kontor-tests fehlte; Absturz mit `-v` | Kopfzeile nennt die Auswahl (`--alle`) |
+

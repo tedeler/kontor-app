@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import re
+
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 import pytest
@@ -121,7 +123,7 @@ def test_liste_gleich_rest_und_darstellung(daten, neue_seite, geraet):
     umbuchung = next(ids.buchung[b["extern_id"]] for b in erw["buchungen"] if b["umbuchung"])
     k = zeile(seite, umbuchung).locator('[data-feld="kategorie"]')
     expect(k).to_have_attribute("data-kategorie-id", "")
-    expect(k).to_have_text("Umbuchung")
+    expect(k).to_have_text(re.compile(r"^Umbuchung [→←] \S"))   # D-242: „Umbuchung → <Konto>“
 
 
 def test_texte_nur_als_text(daten, neue_seite):

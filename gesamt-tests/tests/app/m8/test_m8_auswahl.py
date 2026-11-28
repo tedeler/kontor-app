@@ -118,7 +118,10 @@ def test_mehrfach_kategorie(konto):
     seite.keyboard.type("haush")
     tid(seite, f"kategorie-option-{haushalt}").click()
     expect(dialog).to_be_hidden()
-    neu = m8.warte_bis(lambda: m8.aenderungen_seit(server.api, a0), text="Änderung der Mehrfachbearbeitung")
+    neu = m8.warte_bis(lambda: [a for a in m8.aenderungen_seit(server.api, a0) if a["aktion"] == "mehrfach_kategorie"]
+                       and m8.aenderungen_seit(server.api, a0), text="Änderung der Mehrfachbearbeitung")
+    # D-272: Tag der Person als eigene Änderungen zugelassen
+    neu = [a for a in neu if a["aktion"] not in ("mehrfach_tags", "tag_anlegen")]
     assert [(a["quelle"], a["aktion"]) for a in neu] == [("manuell", "mehrfach_kategorie")]
     for bid in wahl:
         assert server.api.buchung_lesen(bid)["kategorie_id"] == haushalt, bid
@@ -139,8 +142,10 @@ def test_einzelne_buchung_kategorie_per_put(konto):
     a0 = m8.max_aenderung(server.api)
     tid(seite, "mehrfach-kategorie").click()
     tid(seite, f"kategorie-option-{kino}").click()
-    neu = m8.warte_bis(lambda: m8.aenderungen_seit(server.api, a0))
-    assert [a["aktion"] for a in neu] == ["kategorie_setzen"]
+    neu = m8.warte_bis(lambda: [a for a in m8.aenderungen_seit(server.api, a0) if a["aktion"] == "kategorie_setzen"]
+                       and m8.aenderungen_seit(server.api, a0))
+    # D-272: mit gewählter Person setzt die Zuordnung von Hand auch deren Tag (eigene Änderungen)
+    assert [a["aktion"] for a in neu if a["aktion"] not in ("mehrfach_tags", "tag_anlegen")] == ["kategorie_setzen"]
     assert server.api.buchung_lesen(bid)["kategorie_id"] == kino
 
 

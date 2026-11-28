@@ -233,7 +233,12 @@ def test_sprung_ueber_adresse_mittig(starte_server, neue_seite, geraet):
     ziel = ids[250]
     seite = neue_seite(server, geraet)
     oeffnen(seite, server, f"/konten/{g}?buchung={ziel}", seitenname="konto")
-    warte_bis(lambda: ausgewaehlt(seite) == {ziel}, text="Ziel gewählt")
+    if geraet == "handy":   # D-281: mobil markiert, wählt aber nicht aus
+        warte_bis(lambda: m17.fokuszeile(seite) == ziel, text="Ziel fokussiert")
+        expect(zeile(seite, ziel)).to_have_attribute("data-markiert", "")   # Attribut vorhanden (43)
+        assert ausgewaehlt(seite) == set()
+    else:
+        warte_bis(lambda: ausgewaehlt(seite) == {ziel}, text="Ziel gewählt")
     assert m17.fokuszeile(seite) == ziel
     lage = _mitte(seite, ziel)
     assert lage["links"] == 0, "waagerechte Scrollposition unverändert"
