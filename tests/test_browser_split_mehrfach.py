@@ -107,3 +107,33 @@ def test_vorzeichen_umkehren(blatt):
     expect(page.get_by_test_id("seite-konto")).to_have_attribute("data-ausstehend", "0")
     assert _splits(url, b) == sorted([(k["Giro"], -3000), (k["Versicherung"], 3000)])
     assert _api(url, "GET", "/api/aenderungen?limit=1")["eintraege"][0]["aktion"] == "mehrfach_vorzeichen"
+
+
+def test_umbuchung_und_kategorieansicht(blatt):
+    """D-333: Fest bleibt der Split im Konto der Ansicht; Umbuchungen gehen wie Kategorien."""
+    url, page, k, (a, b, c) = blatt
+    bar = _api(url, "POST", "/api/konten", json={"name": "Bar", "art": "girokonto"})["id"]
+    u = _api(url, "POST", "/api/buchungen", json={"datum": "2026-04-02", "verwendungszweck": "Abheben", "splits": [
+        {"konto_id": k["Giro"], "betrag": -3000}, {"konto_id": bar, "betrag": 3000}]})["id"]
+    page.reload()
+    bereit(page, "konto")
+    _zelle(page, a).click()
+    _zelle(page, u).click(modifiers=["Control"])
+    page.keyboard.press("x")
+    d = tid(page, "split-dialog")
+    expect(d).to_be_visible()
+    expect(tid(d, "split-konto-0")).to_be_disabled()
+    expect(tid(d, "split-konto-0")).to_contain_text("Giro")
+    tid(d, "split-konto-1").select_option(str(bar))
+    tid(d, "split-speichern").click()
+    expect(d).to_be_hidden()
+    erwartet = sorted([(k["Giro"], -3000), (bar, 3000)])
+    _warte(page, lambda: _splits(url, a) == erwartet and _splits(url, u) == erwartet, "nicht gesplittet")
+    # Ansicht einer Kategorie: ihr Split bleibt fest
+    page.goto(f"{url}/konten/{k['Versicherung']}")
+    bereit(page, "konto")
+    _zelle(page, b).click()
+    _zelle(page, c).click(modifiers=["Control"])
+    page.keyboard.press("x")
+    page.wait_for_timeout(300)
+    expect(tid(page, "split-dialog")).to_have_count(0)   # 30,00 € und 31,00 €

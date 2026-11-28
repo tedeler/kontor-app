@@ -2815,12 +2815,27 @@ class Kontoansicht {
     return wirkung(ids, el);
   }
 
-  /** D-329: Grund, warum die markierten Buchungen nicht gemeinsam gesplittet werden können, sonst null. */
+  /** D-333: Konten der Ansicht (dieses Konto, mit Unterkonten samt Nachfahren). Ihr Split bleibt beim gemeinsamen
+   *  Splitten fest – gleich ob Bestandskonto oder Kategorie. */
+  sichtKonten() {
+    const ids = new Set([this.konto.id]);
+    if (this.mitUnterkonten) {
+      let neu = true;
+      while (neu) {
+        neu = false;
+        for (const k of stamm.konten) if (k.eltern_id && ids.has(k.eltern_id) && !ids.has(k.id)) { ids.add(k.id); neu = true; }
+      }
+    }
+    return ids;
+  }
+
+  /** D-329, D-333: Grund, warum die markierten Buchungen nicht gemeinsam gesplittet werden können, sonst null. */
   splitHindernis(ids) {
     const bs = ids.map((id) => this.eintraege.find((b) => b.id === id)).filter(Boolean);
     if (bs.length < 2) return "Dafür mindestens zwei Buchungen markieren.";
-    const eigen = bs.map((b) => b.splits.filter((x) => { const k = kontoNach(x.konto_id); return k && BESTAND.has(k.art); }));
-    if (eigen.some((e) => e.length !== 1)) return "Mehrere Buchungen lassen sich nur gemeinsam splitten, wenn keine eine Umbuchung ist.";
+    const sicht = this.sichtKonten();
+    const eigen = bs.map((b) => b.splits.filter((x) => sicht.has(x.konto_id)));
+    if (eigen.some((e) => e.length !== 1)) return "Mehrere Buchungen lassen sich nur gemeinsam splitten, wenn jede genau einen Split in diesem Konto hat.";
     if (eigen.some((e) => e[0].betrag !== eigen[0][0].betrag)) return "Mehrere Buchungen lassen sich nur gemeinsam splitten, wenn sie den gleichen Betrag haben.";
     if (bs.some((b) => b.status === "abgeglichen" || b.abgestimmt)) return "Abgeglichene oder abgestimmte Buchungen lassen sich nicht splitten.";
     return null;
@@ -2832,7 +2847,7 @@ class Kontoansicht {
     if (grund) { melde("hinweis", grund); return undefined; }
     const alle = ids.map((id) => this.eintraege.find((b) => b.id === id));
     const vorne = alle.find((b) => b.id === this.fokusId) || alle[0];
-    return splitDialog(vorne, el, alle);
+    return splitDialog(vorne, el, alle, { konto_id: this.konto.id, unterkonten: this.mitUnterkonten, ids: this.sichtKonten() });
   }
 
   /** D-330: Vorzeichen aller Splits der markierten Buchungen umkehren (eine Änderung). */

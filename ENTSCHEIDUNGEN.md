@@ -5200,3 +5200,17 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   genau so, wie er in „Summe der Bestandskonten“ eingeht. Der Hinweis unter der Tabelle sagt das.
 - **Unverändert:** Kontenliste, Kontoblatt und Abstimmung zeigen Kreditkonten weiter umgedreht (Schulden positiv,
   D-312, D-318). Server unverändert.
+
+## D-333 Gemeinsames Splitten: Konten und Kategorien gleich behandeln (ergänzt D-329, 2026-11-28)
+
+- **Anlass (Auftraggeber):** Meldung „…nur gemeinsam splitten, wenn keine eine Umbuchung ist“: „Kategorien und
+  Konten sollten doch gleich behandelt werden.“
+- **Bisher (D-329):** fest blieb der einzige Bestandssplit; Umbuchungen (zwei Bestandssplits) waren ausgeschlossen,
+  weil nicht eindeutig war, welcher bleibt.
+- **Jetzt:** Fest bleibt der Split im Konto der Ansicht – dem Kontoblatt, aus dem gesplittet wird, mit „Unterkonten“
+  samt Nachfahren. Das ist eindeutig, gleich ob die Ansicht ein Bestandskonto oder eine Kategorie ist; alle anderen
+  Splits (Kategorien und Bestandskonten) ersetzt der Dialog. `POST /api/buchungen/mehrfach/splits` bekommt dafür
+  `konto_id` (Pflicht) und `unterkonten`; die Prüfung „genau ein Split“ gilt für dieses Konto. Der Endpunkt ist erst
+  seit 0.96 da, deshalb ohne Übergang.
+- Ausgeschlossen bleiben nur Buchungen mit keinem oder mehreren Splits im Konto der Ansicht (Hinweis „…wenn jede genau
+  einen Split in diesem Konto hat“).

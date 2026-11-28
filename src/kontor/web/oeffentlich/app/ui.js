@@ -614,14 +614,15 @@ export function casefold(t) {
 }
 
 // ------------------------------------------------------------------ Split-Dialog (9.3)
-/** D-329: Mit `alle` (mehrere Buchungen gleichen Betrags, je genau ein Bestandssplit) gilt der Split für alle; der
- *  Bestandssplit jeder Buchung bleibt, die übrigen Zeilen ersetzen ihre anderen Splits. Vorbelegt wird mit `buchung`. */
-export function splitDialog(buchung, ausloeser, alle = null) {
-  const mehrfach = Array.isArray(alle) && alle.length > 1;
-  const istBestand = (id) => { const k = id ? kontoNach(id) : null; return !!(k && BESTAND.has(k.art)); };
+/** D-329, D-333: Mit `alle` (mehrere Buchungen gleichen Betrags) und `sicht` (`{konto_id, unterkonten, ids}`, das
+ *  Konto der Ansicht) gilt der Split für alle: der Split jeder Buchung im Konto der Ansicht bleibt – Bestandskonto
+ *  oder Kategorie –, die übrigen Zeilen ersetzen ihre anderen Splits. Vorbelegt wird mit `buchung`. */
+export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
+  const mehrfach = Array.isArray(alle) && alle.length > 1 && !!sicht;
+  const istFest = (id) => mehrfach && sicht.ids.has(id);
   dialog("split-dialog", mehrfach ? `${alle.length} Buchungen splitten` : "Buchung splitten", (inhalt, d) => {
     const zeilen = buchung.splits.map((s) => ({ konto_id: s.konto_id, betrag: betragEingabe(s.betrag), memo: s.memo,
-      fest: mehrfach && istBestand(s.konto_id) }));
+      fest: istFest(s.konto_id) }));
     const tabelle = h("div", { class: "split-tabelle" });
     const rest = h("output", { tid: "split-rest", class: "betrag", "data-betrag": "0" });
     const speichern = knopf("Speichern", { tid: "split-speichern", class: "knopf knopf-haupt" });
@@ -644,7 +645,8 @@ export function splitDialog(buchung, ausloeser, alle = null) {
       tabelle.replaceChildren(...zeilen.map((z, i) => {
         const konto = z.fest
           ? h("select", { tid: `split-konto-${i}`, "aria-label": `Konto von Split ${i + 1}`, disabled: true },
-            h("option", { value: String(z.konto_id) }, "Konto der jeweiligen Buchung"))
+            h("option", { value: String(z.konto_id) }, sicht.ids.size > 1 ? "Konto der jeweiligen Buchung"
+              : kontoPfad(kontoNach(z.konto_id)) || "Konto der Ansicht"))
           : h("select", { tid: `split-konto-${i}`, "aria-label": `Konto von Split ${i + 1}` },
             h("option", { value: "" }, "– Konto wählen –"),
             kontoOptionen.map((k) => h("option", { value: String(k.id), selected: k.id === z.konto_id }, k.pfad)));
@@ -748,7 +750,8 @@ export function splitDialog(buchung, ausloeser, alle = null) {
       const offen = unk && teile.some((t) => t.konto_id === unk.id) ? []
         : alle.filter((b) => b.status === "importiert" || b.status === "vorlaeufig").map((b) => b.id);
       await aktion(async () => {
-        const r = await api("POST", "/api/buchungen/mehrfach/splits", { buchung_ids: alle.map((b) => b.id), teile });
+        const r = await api("POST", "/api/buchungen/mehrfach/splits", { buchung_ids: alle.map((b) => b.id), teile,
+          konto_id: sicht.konto_id, unterkonten: !!sicht.unterkonten });
         await personBestaetigt(offen);
         return r;
       }, { stillBeiFehler: true, danach: () => d.schliessen(true), erfolg: `Split auf ${alle.length} Buchungen angewendet.` });
@@ -771,7 +774,8 @@ export function splitDialog(buchung, ausloeser, alle = null) {
       vorlageWahl.value = "";
       if (!v) return;
       // die Seite der Bestandskonten bleibt, die Teile der Vorlage ersetzen die übrigen Zeilen
-      const bleibt = zeilen.filter((z) => { const k = z.konto_id ? kontoNach(z.konto_id) : null; return k && BESTAND.has(k.art); });
+      const bleibt = mehrfach ? zeilen.filter((z) => z.fest)
+        : zeilen.filter((z) => { const k = z.konto_id ? kontoNach(z.konto_id) : null; return k && BESTAND.has(k.art); });
       zeilen.length = 0;
       zeilen.push(...bleibt, ...v.teile.map((t) => ({ konto_id: t.kategorie_id, betrag: betragEingabe(t.betrag), memo: t.memo || "" })));
       zeichnen();
@@ -782,12 +786,12 @@ export function splitDialog(buchung, ausloeser, alle = null) {
         + "„Split Ausgleichen“ wählen.";
     });
     zeichnen();
-    const ein = (b) => JSON.stringify(b.splits.filter((x) => !istBestand(x.konto_id))
+    const ein = (b) => JSON.stringify(b.splits.filter((x) => !istFest(x.konto_id))
       .map((x) => [x.konto_id, x.betrag, x.memo || ""]).sort());
     const empfName = (b) => (b.empfaenger && b.empfaenger.name ? String(b.empfaenger.name).trim() : "");
     const kopf = mehrfach
       ? h("p", { tid: "split-mehrfach" }, `${alle.length} Buchungen zu je `, betragEl("span", buchung.betrag),
-        ". Der Split gilt für alle; jede behält ihr Konto.")
+        ". Der Split gilt für alle; der Teil in diesem Konto bleibt bei jeder Buchung.")
       : h("p", null, `${datumText(buchung.datum)} · ${buchung.empfaenger ? buchung.empfaenger.name : ""} · `,
         betragEl("span", buchung.betrag));
     const verschieden = mehrfach && alle.some((b) => ein(b) !== ein(buchung))

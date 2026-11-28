@@ -3840,17 +3840,19 @@ im Kontoblatt eines Bankkontos. Seit D-316 ohne Dialog: die Datei wird direkt he
 
 - `km-splitten`, die Taste `x` und neu `mehrfach-splitten` in der Auswahlleiste („Splitten…“) wirken auf alle
   markierten Buchungen. Bei genau einer bleibt alles wie in 9.3. Bei mehreren ist `km-splitten` nur aktiv, wenn
-  jede genau einen Split auf einem Bestandskonto hat, alle diesen mit gleichem Betrag und keine gesperrt ist;
+  jede genau einen Split im Konto der Ansicht hat (mit „Unterkonten“ samt Nachfahren; Bestandskonto oder Kategorie,
+  D-333), alle diesen mit gleichem Betrag und keine gesperrt ist;
   sonst öffnet Taste bzw. Knopf keinen Dialog, sondern einen Hinweis mit dem Grund.
 - Der `split-dialog` heißt dann „n Buchungen splitten“, zeigt `split-mehrfach` (Anzahl und gemeinsamer Betrag)
   und ist mit den Splits der fokussierten Buchung (sonst der ersten markierten) vorbelegt. Sind die Buchungen
   bisher unterschiedlich aufgeteilt, erscheint `split-mehrfach-hinweis`.
-- Die Zeile des Bestandskontos ist fest: `split-konto-<i>` zeigt „Konto der jeweiligen Buchung“, Konto, Betrag und
+- Die Zeile des Kontos der Ansicht ist fest: `split-konto-<i>` zeigt dessen Pfad (mit Unterkonten „Konto der
+  jeweiligen Buchung“), Konto, Betrag und
   Memo sind gesperrt, `split-ausgleichen-<i>` und `split-entfernen-<i>` fehlen. Alle übrigen Zeilen, „Split
   hinzufügen“, „Split Ausgleichen“ und „Split-Vorlage“ wie in 9.3.
 - „Diesen Split zur Vorlage machen“ erscheint nur, wenn alle markierten Buchungen denselben Empfänger haben.
-- `split-speichern` sendet `POST /api/buchungen/mehrfach/splits` mit den markierten Buchungen und den nicht festen
-  Zeilen als `teile`. Danach werden importierte und vorläufige Buchungen wie in D-272 für die Person bestätigt
+- `split-speichern` sendet `POST /api/buchungen/mehrfach/splits` mit den markierten Buchungen, den nicht festen
+  Zeilen als `teile` sowie `konto_id` und `unterkonten` der Ansicht. Danach werden importierte und vorläufige Buchungen wie in D-272 für die Person bestätigt
   (nicht, wenn ein Teil auf „Unkategorisiert“ bleibt). Ein Strg+Z nimmt den Split zurück.
 
 ### 56.2 Vorzeichen umkehren
