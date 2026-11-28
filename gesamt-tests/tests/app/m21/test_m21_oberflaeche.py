@@ -218,6 +218,7 @@ def test_diagramme_in_beiden_themen_ohne_fehler(starte_server, neue_seite, schem
 
 
 def _mitte(seite, bid):
+    import time as _t; _t.sleep(3); print("DIAG", seite.context.browser.version, seite.viewport_size, seite.evaluate(JS_LAGE, bid))
     lage = warte_bis(lambda: (x := seite.evaluate(JS_LAGE, bid)) and x["abstand"] <= x["zeile"] and x,
                      text=f"Buchung {bid} mittig")
     return lage
