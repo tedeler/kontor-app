@@ -1852,14 +1852,15 @@ class Kontoansicht {
   }
 
   /** Höhe des klebenden Spaltenkopfs: so viel verdeckt er am oberen Rand der rollenden Liste (D-288). */
-  /** Zeile in die Mitte der Liste rollen. Das `scroll-padding-top` aus `fokussieren` (D-288) gilt dabei nicht: Chrome ab
-   *  etwa Version 158 bezieht es auch bei `block: "center"` ein, ältere nicht; so liegt die Zeile überall gleich (D-328). */
+  /** Zeile in die Mitte des rollenden Behälters bringen, selbst gerechnet statt `scrollIntoView({ block: "center" })`:
+   *  Chrome 158 setzt die Zeile dabei rund 45 px tiefer als Chrome 153 (klebender Kopf, `scroll-padding`), D-328. Rollt
+   *  der Behälter nicht (Liste kürzer als die Ansicht), bleibt es beim Browser. */
   mittigRollen(z) {
     const s = this.scrollBehaelter();
-    const alt = s.style.scrollPaddingTop;
-    s.style.scrollPaddingTop = "0px";
-    z.scrollIntoView({ block: "center" });
-    s.style.scrollPaddingTop = alt;
+    if (!s || s.scrollHeight <= s.clientHeight) { z.scrollIntoView({ block: "center" }); return; }
+    const rz = z.getBoundingClientRect();
+    const rs = s.getBoundingClientRect();
+    s.scrollTop += rz.top + rz.height / 2 - (rs.top + s.clientTop + s.clientHeight / 2);
   }
 
   kopfUeberstand() {
