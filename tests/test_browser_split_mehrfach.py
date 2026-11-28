@@ -137,3 +137,29 @@ def test_umbuchung_und_kategorieansicht(blatt):
     page.keyboard.press("x")
     page.wait_for_timeout(300)
     expect(tid(page, "split-dialog")).to_have_count(0)   # 30,00 € und 31,00 €
+
+
+def test_filter_und_gruppen_im_split_dialog(blatt):
+    """D-334: Kategorien und Konten stehen getrennt; ein Filterfeld je Zeile grenzt die Auswahl ein."""
+    url, page, k, (a, b, c) = blatt
+    _zelle(page, a).click()
+    page.keyboard.press("x")
+    d = tid(page, "split-dialog")
+    expect(d).to_be_visible()
+    auswahl = tid(d, "split-konto-1")
+    gruppen = auswahl.locator("optgroup")
+    expect(gruppen).to_have_count(2)
+    assert [gruppen.nth(i).get_attribute("label") for i in range(2)] == ["Kategorien", "Konten"]
+    expect(auswahl.locator('optgroup[label="Konten"] option')).to_have_text(["Giro"])
+    # Filtern wählt den ersten Treffer, ↓ den nächsten, Enter springt zum Betrag
+    tid(d, "split-filter-1").fill("haft")
+    expect(auswahl).to_have_value(str(k["Haftpflicht"]))
+    expect(auswahl.locator("option[value]:not([value=''])")).to_have_count(1)
+    tid(d, "split-filter-1").fill("h")
+    tid(d, "split-filter-1").press("ArrowDown")
+    expect(auswahl).to_have_value(str(k["Hausrat"]))
+    tid(d, "split-filter-1").press("Enter")
+    expect(tid(d, "split-betrag-1")).to_be_focused()
+    tid(d, "split-speichern").click()
+    expect(d).to_be_hidden()
+    _warte(page, lambda: _splits(url, a) == sorted([(k["Giro"], -3000), (k["Hausrat"], 3000)]), "nicht gespeichert")

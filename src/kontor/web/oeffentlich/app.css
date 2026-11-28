@@ -439,8 +439,9 @@ html.zieht, html.zieht * { cursor: grabbing !important; }
 .split-vorlage { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; margin-top: .4rem; }
 .split-vorlage .feld { flex: 1 1 14rem; margin-bottom: 0; }
 [data-layout="mobil"] .split-zeile { grid-template-columns: 1fr 6.5rem; }
-[data-layout="mobil"] .split-zeile select, [data-layout="mobil"] .split-aktionen { grid-column: 1 / -1; }
+[data-layout="mobil"] .split-zeile select, [data-layout="mobil"] .split-konto-wahl, [data-layout="mobil"] .split-aktionen { grid-column: 1 / -1; }
 .split-tabelle input, .split-tabelle select { width: 100%; }
+.split-konto-wahl { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
 .dialog-details { align-self: flex-end; width: 100%; }
 .loeschen-zahlen { padding-left: 1.2rem; }
 

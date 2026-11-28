@@ -452,7 +452,8 @@ Dialog in `dialog-fehler` (`role="alert"`); der Dialog bleibt dann offen.
 
 - Je Split eine Zeile `split-zeile-<i>` (`i` = 0, 1, … in Reihenfolge der
   Splits) mit `split-konto-<i>` (`<select>`, alle Konten, Wert = ID,
-  Beschriftung = Pfad), `split-betrag-<i>` (Euro mit Vorzeichen wie
+  Beschriftung = Pfad; seit D-334 in Gruppen `<optgroup>` „Kategorien“, „Konten“, „Sonstige“ und mit Filterfeld
+  `split-filter-<i>` darüber, siehe 57), `split-betrag-<i>` (Euro mit Vorzeichen wie
   gespeichert, 5), `split-memo-<i>` und `split-entfernen-<i>`.
 - `split-hinzufuegen` hängt eine leere Zeile an (nächster Index).
   `split-rest` zeigt die Summe aller Beträge (`data-betrag`).
@@ -3862,3 +3863,12 @@ im Kontoblatt eines Bankkontos. Seit D-316 ohne Dialog: die Datei wird direkt he
   Kategorie-Ansicht. Er wirkt auf alle markierten Buchungen, ohne Rückfrage, sofort im Blatt (D-289) und sendet
   `POST /api/buchungen/mehrfach/vorzeichen`. Erfolgsmeldung „Vorzeichen umgekehrt.“ bzw. „Vorzeichen von n
   Buchungen umgekehrt.“
+
+## 57. Split-Dialog: Kategorien filtern, Konten getrennt (D-334, ergänzt 9.3)
+
+- `split-konto-<i>` gliedert die Auswahl in die Gruppen (`<optgroup label>`) „Kategorien“ (Ausgaben, Einnahmen),
+  „Konten“ (Giro-, Spar-, Kreditkonten) und „Sonstige“ (übrige Konten), jeweils in Baumfolge; leere Gruppen fehlen.
+- Über jeder nicht festen Auswahl steht das Filterfeld `split-filter-<i>`. Es zeigt nur Konten, deren Pfad alle
+  eingegebenen Wörter enthält (ohne Groß-/Kleinschreibung und Umlaute, wie die Kategorieauswahl 9.4). Ist die
+  bisherige Wahl herausgefiltert, wird der erste Treffer gewählt; ohne Treffer bleibt sie, mit „– keine Treffer –“.
+- Im Filterfeld wählen ↑/↓ unter den Treffern (umlaufend), Enter springt zu `split-betrag-<i>`.

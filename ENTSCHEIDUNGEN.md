@@ -5214,3 +5214,11 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   seit 0.96 da, deshalb ohne Übergang.
 - Ausgeschlossen bleiben nur Buchungen mit keinem oder mehreren Splits im Konto der Ansicht (Hinweis „…wenn jede genau
   einen Split in diesem Konto hat“).
+
+## D-334 Split-Dialog: Kategorien filtern, Konten getrennt (2026-11-28)
+
+- **Anlass (Auftraggeber):** „Beim Splitdialog müssen die Kategorien durch ein Filterfeld filterbar sein. Konten sind
+  von Kategorien zu trennen.“
+- **Entscheidung:** Die Auswahl bleibt ein `<select>` (Vertrag `oberflaeche.md` 9.3, Tests), bekommt Gruppen
+  „Kategorien“, „Konten“, „Sonstige“ und je Zeile ein Filterfeld `split-filter-<i>` (`oberflaeche.md` 57). Der
+  Filter wählt den ersten Treffer, damit Tippen und Enter ohne Maus genügen.

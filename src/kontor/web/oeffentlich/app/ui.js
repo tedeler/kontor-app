@@ -614,6 +614,31 @@ export function casefold(t) {
 }
 
 // ------------------------------------------------------------------ Split-Dialog (9.3)
+// D-334: Gruppen der Kontoauswahl im Split-Dialog, Kategorien zuerst
+const SPLIT_GRUPPEN = [
+  ["Kategorien", (k) => k.art === "aufwand" || k.art === "ertrag"],
+  ["Konten", (k) => BESTAND.has(k.art)],
+  ["Sonstige", () => true],
+];
+
+/** D-334: Füllt die Auswahl einer Split-Zeile mit den Konten, deren Pfad zum Filter passt, in Gruppen. Ist die
+ *  bisherige Wahl herausgefiltert, wird der erste Treffer gewählt. Ergebnis: gewählte Konto-ID oder null. */
+function splitOptionenFuellen(select, optionen, filterText, gewaehlt) {
+  const treffer = optionen.filter((o) => passt(filterText, o.pfad));
+  let wahl = gewaehlt;
+  if (filterText.trim() && treffer.length && !treffer.some((o) => o.id === wahl)) wahl = treffer[0].id;
+  const zeigen = treffer.some((o) => o.id === wahl) || !wahl ? treffer
+    : [optionen.find((o) => o.id === wahl), ...treffer].filter(Boolean);
+  const kinder = [h("option", { value: "" }, treffer.length || !filterText.trim() ? "– Konto wählen –" : "– keine Treffer –")];
+  SPLIT_GRUPPEN.forEach(([name], g) => {
+    const teil = zeigen.filter((o) => o.gruppe === g);
+    if (teil.length) kinder.push(h("optgroup", { label: name }, teil.map((o) => h("option", { value: String(o.id) }, o.pfad))));
+  });
+  select.replaceChildren(...kinder);
+  select.value = wahl ? String(wahl) : "";
+  return wahl;
+}
+
 /** D-329, D-333: Mit `alle` (mehrere Buchungen gleichen Betrags) und `sicht` (`{konto_id, unterkonten, ids}`, das
  *  Konto der Ansicht) gilt der Split für alle: der Split jeder Buchung im Konto der Ansicht bleibt – Bestandskonto
  *  oder Kategorie –, die übrigen Zeilen ersetzen ihre anderen Splits. Vorbelegt wird mit `buchung`. */
@@ -626,7 +651,9 @@ export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
     const tabelle = h("div", { class: "split-tabelle" });
     const rest = h("output", { tid: "split-rest", class: "betrag", "data-betrag": "0" });
     const speichern = knopf("Speichern", { tid: "split-speichern", class: "knopf knopf-haupt" });
-    const kontoOptionen = baumFolge(stamm.konten).map(({ konto }) => ({ id: konto.id, pfad: kontoPfad(konto) }));
+    // D-334: Kategorien und Konten getrennt (Gruppen der Auswahl), je Zeile ein Filterfeld
+    const kontoOptionen = baumFolge(stamm.konten).map(({ konto }) => ({ id: konto.id, pfad: kontoPfad(konto),
+      gruppe: SPLIT_GRUPPEN.findIndex(([, test]) => test(konto)) }));
     function pruefen() {
       let summe = 0;
       let gueltig = zeilen.length >= 2;
@@ -647,11 +674,35 @@ export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
           ? h("select", { tid: `split-konto-${i}`, "aria-label": `Konto von Split ${i + 1}`, disabled: true },
             h("option", { value: String(z.konto_id) }, sicht.ids.size > 1 ? "Konto der jeweiligen Buchung"
               : kontoPfad(kontoNach(z.konto_id)) || "Konto der Ansicht"))
-          : h("select", { tid: `split-konto-${i}`, "aria-label": `Konto von Split ${i + 1}` },
-            h("option", { value: "" }, "– Konto wählen –"),
-            kontoOptionen.map((k) => h("option", { value: String(k.id), selected: k.id === z.konto_id }, k.pfad)));
+          : h("select", { tid: `split-konto-${i}`, "aria-label": `Konto von Split ${i + 1}` });
+        const filter = h("input", { type: "search", tid: `split-filter-${i}`, class: "split-filter", autocomplete: "off",
+          placeholder: "Kategorie oder Konto filtern…", "aria-label": `Kategorien und Konten von Split ${i + 1} filtern`,
+          hidden: z.fest });
+        if (!z.fest) splitOptionenFuellen(konto, kontoOptionen, "", z.konto_id);
         if (z.konto_id) konto.value = String(z.konto_id);
         konto.addEventListener("change", () => { z.konto_id = konto.value ? Number(konto.value) : null; pruefen(); });
+        filter.addEventListener("input", () => {
+          const vorher = z.konto_id;
+          z.konto_id = splitOptionenFuellen(konto, kontoOptionen, filter.value, z.konto_id);
+          if (z.konto_id !== vorher) pruefen();
+        });
+        // ↑/↓ wählen unter den Treffern, Enter springt zum Betrag
+        filter.addEventListener("keydown", (e) => {
+          const treffer = [...konto.options].filter((o) => o.value && !o.disabled);
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            if (!treffer.length) return;
+            const j = treffer.findIndex((o) => o.value === konto.value);
+            const n = e.key === "ArrowDown" ? (j + 1) % treffer.length : (j <= 0 ? treffer.length - 1 : j - 1);
+            konto.value = treffer[n].value;
+            z.konto_id = Number(konto.value);
+            pruefen();
+          } else if (e.key === "Enter") {
+            e.preventDefault();
+            tid(`split-betrag-${i}`, tabelle).focus();
+          }
+        });
+        const kontoWahl = h("div", { class: "split-konto-wahl" }, filter, konto);
         const betrag = h("input", { type: "text", inputmode: "decimal", tid: `split-betrag-${i}`, value: z.betrag,
           "aria-label": `Betrag von Split ${i + 1} in Euro` });
         betrag.addEventListener("input", () => { z.betrag = betrag.value; pruefen(); });
@@ -663,7 +714,7 @@ export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
           memo.disabled = true;
           memo.value = "";
           memo.placeholder = "Memo der jeweiligen Buchung";
-          return h("div", { class: "split-zeile split-fest", tid: `split-zeile-${i}` }, konto, betrag, memo,
+          return h("div", { class: "split-zeile split-fest", tid: `split-zeile-${i}` }, kontoWahl, betrag, memo,
             h("div", { class: "split-aktionen" }));
         }
         const ausgleichen = knopf("Split Ausgleichen", { tid: `split-ausgleichen-${i}`,
@@ -681,7 +732,7 @@ export function splitDialog(buchung, ausloeser, alle = null, sicht = null) {
           } });
         const entfernen = knopf("Entfernen", { tid: `split-entfernen-${i}`, "aria-label": `Split ${i + 1} entfernen`,
           onclick: () => { zeilen.splice(i, 1); zeichnen(); } });
-        return h("div", { class: "split-zeile", tid: `split-zeile-${i}` }, konto, betrag, memo,
+        return h("div", { class: "split-zeile", tid: `split-zeile-${i}` }, kontoWahl, betrag, memo,
           h("div", { class: "split-aktionen" }, ausgleichen, entfernen));
       }));
       pruefen();
