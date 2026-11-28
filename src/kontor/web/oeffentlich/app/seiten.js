@@ -336,6 +336,36 @@ function kreditDialog(ausloeser) {
   }, { ausloeser });
 }
 
+/** Ergebnis des Probelaufs eines Jahresabgleichs: Vergleich Auszug/berechnet und Vorschau der Korrekturbuchung. */
+function abgleichErgebnis(a, buchen, verwerfen) {
+  const stimmt = !a.differenz_restschuld && !a.differenz_zinsen;
+  const diff = (wert, t) => betragEl("td", wert, { tid: t,
+    class: "zahl abgleich-differenz " + (wert ? "abgleich-abweichung" : "abgleich-ok") });
+  const zeile = (titel, auszug, berechnet, tBerechnet, differenz, tDifferenz) => h("tr", null, h("th", { scope: "row" }, titel),
+    betragEl("td", auszug, { class: "zahl" }), betragEl("td", berechnet, { class: "zahl", tid: tBerechnet }), diff(differenz, tDifferenz));
+  const vergleich = h("table", { class: "tabelle abgleich-vergleich" },
+    h("thead", null, h("tr", null, h("th", { scope: "col" }, ""), h("th", { scope: "col", class: "zahl" }, "Laut Auszug"),
+      h("th", { scope: "col", class: "zahl" }, "Gebucht"), h("th", { scope: "col", class: "zahl" }, "Differenz"))),
+    h("tbody", null,
+      zeile("Restschuld", a.restschuld, a.restschuld_berechnet, "abgleich-restschuld-berechnet", a.differenz_restschuld, "abgleich-differenz-restschuld"),
+      zeile("Zinsen", a.zinsen, a.zinsen_berechnet, "abgleich-zinsen-berechnet", a.differenz_zinsen, "abgleich-differenz-zinsen")));
+  const kontoName = (s) => s.konto_id ? pfadVon(s.konto_id) : "Korrekturen (wird angelegt)";
+  const korrektur = a.korrektur_splits.length ? [
+    h("h3", { class: "abgleich-titel" }, `Korrekturbuchung zum 31.12.${a.jahr}`),
+    h("table", { class: "tabelle abgleich-korrektur" },
+      h("thead", null, h("tr", null, h("th", { scope: "col" }, "Konto"), h("th", { scope: "col" }, "Zweck"),
+        h("th", { scope: "col", class: "zahl" }, "Betrag"))),
+      h("tbody", null, a.korrektur_splits.map((s, i) => h("tr", { tid: `abgleich-korrektur-${i}` },
+        h("td", null, kontoName(s)), h("td", { class: "klein" }, s.memo || "Ausgleich der Differenzen"),
+        betragEl("td", s.betrag, { class: "zahl" }))))),
+  ] : [];
+  return h("div", { tid: "abgleich-ergebnis", class: "abgleich-ergebnis", "data-stimmt": stimmt ? "ja" : "nein" },
+    h("p", { class: "abgleich-status", role: "status" }, h("span", { class: "abgleich-symbol", "aria-hidden": "true" }, stimmt ? "✓" : "!"),
+      stimmt ? `Der gebuchte Stand stimmt mit dem Auszug ${a.jahr} überein. Es ist keine Korrektur nötig.`
+        : `Der gebuchte Stand weicht vom Auszug ${a.jahr} ab. Kontor schlägt diese Korrekturbuchung vor.`),
+    vergleich, ...korrektur, knopfLeiste(buchen, verwerfen));
+}
+
 export async function kredit(seite, id) {
   const [k, plan] = await Promise.all([api("GET", `/api/kredite/${id}`), api("GET", `/api/kredite/${id}/plan`)]);
   kopf(seite, k.name);
@@ -370,20 +400,20 @@ export async function kredit(seite, id) {
         await aktion(() => api("POST", `/api/kredite/${id}/jahresabgleich`, body), { erfolg: `Jahresabgleich ${body.jahr} gebucht.` });
       } catch (e) { /* gemeldet */ }
     } });
-    ergebnis.replaceChildren(h("div", { tid: "abgleich-ergebnis", class: "karte" },
-      h("dl", { class: "werte" },
-        h("dt", null, "Restschuld berechnet"), h("dd", null, betragEl("span", a.restschuld_berechnet, { tid: "abgleich-restschuld-berechnet" })),
-        h("dt", null, "Zinsen berechnet"), h("dd", null, betragEl("span", a.zinsen_berechnet, { tid: "abgleich-zinsen-berechnet" })),
-        h("dt", null, "Differenz Restschuld"), h("dd", null, betragEl("span", a.differenz_restschuld, { tid: "abgleich-differenz-restschuld" })),
-        h("dt", null, "Differenz Zinsen"), h("dd", null, betragEl("span", a.differenz_zinsen, { tid: "abgleich-differenz-zinsen" }))),
-      a.korrektur_splits.length ? h("ul", null, a.korrektur_splits.map((s, i) => h("li", { tid: `abgleich-korrektur-${i}` },
-        s.konto_id ? pfadVon(s.konto_id) : "Zahlungskonto/Gegenbuchung", " ", betragEl("span", s.betrag), s.memo ? " – " + s.memo : "")))
-        : h("p", null, "Keine Korrektur nötig."), best));
+    ergebnis.replaceChildren(abgleichErgebnis(a, best, knopf("Verwerfen", { onclick: () => ergebnis.replaceChildren() })));
   } });
-  seite.append(abschnitt("Jahresabgleich", h("div", { class: "formular-zeile" }, feld("Jahr", jahr),
-    feld("Restschuld laut Auszug (€)", rest), feld("Zinsen laut Auszug (€)", zinsen), pruefen), ergebnis,
-  k.abgleiche.length ? h("ul", null, k.abgleiche.map((a) => h("li", { tid: `abgleich-${a.jahr}` }, `${a.jahr}: Restschuld `,
-    betragEl("span", a.restschuld), ", Zinsen ", betragEl("span", a.zinsen)))) : leer("Noch kein Jahresabgleich.")));
+  seite.append(abschnitt("Jahresabgleich",
+    h("p", { class: "klein abgleich-hinweis" }, "Werte aus dem Jahresauszug der Bank zum 31.12. eintragen und prüfen. "
+      + "Kontor vergleicht sie mit dem gebuchten Stand und schlägt eine Korrekturbuchung vor."),
+    h("div", { class: "formular-zeile abgleich-eingabe" }, feld("Jahr", jahr),
+      feld("Restschuld laut Auszug (€)", rest), feld("Zinsen laut Auszug (€)", zinsen), pruefen), ergebnis,
+    h("h3", { class: "abgleich-titel" }, "Bisherige Abgleiche"),
+    k.abgleiche.length ? h("table", { class: "tabelle abgleich-tabelle" },
+      h("thead", null, h("tr", null, h("th", { scope: "col" }, "Jahr"), h("th", { scope: "col", class: "zahl" }, "Restschuld"),
+        h("th", { scope: "col", class: "zahl" }, "Zinsen"))),
+      h("tbody", null, k.abgleiche.map((a) => h("tr", { tid: `abgleich-${a.jahr}` }, h("td", null, String(a.jahr)),
+        betragEl("td", a.restschuld, { class: "zahl" }), betragEl("td", a.zinsen, { class: "zahl" })))))
+      : leer("Noch kein Jahresabgleich.")));
   seite.append(abschnitt("Tilgungsplan", tabelle({ tid: "tilgungsplan" }, ["Nr.", "Fälligkeit", "Rate", "Zins", "Tilgung", "Sondertilgung", "Restschuld"],
     plan.zeilen.map((z) => h("tr", { tid: `plan-zeile-${z.nr}` }, h("td", null, String(z.nr)), datumEl("td", z.faelligkeit),
       betragEl("td", z.rate, { class: "zahl" }), betragEl("td", z.zins, { class: "zahl" }), betragEl("td", z.tilgung, { class: "zahl" }),
