@@ -5145,4 +5145,12 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   (ohne Marker `leistung`). Blockiert kein Release; die Release-CI und ihr Budget bleiben unverändert. Ein roter Lauf
   ist ein Auftrag, Tests oder Anwendung nachzuziehen. Grund: die abgewählten Tests waren unbemerkt veraltet.
 - **Nebenbei:** `gesamt-tests/tests/conftest.py` stürzte mit `-v` ab (`ist_schnelllauf` aus kontor-tests fehlte).
+- **Erster Volllauf auf GitHub (Chrome 158, lokal Chrome 153 bzw. 158 mit anderer Schrift):** drei weitere Funde.
+  (1) Nach einem Sprung zu einer Buchung (Adresse, Gegenbuchung) wurde die Liste kurz danach noch niedriger (je nach
+  Schriftmetrik bis 37 px); das Ziel lag dann bis zu 45 px neben der Mitte. `Kontoansicht.mittigHalten` setzt es eine
+  Sekunde lang nach jeder Größenänderung der Liste neu in die Mitte, solange niemand selbst rollt und der Fokus auf
+  dem Ziel liegt; `mittigRollen` rechnet die Lage selbst statt `scrollIntoView({block: "center"})`. (2) Chrome 158
+  meldet für den Testkontext „in-incognito“ als Grund, warum die App nicht installierbar sei; der Test in
+  `m8/test_m8_thema_pwa.py` lässt genau diesen Grund aus. (3) Im Volllauf-Workflow liefen die eigenen Tests ohne
+  Browser mit Browser-Pflicht (die root-Tests galten als Fehler); getrennt wie in der Release-CI.
 
