@@ -20,7 +20,6 @@ D-253; das frühere Repository kontor-tests ist aufgegeben). Ein Thread schreibt
 | `tests/core/` | Core-Tests der Entwicklungsschleife, Regeln in `tests/core/README.md` | bei jeder Änderung, CI |
 | `tests/` | eigene Tests je Feature; `test_browser*.py` tragen den Marker `browser` | CI |
 | `gesamt-tests/` | gekürzte Fassung der früheren Abnahmetests (eigene `pytest.ini`, Fixtures, Generator) | CI |
-| `legacy-tests/` | unveränderter Stand von kontor-tests, nur Referenz | nie |
 
 Aufrufe:
 
@@ -103,4 +102,4 @@ Aussage prüfen, die kein verbleibender Test prüft, obwohl er denselben Code du
 bleiben deshalb im Verzeichnis und sind mit `--alle` jederzeit ausführbar. Die Liste gilt nach Knoten-ID: wird ein
 Test umbenannt, läuft er wieder mit.
 
-Nicht übernommen: `tests/_selbstpruefung` (Wegwerf-Referenz und Mutanten; nur in `legacy-tests`).
+Nicht übernommen: `tests/_selbstpruefung` (Wegwerf-Referenz und Mutanten; nur noch in der git-Geschichte, `legacy-tests/` bis D-328).

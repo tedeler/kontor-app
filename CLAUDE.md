@@ -28,7 +28,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   (`tests/core`, `tests`), `gesamt-tests` ohne Browser in zwei Teilen, eigene Browsertests, `gesamt-tests` mit Browser. Lokal nur gezielt ausführen, nicht als Ganzes in der
   Entwicklungsschleife. Aufrufe in `tests/README.md`. Wird ein Job langsamer als 5 Minuten, Tests kürzen oder
   abwählen (`gesamt-tests/abgewaehlt.txt`), nicht das Budget anheben.
-- **`legacy-tests/`** ist der eingefrorene Stand von kontor-tests: nur lesen, nie ändern, nie in die CI.
+- Es gibt nur diese Tests: `tests/core`, `tests/` und `gesamt-tests/`. Die frühere Kopie von kontor-tests
+  (`legacy-tests/`) ist seit D-328 entfernt; sie steht noch in der git-Geschichte.
 - Keine Sonderfälle nur für Tests im Anwendungscode (kein Erkennen von Testumgebungen, keine auf Fixtures
   zugeschnittenen Ausnahmen).
 - Im Wurzelverzeichnis keine Arbeits- oder Zwischenstände ablegen (D-327); Ergebnisse gehören in
@@ -106,7 +107,6 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `tests/core/` | Core-Tests der Entwicklungsschleife (Marker `core`, zusammen unter 30 Sekunden) |
 | `tests/` | eigene Tests je Feature; `test_browser*.py` mit Marker `browser` |
 | `gesamt-tests/` | Gesamtsuite: gekürzte frühere Abnahmetests mit eigener `pytest.ini`, Fixtures und Generator |
-| `legacy-tests/` | eingefrorener Stand von kontor-tests (nur Referenz) |
 | `spec/` | Spezifikation |
 | `docs/screenshots/` | D-323: Bilder der README und `erzeugen.py` (Playwright, Demodaten, Mock-Modus); nach sichtbaren Änderungen an der Oberfläche neu erzeugen |
 

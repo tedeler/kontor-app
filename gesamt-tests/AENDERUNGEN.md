@@ -1,4 +1,4 @@
-# Geänderte Tests gegenüber legacy-tests
+# Geänderte Tests gegenüber den früheren Abnahmetests (kontor-tests)
 
 Jede Anpassung eines früheren Abnahmetests (`gesamt-tests/`) oder eines eigenen Tests wegen geänderten Verhaltens,
 neueste unten. Bis 2026-11-28 stand diese Liste in `TESTUMBAU.md` im Wurzelverzeichnis (D-327).

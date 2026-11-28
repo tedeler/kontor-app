@@ -1,4 +1,4 @@
-# Abgewählte Tests der Gesamtsuite (siehe TESTUMBAU.md, Abschnitt „Auswahl“).
+# Abgewählte Tests der Gesamtsuite (siehe ../tests/README.md, Abschnitt „Auswahl“).
 #
 # Jede Zeile ist eine Knoten-ID. Diese Tests laufen nur mit --alle. Sie sind abgewählt, weil sie gegenüber den
 # verbleibenden Tests keine zusätzliche Zeile oder Verzweigung der Anwendung (Python) bzw. keinen zusätzlichen
