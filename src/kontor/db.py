@@ -648,10 +648,22 @@ def _migrieren(con: sqlite3.Connection) -> None:
     _regel_kategorie_optional(con)
     _erwartung_anbieter_frei(con)
     _zugeordnete_vorlaeufig(con)
+    _split_memos_bereinigen(con)
     from . import bankumsatz
     bankumsatz.nachtragen(con)   # D-303: einmalig aus dem Änderungsprotokoll, soweit noch vorhanden
     for sql in _NACH_MIGRATION:
         con.execute(sql)
+
+
+def _split_memos_bereinigen(con: sqlite3.Connection) -> None:
+    """D-331, einmalig: Splits haben keinen Verwendungszweck. Memos, die nur den Verwendungszweck wiederholen,
+    werden leer; trägt nur der Split den Text, wird er Verwendungszweck der Buchung (``buch.split_memos_bereinigen``).
+    Nicht protokolliert (wie jede Migration)."""
+    if con.execute("SELECT 1 FROM meta WHERE schluessel = 'split_memo_bereinigt'").fetchone() is not None:
+        return
+    from . import buch
+    buch.split_memos_bereinigen(con)
+    con.execute("INSERT INTO meta (schluessel, wert) VALUES ('split_memo_bereinigt', '1')")
 
 
 def _zugeordnete_vorlaeufig(con: sqlite3.Connection) -> None:

@@ -100,3 +100,5 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 
 | `tests/test_browser_tastenbelegung.py::test_tastaturhilfe_je_blatt` | D-329: „Splitten…“ ist mit zwei markierten Buchungen nicht mehr grau (Mehrfach-Split) | Prüfung des grauen Eintrags auf „Gehe zur Gegenbuchung“ umgestellt; „Splitten“ ist nicht grau |
 | `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-329, D-330: zwei neue Pfade `POST /api/buchungen/mehrfach/splits` und `…/vorzeichen` | Menge `OPERATIONEN_D329` ergänzt |
+| `hilfen/erwartung.py` (`pruefe_buchbestand`, alle Import-Abnahmen) | D-331: Split-Memos, die den Verwendungszweck wiederholen, werden beim Import leer | Orakel wendet die Regel unabhängig auf die Erwartung an (`_ohne_zweck_in_splits`) |
+| `m8/test_m8_kontoansicht.py` (Finanzübersicht) | D-332 ersetzt D-317: Kreditkonten erscheinen in der Finanzübersicht mit gespeichertem (negativem) Saldo | Erwartung des angezeigten Texts auf den gespeicherten Saldo umgestellt |

@@ -585,6 +585,47 @@ def _tags_pruefen(con, tag_ids: list[int]) -> list[int]:
     return eindeutig
 
 
+def ohne_zweck_in_splits(zweck: str, memos: list[str]) -> tuple[str, list[str]]:
+    """D-331: Ein Split hat keinen Verwendungszweck, nur die Buchung. Liefert Verwendungszweck und Memos so, dass
+    - Memos, die (ohne Leerraum am Rand) dem Verwendungszweck gleichen, leer sind und
+    - bei leerem Verwendungszweck ein Text, den alle Splits gleich tragen, der Verwendungszweck ist (Memos leer).
+    Andere Memos (echte Notizen zu einem Teil) bleiben."""
+    z = zweck.strip()
+    if not z:
+        texte = {m.strip() for m in memos}
+        if len(memos) > 0 and len(texte) == 1 and "" not in texte:
+            return texte.pop(), ["" for _ in memos]
+        return zweck, list(memos)
+    return zweck, ["" if m.strip() == z else m for m in memos]
+
+
+def split_memos_bereinigen(con, ids: list[int] | None = None) -> int:
+    """D-331: ``ohne_zweck_in_splits`` auf gespeicherte Buchungen anwenden (alle oder ``ids``). Ergebnis: Zahl der
+    geänderten Buchungen."""
+    sql = ("SELECT b.id, b.verwendungszweck, s.id AS sid, s.memo FROM buchung b JOIN split s ON s.buchung_id = b.id"
+           " WHERE b.id IN (SELECT buchung_id FROM split WHERE memo != '')")
+    if ids is None:
+        zeilen = list(con.execute(sql + " ORDER BY b.id, s.position"))
+    else:
+        zeilen = []
+        for teil in _stueckweise(sorted(set(ids))):
+            zeilen += con.execute(sql + f" AND b.id IN ({_platzhalter(len(teil))}) ORDER BY b.id, s.position",
+                                  [sichere_id(x) for x in teil])
+    je: dict[int, tuple[str, list]] = {}
+    for r in zeilen:
+        je.setdefault(r["id"], (r["verwendungszweck"], []))[1].append((r["sid"], r["memo"]))
+    geaendert = 0
+    for bid, (zweck, splits) in je.items():
+        neu_zweck, neu_memos = ohne_zweck_in_splits(zweck, [m for _, m in splits])
+        aenderungen = [(m, sid) for (sid, alt), m in zip(splits, neu_memos) if m != alt]
+        if neu_zweck != zweck:
+            con.execute("UPDATE buchung SET verwendungszweck = ? WHERE id = ?", (neu_zweck, bid))
+        if aenderungen:
+            con.executemany("UPDATE split SET memo = ? WHERE id = ?", aenderungen)
+        geaendert += bool(aenderungen or neu_zweck != zweck)
+    return geaendert
+
+
 def splits_schreiben(con, bid: int, splits: list[dict]) -> None:
     con.execute("DELETE FROM split WHERE buchung_id = ?", (bid,))
     con.executemany("INSERT INTO split (buchung_id, position, konto_id, betrag, memo) VALUES (?, ?, ?, ?, ?)",

@@ -102,6 +102,19 @@ def pruefe_buchbestand(api, erw: dict, *, nur_import: bool = True) -> None:
             "kategorie_extern_id": nach_id[b["kategorie_id"]]["extern_id"] if b["kategorie_id"] else None,
             "umsatz": b["betrag"],
         }
-        soll = {f: be[f] for f in ist}
+        soll = _ohne_zweck_in_splits({f: be[f] for f in ist})
         assert ist == soll, f"Buchung {be['extern_id']} weicht ab:\nist  {ist}\nsoll {soll}"
         assert b["belege"] == []
+
+
+def _ohne_zweck_in_splits(soll: dict) -> dict:
+    """D-331 (eigene Umsetzung des Orakels): Splits haben keinen Verwendungszweck. Memos, die ihn wiederholen, sind
+    leer; bei leerem Verwendungszweck wird ein Text, den alle Splits gleich tragen, der Verwendungszweck."""
+    zweck = soll["verwendungszweck"].strip()
+    memos = [s["memo"] for s in soll["splits"]]
+    if not zweck:
+        texte = {m.strip() for m in memos}
+        if memos and len(texte) == 1 and "" not in texte:
+            return {**soll, "verwendungszweck": texte.pop(), "splits": [{**s, "memo": ""} for s in soll["splits"]]}
+        return soll
+    return {**soll, "splits": [{**s, "memo": "" if s["memo"].strip() == zweck else s["memo"]} for s in soll["splits"]]}

@@ -5170,3 +5170,25 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   die Buchung ausgeglichen bleibt. Keine Rückfrage, weil Strg+Z die Umkehr in einem Schritt zurücknimmt.
 - **Status bleibt** (Rückfrage ohne Antwort): Umkehren bestätigt nicht, anders als ein Split von Hand (D-272).
   Offene Dublettenverdachte der Buchung entfallen, weil sie auf dem alten Betrag beruhen.
+
+## D-331 Splits haben keinen Verwendungszweck (Feature `split-mehrfach`, 2026-11-28)
+
+- **Anlass:** Auftraggeber: „Splits haben keinen Verwendungszweck. Nur Transaktionen, die mehrere Splits beinhalten.
+  Migriere bestehende Daten entsprechend.“ KMyMoney und GnuCash legen den Text oft zusätzlich in jedes Split-Memo.
+- **Regel** (`datenmodell.md` 23, `buch.ohne_zweck_in_splits`): Memos, die den Verwendungszweck wiederholen, werden
+  leer; ist der Verwendungszweck leer und tragen alle Splits denselben Text, wird er Verwendungszweck. Echte Notizen
+  (z. B. „Zinsanteil“, „Tilgungsanteil“, verschiedene Texte je Teil) bleiben.
+- **Migration:** einmalig beim Start (`db._split_memos_bereinigen`, Merker `meta.split_memo_bereinigt`), nicht
+  protokolliert wie jede Migration. Importe wenden die Regel vor dem Anlegen an.
+- **Bewusst nicht:** Memos von Hand (Split-Dialog, Erfassen) und eingespielte Sicherungen werden nicht verändert; das
+  Memo-Feld bleibt als Notiz je Teil. Das Orakel der Import-Abnahmetests (`gesamt-tests/tests/hilfen/erwartung.py`)
+  rechnet die Regel unabhängig nach.
+
+## D-332 Finanzübersicht: Kreditkonten mit negativem Saldo (ersetzt D-317, 2026-11-28)
+
+- **Anlass (Auftraggeber):** In der Finanzübersicht gehen Kreditkonten negativ in die Summe ein, die Zeile zeigte
+  den Saldo aber positiv. Das ist verwirrend.
+- **Regel:** Die Zeile eines Kreditkontos in der Finanzübersicht zeigt den gespeicherten Saldo (Schulden negativ),
+  genau so, wie er in „Summe der Bestandskonten“ eingeht. Der Hinweis unter der Tabelle sagt das.
+- **Unverändert:** Kontenliste, Kontoblatt und Abstimmung zeigen Kreditkonten weiter umgedreht (Schulden positiv,
+  D-312, D-318). Server unverändert.

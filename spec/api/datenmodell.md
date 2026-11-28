@@ -359,6 +359,7 @@ eine Meldung mit einem der obigen Codes (bei 1–6 genau eine).
   `konto_id` (Konto zu `SPLIT@account`), `betrag = value` in Cent,
   `memo = SPLIT@memo` (fehlend → `""`). `shares`, `price`, `reconcileflag`,
   `action`, `number`, `bankid` werden ignoriert.
+- D-331: Danach gilt `datenmodell.md` 23 (Splits ohne Verwendungszweck).
 - `empfaenger` = Empfänger des ersten `SPLIT` (Dokumentreihenfolge) mit nicht
   leerem `payee`-Attribut; keiner → null.
 - `tags` = Vereinigung aller `SPLIT/TAG@id` der Transaktion.
@@ -825,3 +826,15 @@ Wirkung je Buchung: Jeder Split bekommt das umgekehrte Vorzeichen; die Buchung b
 Empfänger, Verwendungszweck, Status, Vorschlag, Tags, Memos, Dokumente und Herkunftskennungen bleiben. Offene
 Dublettenverdachte, an denen die Buchung beteiligt ist, entfallen. Atomar. Antwort 200 `{geaendert, anzahl}`.
 Protokoll: genau eine Änderung `mehrfach_vorzeichen`.
+
+## 23. Splits haben keinen Verwendungszweck (D-331)
+
+Den Verwendungszweck trägt nur die Buchung; ein Split-`memo` ist eine Notiz zu einem Teil. Für Verwendungszweck `z`
+und die Memos `m_i` einer Buchung gilt nach Import und Migration (Leerraum am Rand zählt nicht):
+- Ist `z` nicht leer, ist jedes `m_i`, das `z` gleicht, leer.
+- Ist `z` leer und tragen alle Splits denselben nicht leeren Text `t`, ist `z = t` und alle `m_i` sind leer.
+- Alle übrigen Memos bleiben unverändert.
+
+Das gilt für den Import aus KMyMoney und GnuCash (nach den Abbildungen oben) und einmalig für den Bestand beim Start
+(Migration, nicht protokolliert). Memos, die später von Hand gesetzt werden, und eingespielte Sicherungen bleiben, wie
+sie sind.

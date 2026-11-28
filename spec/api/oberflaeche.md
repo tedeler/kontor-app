@@ -3780,9 +3780,9 @@ im Kontoblatt eines Bankkontos. Seit D-316 ohne Dialog: die Datei wird direkt he
 - **Kontenliste** (`/konten`, `kontenbaum`): neue Spalte „Inhaber“ (`data-feld="inhaber"`, „Vorname Nachname“) vor
   „Saldo“; der Saldo eines Kreditkontos erscheint umgedreht (Schulden positiv), `data-betrag` bleibt der gespeicherte
   Wert. Die Abstimmung (`abstimmung-dialog`) erwartet und zeigt den Saldo eines Kreditkontos ebenso umgedreht.
-- **Finanzübersicht** (seit D-317): der Saldo eines Kreditkontos erscheint wie in der Kontenliste umgedreht
-  (Schulden positiv), `data-betrag` bleibt der gespeicherte Wert; die Summe der Bestandskonten (`uebersicht-summe`)
-  rechnet wie gespeichert (Schulden mindern sie).
+- **Finanzübersicht** (seit D-332, ersetzt D-317): der Saldo eines Kreditkontos erscheint wie gespeichert und so,
+  wie er in die Summe der Bestandskonten (`uebersicht-summe`) eingeht, also Schulden negativ. Kontenliste,
+  Kontoblatt und Abstimmung zeigen ihn weiter umgedreht (Schulden positiv).
 - **Änderungsprotokoll:** Feld `inhaber` heißt „Kontoinhaber“ und erscheint als „Vorname Nachname“.
 
 ## 53. Unterkonten im Konto- und Kategorieblatt einblenden (Feature `unterkonten-einblenden`, D-313, ergänzt 22.2)
