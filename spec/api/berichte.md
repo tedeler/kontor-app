@@ -285,7 +285,7 @@ festen Startwert je Anfrage (gleiche Daten, gleiche Antwort).
 - **`preise`** (`konto_id`): Grundlage sind die Serien mit Richtung Ausgabe (wie `vertraege`, ohne Umbuchungen).
   - `laufzeiten`: Kaplan-Meier über die Monate von der ersten bis zur letzten Zahlung (beendet = Ereignis) bzw. bis
     heute (zensiert); Median, je laufendem Vertrag der Anteil, der dieses Alter erreicht. `ab_beginn`: Vertrag beginnt
-    im ersten Monat der Daten und kann älter sein.
+    in den ersten fünf Wochen der Daten und kann älter sein.
   - `teuerung`: verketteter Index (10 000 = 100,00) der Festpreisverträge (mindestens die Hälfte aufeinanderfolgender
     Zahlungen gleich), Gewicht = Zahlungen im Jahr, letzter Preis gilt fort; höchstens 36 Monate. `rate_12_promille`
     gegenüber dem Index vor zwölf Monaten; je Vertrag die letzte Preisänderung der letzten zwölf Monate.

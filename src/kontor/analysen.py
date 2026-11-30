@@ -626,6 +626,10 @@ def _monate_zwischen(a: str, b: str) -> int:
     return (int(b[:4]) - int(a[:4])) * 12 + int(b[5:7]) - int(a[5:7]) - (1 if int(b[8:10]) < int(a[8:10]) else 0)
 
 
+def _plus_tage(datum: str, tage: int) -> str:
+    return (dt.date.fromisoformat(datum) + dt.timedelta(days=tage)).isoformat()
+
+
 def _laufzeiten(serien: list[dict], heute: str, erster: str | None) -> dict:
     daten, liste = [], []
     for s in serien:
@@ -635,8 +639,8 @@ def _laufzeiten(serien: list[dict], heute: str, erster: str | None) -> dict:
         liste.append({"schluessel": s["schluessel"], "empfaenger": s["empfaenger"], "status": s["status"],
                       "rhythmus": s["rhythmus"], "erste": s["erste"], "letzte": s["letzte"], "monate": monate,
                       "betrag": -s["betrag"], "konto_id": s["konto_id"],
-                      # beginnt im ersten Monat der Daten: der Vertrag kann älter sein (links zensiert)
-                      "ab_beginn": erster is not None and s["erste"][:7] == erster})
+                      # beginnt in den ersten fünf Wochen der Daten: der Vertrag kann älter sein (links zensiert)
+                      "ab_beginn": erster is not None and s["erste"] <= _plus_tage(erster, 35)})
     kurve = st.kaplan_meier(daten)
 
     def ueberleben(t: int) -> int:
@@ -732,7 +736,7 @@ def preise(con, konto_ids: list[int], heute: str) -> dict:
     h = _heute(heute)
     gewaehlt, konten = _konten_waehlen(con, konto_ids)
     serien = [s for s in _serien(con, set(gewaehlt), h) if s["richtung"] == "ausgabe"]
-    return {"heute": heute, "konten": _konten_kurz(gewaehlt, konten), "laufzeiten": _laufzeiten(serien, heute, _erster_monat(con)[0]),
+    return {"heute": heute, "konten": _konten_kurz(gewaehlt, konten), "laufzeiten": _laufzeiten(serien, heute, con.execute("SELECT MIN(datum) AS d FROM buchung").fetchone()["d"]),
             "teuerung": _teuerung(serien, h)}
 
 

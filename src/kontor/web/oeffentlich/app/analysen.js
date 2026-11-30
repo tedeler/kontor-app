@@ -13,7 +13,7 @@ const ZEITRAEUME = [[12, "1 Jahr"], [24, "2 Jahre"], [36, "3 Jahre"], [60, "5 Ja
 const monatsMarken = (monate) => monate.map((m) => `${MONATE_KURZ[Number(m.slice(5)) - 1]}<br>${m.slice(0, 4)}`);
 const monatKurz = (m) => `${MONATE_KURZ[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
 const duenn = (el, x) => { const n = el.clientWidth < 520 ? Math.ceil(x.length / 5) : Math.ceil(x.length / 14); return x.filter((_, i) => (x.length - 1 - i) % n === 0); };
-const achseX = (el, x, f) => ({ type: "category", linecolor: f.rand, fixedrange: true, tickangle: 0, tickfont: { size: 11 }, tickmode: "array", tickvals: duenn(el, x) });
+const achseX = (el, x, f) => ({ type: "category", linecolor: f.rand, gridcolor: f.rand, fixedrange: true, tickangle: 0, tickfont: { size: 11 }, tickmode: "array", tickvals: duenn(el, x) });
 const zahl = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 /** Promille als Prozent mit höchstens einer Nachkommastelle (Ganzzahlarithmetik). */
