@@ -62,6 +62,14 @@ jobs:
         if: matrix.teil == 'eigene'
         run: python -m pytest -q -p no:cacheprovider -n auto -m "not browser and not core" tests
 
+      - name: SMB-Spiegel gegen Samba auf Loopback (D-340)
+        if: matrix.teil == 'eigene'
+        env:
+          KONTOR_TESTS_SMB_PFLICHT: "1"
+        run: |
+          sudo apt-get install -y -q --no-install-recommends samba
+          sudo -E env "PATH=$PATH" python -m pytest -q -p no:cacheprovider tests/test_sicherung_share_smb.py
+
       - name: Gesamtsuite ohne Browser, Teil 1 von 2
         if: matrix.teil == 'gesamt-1'
         working-directory: gesamt-tests

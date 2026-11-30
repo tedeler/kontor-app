@@ -175,7 +175,11 @@ class _Ziel:
     def loeschen(self, rel: list[str]) -> None: ...
 
     def __enter__(self) -> _Ziel:
-        self.oeffnen()
+        try:
+            self.oeffnen()
+        except BaseException:
+            self.schliessen()   # sonst bliebe eine halb geöffnete Verbindung (mit ihrem Lesethread) bestehen
+            raise
         return self
 
     def __exit__(self, *_a) -> None:
@@ -267,44 +271,48 @@ class SmbZiel(_Ziel):
         return {"port": self.e["port"], "connection_cache": self._cache}
 
     @staticmethod
-    def _uebersetzen(exc: BaseException) -> ShareFehler:
+    def _uebersetzen(exc: BaseException, anmelden: bool) -> ShareFehler:
         from smbprotocol import exceptions as x
 
         if isinstance(exc, ShareFehler):
             return exc
-        if isinstance(exc, (x.LogonFailure, x.AccessDenied, x.AccountDisabled, x.PasswordExpired,
-                            x.AccountRestriction)):
+        if isinstance(exc, (x.LogonFailure, x.WrongPassword, x.PasswordExpired, x.SMBAuthenticationError)) or (
+                anmelden and isinstance(exc, x.AccessDenied)):
             return ShareFehler("share_anmeldung")
         if isinstance(exc, x.BadNetworkName):
             return ShareFehler("share_freigabe")
-        if isinstance(exc, x.SMBException) and "encrypt" in str(exc).lower():
+        if isinstance(exc, x.SMBUnsupportedFeature):
             return ShareFehler("share_verschluesselung")
         if isinstance(exc, (x.SMBResponseException, x.SMBOSError)):
             return ShareFehler("share_schreiben")
         return ShareFehler("share_nicht_erreichbar")
 
     @contextlib.contextmanager
-    def _smb(self) -> Iterator[Any]:
+    def _smb(self, anmelden: bool = False) -> Iterator[Any]:
         import smbclient
 
         try:
             yield smbclient
-        except FileNotFoundError:
+        except (FileNotFoundError, ShareFehler):
             raise
         except Exception as exc:  # noqa: BLE001 - jede Ausnahme der Bibliothek wird ein fester Fehler
             log.info("SMB-Zugriff fehlgeschlagen (%s)", type(exc).__name__)
-            raise self._uebersetzen(exc) from None
+            raise self._uebersetzen(exc, anmelden) from None
 
     def oeffnen(self) -> None:
         benutzer = self.e.get("benutzer") or "guest"
         if self.e.get("domaene"):
             benutzer = self.e["domaene"] + "\\" + benutzer
-        with self._smb() as smb:
+        with self._smb(anmelden=True) as smb:
             smb.register_session(self.e["server"], username=benutzer, password=self._passwort or "",
                                  encrypt=self.e.get("verschluesseln", True), connection_timeout=self.ZEITLIMIT,
                                  auth_protocol="ntlm", **self._kw())
-            if not smb.path.isdir(self._p([]), **self._kw()):
-                raise ShareFehler("share_freigabe" if not self._basis else "share_nicht_erreichbar")
+            wurzel = "\\\\" + self.e["server"] + "\\" + self.e["freigabe"]
+            if not smb.path.isdir(wurzel, **self._kw()):
+                raise ShareFehler("share_freigabe")
+        if self._basis:   # Unterordner in einer vorhandenen Freigabe darf Kontor anlegen
+            with self._smb() as smb:
+                smb.makedirs(self._p([]), exist_ok=True, **self._kw())
 
     def schliessen(self) -> None:
         import smbclient
