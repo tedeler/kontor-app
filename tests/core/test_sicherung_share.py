@@ -94,7 +94,7 @@ def test_ohne_share_nichts_eingerichtet(tmp_path):
     _, c = _instanz(tmp_path, "x")
     r = c.get("/api/sicherung/share")
     assert r.status_code == 200 and r.json()["eingerichtet"] is False
-    assert c.post("/api/sicherung/share/spiegeln").json()["code"] == "share_nicht_eingerichtet"
+    assert c.post("/api/sicherung/share/spiegeln").json()["fehler"]["code"] == "share_nicht_eingerichtet"
     assert c.get("/api/sicherung/punkte").json()["share"]["eingerichtet"] is False
 
 
@@ -169,10 +169,11 @@ def test_stundenlauf_spiegelt_neue_punkte_selbst(a, share):
     assert (ablage_ordner(share, c) / sp.datei_pfad(config, k).name).is_file()
     # Punkt von Hand zwischen zwei Stunden: der nächste Takt spiegelt ihn, ohne einen Stundenpunkt anzulegen
     buchen(77)
-    r = c.post("/api/sicherung/punkte", json={"name": "Vor Umbau"})
-    assert r.status_code == 201
+    meta, neu = sp.von_hand(config, T0 + dt.timedelta(minutes=10), "Vor Umbau")
+    assert neu is True
+    uhr[0] = T0 + dt.timedelta(minutes=11)
     assert lauf.einmal() is None
-    assert (ablage_ordner(share, c) / sp.datei_pfad(config, r.json()["kennung"]).name).is_file()
+    assert (ablage_ordner(share, c) / sp.datei_pfad(config, meta["kennung"]).name).is_file()
 
 
 def test_ausduennen_entfernt_auch_auf_dem_share_fremde_ablagen_bleiben(a, share):
@@ -235,14 +236,14 @@ def test_frische_instanz_stellt_aus_dem_share_wieder_her(tmp_path, a, share):
     assert [x["kennung"] for x in pkt] == [k] and pkt[0]["anker"] is True
 
     pfad = f"/api/sicherung/share/ablagen/{ablage_a}/punkte/{k}/einspielen"
-    assert b.post(pfad).json()["code"] == "bestaetigung_erforderlich"
-    trocken = b.post(pfad + "?trocken=ja")
+    assert b.post(pfad).json()["fehler"]["code"] == "bestaetigung_erforderlich"
+    trocken = b.post(pfad + "?trocken=true")
     assert trocken.status_code == 200 and trocken.json()["trocken"] is True
-    r = b.post(pfad + "?bestaetigt=ja")
+    r = b.post(pfad + "?bestaetigt=true")
     assert r.status_code == 200, r.text
     assert inhalt(b) == soll
     eigene = b.get("/api/sicherung/punkte").json()["punkte"]
-    assert "aus_share" in eigene[0]["marken"]
+    assert any("aus_share" in x["marken"] and x["anker"] for x in eigene)
     datei = b.get(f"/api/sicherung/share/ablagen/{ablage_a}/punkte/{k}/datei")
     assert datei.status_code == 200 and datei.headers["content-type"] == "application/zip"
 
@@ -256,7 +257,7 @@ def test_lokale_datei_fehlt_einspielen_aus_dem_share(a, share):
     buchen(999)
     sp.datei_pfad(config, k).unlink()                                # lokaler Datenträger hat die Datei verloren
     ablage = c.get("/api/sicherung/share").json()["ablage"]
-    r = c.post(f"/api/sicherung/share/ablagen/{ablage}/punkte/{k}/einspielen?bestaetigt=ja")
+    r = c.post(f"/api/sicherung/share/ablagen/{ablage}/punkte/{k}/einspielen?bestaetigt=true")
     assert r.status_code == 200, r.text
     assert inhalt(c) == soll
 
@@ -271,8 +272,8 @@ def test_beschaedigte_datei_auf_dem_share_aendert_nichts(a, share):
     datei = ablage_ordner(share, c) / sp.datei_pfad(config, k).name
     datei.write_bytes(datei.read_bytes()[:-20] + b"x" * 20)
     ablage = c.get("/api/sicherung/share").json()["ablage"]
-    r = c.post(f"/api/sicherung/share/ablagen/{ablage}/punkte/{k}/einspielen?bestaetigt=ja")
-    assert r.status_code == 409 and r.json()["code"] == "punkt_nicht_herstellbar"
+    r = c.post(f"/api/sicherung/share/ablagen/{ablage}/punkte/{k}/einspielen?bestaetigt=true")
+    assert r.status_code == 409 and r.json()["fehler"]["code"] == "punkt_nicht_herstellbar"
     assert inhalt(c) == vorher
 
 

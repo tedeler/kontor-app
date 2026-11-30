@@ -18,6 +18,7 @@ dependencies = [
     "fints>=5.0",
     "cryptography>=42",
     "google-re2>=1.1",
+    "smbprotocol>=1.13",
 ]
 
 [project.optional-dependencies]
