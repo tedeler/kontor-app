@@ -157,22 +157,56 @@ def _analyse(werte: list[int], reihe: list[str], mit_detail: bool) -> dict:
     bereinigt = [werte[i] - saison_je[i] for i in range(n)]
     schnitt = sum(werte) // n if n else 0
     trend, steigung = _trend_angaben(bereinigt, genug, schnitt) if n >= 3 else (None, 0.0)
-    starts = st.brueche(bereinigt)
-    grenzen = [0] + starts + [n]
-    segmente = [{"von": reihe[a], "bis": reihe[b - 1], "mittel": _ganz(sum(werte[a:b]) / (b - a))}
-                for a, b in zip(grenzen, grenzen[1:])] if n else []
-    brueche = [{"monat": reihe[starts[k]], "vorher": segmente[k]["mittel"], "nachher": segmente[k + 1]["mittel"],
-                "differenz": segmente[k + 1]["mittel"] - segmente[k]["mittel"]} for k in range(len(starts))]
+    segmente, brueche = _segmente(werte, bereinigt, reihe)
     kontrolle = _kontrolle(werte, bereinigt, saison_je, steigung, reihe) if n else []
-    aus = {"trend": trend, "brueche": brueche, "segmente": segmente, "kontrolle": kontrolle,
-           "saison_spanne": _ganz(max(saison) - min(saison)) if saison else None}
+    aus: dict = {"trend": trend, "brueche": brueche, "segmente": segmente, "kontrolle": kontrolle,
+                 "saison_spanne": _ganz(max(saison) - min(saison)) if saison else None}
     if mit_detail:
-        mitte = st.quantil([bereinigt[i] - steigung * i for i in range(n)], 0.5) if n else 0.0
-        aus.update({"werte": werte, "glatt": [None if g is None else _ganz(g) for g in glatt],
-                    "linie": [_ganz(mitte + steigung * i) for i in range(n)],
-                    "saison": [_ganz(s) for s in saison] if saison else None,
-                    "bereinigt": [_ganz(b) for b in bereinigt] if saison else None})
+        aus.update(_detail(werte, bereinigt, glatt, saison, steigung))
     return aus
+
+
+def _segmente(werte: list[int], bereinigt: list[float], reihe: list[str]) -> tuple[list[dict], list[dict]]:
+    """Abschnitte gleichen Niveaus (Mittel der Rohwerte) und die Brüche dazwischen."""
+    if not werte:
+        return [], []
+    starts = st.brueche(bereinigt)
+    grenzen = list(zip([0] + starts, starts + [len(werte)]))
+    mittel = [_ganz(sum(werte[a:b]) / (b - a)) for a, b in grenzen]
+    segmente = [{"von": reihe[a], "bis": reihe[b - 1], "mittel": mittel[i]} for i, (a, b) in enumerate(grenzen)]
+    brueche = [{"monat": reihe[starts[k]], "vorher": mittel[k], "nachher": mittel[k + 1],
+                "differenz": mittel[k + 1] - mittel[k]} for k in range(len(starts))]
+    return segmente, brueche
+
+
+def _detail(werte: list[int], bereinigt: list[float], glatt: list[float | None], saison: list[float] | None,
+            steigung: float) -> dict:
+    n = len(werte)
+    mitte = st.quantil([bereinigt[i] - steigung * i for i in range(n)], 0.5)
+    return {"werte": werte, "glatt": [None if g is None else _ganz(g) for g in glatt],
+            "linie": [_ganz(mitte + steigung * i) for i in range(n)],
+            "saison": [_ganz(x) for x in saison] if saison else None,
+            "bereinigt": [_ganz(b) for b in bereinigt] if saison else None}
+
+
+def _trend_zeile(kid: int, ebene: int, werte: list[int], reihe: list[str], konten: dict, extra: int | None) -> dict:
+    a = _analyse(werte, reihe, False)
+    letzter = a["brueche"][-1] if a["brueche"] else None
+    letzte12 = set(reihe[-12:])
+    return {"id": kid, "name": konten[kid]["name"], "ebene": ebene,
+            "eltern_id": konten[kid].get("eltern_id") if ebene else None,
+            "unkategorisiert": kid == extra, "summe_12": sum(werte[-12:]), "schnitt": sum(werte) // len(werte),
+            "verlauf": werte, "trend": a["trend"], "saison_spanne": a["saison_spanne"],
+            "bruch": ({k: letzter[k] for k in ("monat", "vorher", "nachher")} if letzter else None),
+            "auffaellig": [x["monat"] for x in a["kontrolle"] if x["status"] == "auffaellig" and x["monat"] in letzte12]}
+
+
+def _kategorie_pruefen(konten: dict, kategorie_id: int | None, extra: int | None) -> None:
+    if kategorie_id is None:
+        return
+    if kategorie_id not in konten or (konten[kategorie_id]["art"] != "aufwand" and kategorie_id != extra):
+        raise ApiFehler(422, "kategorie_ungueltig", "Erwartet wird eine Ausgabenkategorie.",
+                        {"kategorie_id": kategorie_id})
 
 
 def trends(con, monate: int, konto_ids: list[int], heute: str, modus: str = "ohne",
@@ -182,35 +216,19 @@ def trends(con, monate: int, konto_ids: list[int], heute: str, modus: str = "ohn
     gewaehlt, konten = _konten_waehlen(con, konto_ids)
     extra = _unkategorisiert(con)
     extra = extra if extra in konten else None
-    if kategorie_id is not None and (kategorie_id not in konten or (
-            konten[kategorie_id]["art"] != "aufwand" and kategorie_id != extra)):
-        raise ApiFehler(422, "kategorie_ungueltig", "Erwartet wird eine Ausgabenkategorie.",
-                        {"kategorie_id": kategorie_id})
+    _kategorie_pruefen(konten, kategorie_id, extra)
     reihe = _fenster(con, monate, h)
     posten = _posten_im_fenster(con, gewaehlt, konten, reihe, modus)
     folge, summen = _kategorie_reihen(posten, reihe, konten, extra)
-    zeilen = []
-    letzte12 = set(reihe[-12:])
-    for kid, ebene in folge:
-        werte = summen[kid]
-        if not any(werte):
-            continue
-        a = _analyse(werte, reihe, False)
-        letzter = a["brueche"][-1] if a["brueche"] else None
-        zeilen.append({"id": kid, "name": konten[kid]["name"], "ebene": ebene,
-                       "eltern_id": konten[kid].get("eltern_id") if ebene else None,
-                       "unkategorisiert": kid == extra, "summe_12": sum(werte[-12:]), "schnitt": sum(werte) // len(werte),
-                       "verlauf": werte, "trend": a["trend"], "saison_spanne": a["saison_spanne"],
-                       "bruch": ({k: letzter[k] for k in ("monat", "vorher", "nachher")} if letzter else None),
-                       "auffaellig": [x["monat"] for x in a["kontrolle"]
-                                      if x["status"] == "auffaellig" and x["monat"] in letzte12]})
+    zeilen = [_trend_zeile(kid, ebene, summen[kid], reihe, konten, extra) for kid, ebene in folge if any(summen[kid])]
     gesamt = _ausgaben_je_monat(posten, reihe)
     werte = summen[kategorie_id] if kategorie_id is not None else gesamt
     detail = {"id": kategorie_id, "name": konten[kategorie_id]["name"] if kategorie_id is not None else "Alle Ausgaben",
               **(_analyse(werte, reihe, True) if reihe else {"werte": [], "trend": None})}
     return {"heute": heute, "zeitraum": monate, "monate": reihe, "mindest_monate": st.MINDEST_MONATE,
             "saison_monate": st.SAISON_MONATE, "genug": len(reihe) >= st.MINDEST_MONATE,
-            "konten": _konten_kurz(gewaehlt, konten), "gesamt": {"verlauf": gesamt, "summe_12": sum(gesamt[-12:])},
+            "konten": _konten_kurz(gewaehlt, konten), "gesamt": {"verlauf": gesamt, "summe_12": sum(gesamt[-12:]),
+                       "trend": _analyse(gesamt, reihe, False)["trend"] if reihe else None},
             "kategorien": zeilen, "detail": detail}
 
 
@@ -243,8 +261,22 @@ def _faecher(start: int, tage: list[str], fest_je_tag: dict[str, int], variabel:
     return pfade
 
 
-def _quantile(werte: list[float], qs=(0.1, 0.5, 0.9)) -> dict:
+def _quantile(werte, qs=(0.1, 0.5, 0.9)) -> dict:
     return {f"p{int(q * 100)}": _ganz(st.quantil(werte, q)) for q in qs}
+
+
+def _risiko(pfade: list[list[int]], tage_liste: list[str], p10: list[int], schwelle: int, ereignisse: list[dict]) -> dict:
+    minima = [min(p[1:]) if len(p) > 1 else p[0] for p in pfade]
+    eingang = _naechstes_gehalt(ereignisse)
+    vor_eingang = None
+    if eingang:
+        bis = tage_liste.index(eingang["datum"]) if eingang["datum"] in tage_liste else len(tage_liste)
+        vor_eingang = {"datum": eingang["datum"], "empfaenger": eingang["empfaenger"],
+                       "unter_promille": sum(1 for p in pfade if bis > 1 and min(p[1:bis]) < schwelle)
+                       * 1000 // SIMULATIONEN}
+    return {"schwelle": schwelle, "unter_promille": sum(1 for m in minima if m < schwelle) * 1000 // SIMULATIONEN,
+            "tiefststand": _quantile(minima), "ende": _quantile([p[-1] for p in pfade]), "vor_eingang": vor_eingang,
+            "erster_tag_p10": next((tage_liste[i] for i, w in enumerate(p10) if w < schwelle), None)}
 
 
 def _naechstes_gehalt(ereignisse: list[dict]) -> dict | None:
@@ -269,8 +301,8 @@ def _jahr_prognose(werte_hist: list[int], laufend: int, anteil_rest: Fraction, s
     return aus, summen
 
 
-def _jahr_eintrag(werte_hist: list[int], ist: list[int | None], laufend: int, anteil, schritte, saat, vorjahr) -> dict:
-    bisher = sum(w for w in ist if w is not None) + laufend
+def _jahr_eintrag(werte_hist: list[int], ist: list[int], laufend: int, anteil, schritte, saat, vorjahr) -> dict:
+    bisher = sum(ist) + laufend
     _, summen = _jahr_prognose(werte_hist, laufend, anteil, schritte, saat)
     voll = [s + bisher - laufend for s in summen]
     q = _quantile(voll)
@@ -294,20 +326,9 @@ def prognose(con, tage: int, schwelle: int, konto_ids: list[int], heute: str) ->
     verlauf: dict = {"tage": tage_liste, "fest": v["verlauf"]["fest"]}
     for q in (0.1, 0.25, 0.5, 0.75, 0.9):
         verlauf[f"p{int(q * 100)}"] = [_ganz(st.quantil([p[i] for p in pfade], q)) for i in range(len(tage_liste))]
-    minima = [min(p[1:]) if len(p) > 1 else p[0] for p in pfade]
-    eingang = _naechstes_gehalt(v["ereignisse"])
-    vor_eingang = None
-    if eingang:
-        bis = tage_liste.index(eingang["datum"]) if eingang["datum"] in tage_liste else len(tage_liste)
-        vor_eingang = {"datum": eingang["datum"], "empfaenger": eingang["empfaenger"],
-                       "unter_promille": sum(1 for p in pfade if bis > 1 and min(p[1:bis]) < schwelle)
-                       * 1000 // SIMULATIONEN}
-    risiko = {"schwelle": schwelle, "unter_promille": sum(1 for m in minima if m < schwelle) * 1000 // SIMULATIONEN,
-              "tiefststand": _quantile(minima), "ende": _quantile([p[-1] for p in pfade]),
-              "vor_eingang": vor_eingang,
-              "erster_tag_p10": next((tage_liste[i] for i, w in enumerate(verlauf["p10"]) if w < schwelle), None)}
     return {"heute": heute, "tage": tage, "konten": v["konten"], "start": v["start"], "simulationen": SIMULATIONEN,
-            "verlauf": verlauf, "risiko": risiko, "ereignisse": v["ereignisse"],
+            "verlauf": verlauf, "risiko": _risiko(pfade, tage_liste, verlauf["p10"], schwelle, v["ereignisse"]),
+            "ereignisse": v["ereignisse"],
             "jahr": _jahr(con, gewaehlt, konten, h)}
 
 
@@ -427,36 +448,50 @@ def _zahltage(posten: list[_Posten]) -> tuple[dict | None, list[dt.date]]:
     return {"id": eid, "name": name}, sorted(tage.values())
 
 
+def _variabel_je_tag(posten: list[_Posten]) -> dict[dt.date, int]:
+    aus: dict[dt.date, int] = defaultdict(int)
+    for p in posten:
+        if not p.fix and p.art in ("ausgabe", "erstattung"):
+            aus[p.datum] += p.netto
+    return aus
+
+
+def _tag_zeile(t: int, w: list[int]) -> dict:
+    """Mittel und 95-%-Intervall (Normalnäherung) der Ausgaben am Tag *t* nach dem Eingang."""
+    m = sum(w) / len(w)
+    sd = math.sqrt(sum((x - m) ** 2 for x in w) / (len(w) - 1)) if len(w) > 1 else 0.0
+    rand = 1.96 * sd / math.sqrt(len(w))
+    return {"tag": t, "schnitt": _ganz(m), "unten": _ganz(m - rand), "oben": _ganz(m + rand), "n": len(w)}
+
+
+def _tageszeilen(zyklen: list[list[int]]) -> list[dict]:
+    """Je Tag seit dem Eingang, solange mindestens die Hälfte der Zyklen so lang ist."""
+    zeilen = []
+    for t in range(max(len(z) for z in zyklen)):
+        w = [z[t] for z in zyklen if len(z) > t]
+        if len(w) * 2 < len(zyklen):
+            break
+        zeilen.append(_tag_zeile(t, w))
+    return zeilen
+
+
 def _zahltag(posten: list[_Posten]) -> dict | None:
     quelle, tage = _zahltage(posten)
     if quelle is None or len(tage) < 4:
         return None
-    variabel: dict[dt.date, int] = defaultdict(int)
-    for p in posten:
-        if not p.fix and p.art in ("ausgabe", "erstattung"):
-            variabel[p.datum] += p.netto
-    zyklen = []
-    for a, b in zip(tage, tage[1:]):
-        laenge = (b - a).days
-        zyklen.append([variabel.get(a + dt.timedelta(days=t), 0) for t in range(laenge)])
-    max_t = max(len(z) for z in zyklen)
-    zeilen = []
-    for t in range(max_t):
-        w = [z[t] for z in zyklen if len(z) > t]
-        if len(w) * 2 < len(zyklen):
-            break
-        m = sum(w) / len(w)
-        sd = math.sqrt(sum((x - m) ** 2 for x in w) / (len(w) - 1)) if len(w) > 1 else 0.0
-        rand = 1.96 * sd / math.sqrt(len(w))
-        zeilen.append({"tag": t, "schnitt": _ganz(m), "unten": _ganz(m - rand), "oben": _ganz(m + rand), "n": len(w)})
-    frueh = [sum(z[:7]) / 7 for z in zyklen if len(z) > 7]
-    spaet = [sum(z[7:]) / (len(z) - 7) for z in zyklen if len(z) > 7]
-    f, s = (sum(frueh) / len(frueh), sum(spaet) / len(spaet)) if frueh else (0.0, 0.0)
+    variabel = _variabel_je_tag(posten)
+    zyklen = [[variabel.get(a + dt.timedelta(days=t), 0) for t in range((b - a).days)] for a, b in zip(tage, tage[1:])]
+    lang = [z for z in zyklen if len(z) > 7]
+    frueh = [sum(z[:7]) / 7 for z in lang]
+    spaet = [sum(z[7:]) / (len(z) - 7) for z in lang]
+    f = sum(frueh) / len(frueh) if frueh else 0.0
+    s = sum(spaet) / len(spaet) if spaet else 0.0
     diff = [a - b for a, b in zip(frueh, spaet)]
-    p = _vorzeichen_test(diff)
-    return {"quelle": quelle, "zyklen": len(zyklen), "tage": zeilen, "frueh_schnitt": _ganz(f), "spaet_schnitt": _ganz(s),
-            "verhaeltnis_promille": _ganz(f * 1000 / s) if s > 0 else None, "p_promille": _ganz(p * 1000),
-            "signifikant": (p < st.ALPHA) if len(diff) >= 6 else None, "frueh_tage": 7}
+    p_wert = _vorzeichen_test(diff)
+    return {"quelle": quelle, "zyklen": len(zyklen), "tage": _tageszeilen(zyklen), "frueh_schnitt": _ganz(f),
+            "spaet_schnitt": _ganz(s), "verhaeltnis_promille": _ganz(f * 1000 / s) if s > 0 else None,
+            "p_promille": _ganz(p_wert * 1000), "signifikant": (p_wert < st.ALPHA) if len(diff) >= 6 else None,
+            "frueh_tage": 7}
 
 
 def _vorzeichen_test(diff: list[float], runden: int = 2000) -> float:
@@ -472,21 +507,28 @@ def _vorzeichen_test(diff: list[float], runden: int = 2000) -> float:
 ABSCHNITTE = ((1, 7), (8, 14), (15, 21), (22, 31))
 
 
-def _raster(posten: list[_Posten], reihe: list[str]) -> dict:
-    summe = [[0] * 4 for _ in range(7)]
+def _spalte(tag: int) -> int:
+    return next(i for i, (a, b) in enumerate(ABSCHNITTE) if a <= tag <= b)
+
+
+def _kalendertage(reihe: list[str]) -> list[list[int]]:
+    """Zahl der Kalendertage im Zeitraum je Wochentag und Abschnitt."""
     tage = [[0] * 4 for _ in range(7)]
-    spalte = [next(i for i, (a, b) in enumerate(ABSCHNITTE) if a <= d <= b) for d in range(32)[1:]]
     for m in reihe:
         von, bis = _grenzen(int(m[:4]), int(m[5:]))
-        d = von
-        while d <= bis:
-            tage[d.weekday()][spalte[d.day - 1]] += 1
-            d += dt.timedelta(days=1)
-    for p in posten:
-        if not p.fix and p.art in ("ausgabe", "erstattung"):
-            summe[p.datum.weekday()][spalte[p.datum.day - 1]] += p.netto
+        for n in range((bis - von).days + 1):
+            d = von + dt.timedelta(days=n)
+            tage[d.weekday()][_spalte(d.day)] += 1
+    return tage
+
+
+def _raster(posten: list[_Posten], reihe: list[str]) -> dict:
+    summe = [[0] * 4 for _ in range(7)]
+    tage = _kalendertage(reihe)
+    for d, n in _variabel_je_tag(posten).items():
+        summe[d.weekday()][_spalte(d.day)] += n
     return {"spalten": [f"{a}.–{b}." for a, b in ABSCHNITTE],
-            "werte": [[summe[w][s] // tage[w][s] if tage[w][s] else 0 for s in range(4)] for w in range(7)],
+            "werte": [[summe[w][s] // max(1, tage[w][s]) for s in range(4)] for w in range(7)],
             "wochentage": [sum(summe[w]) // max(1, sum(tage[w])) for w in range(7)]}
 
 
@@ -502,39 +544,47 @@ def _lorenz(betraege: list[int]) -> list[list[int]]:
     return [[i * 1000 // n, kum[i] * 1000 // gesamt] for i in punkte]
 
 
+def _je_empfaenger(posten: list[_Posten]) -> tuple[list[tuple], dict]:
+    je: dict = defaultdict(int)
+    namen: dict = {}
+    for p in posten:
+        je[p.empfaenger_id] += p.betrag
+        namen[p.empfaenger_id] = p.empfaenger
+    return sorted(je.items(), key=lambda x: (-x[1], namen[x[0]] or "")), namen
+
+
+def _empf(eid, namen: dict) -> dict | None:
+    return {"id": eid, "name": namen[eid]} if eid is not None else None
+
+
+def _quellen(posten: list[_Posten]) -> dict:
+    """Einnahmequellen nach Empfänger mit Herfindahl-Index (Summe der quadrierten Anteile)."""
+    rang, namen = _je_empfaenger([p for p in posten if p.art == "einnahme"])
+    gesamt = sum(v for _, v in rang)
+    if gesamt <= 0:
+        return {"hhi_promille": None, "effektiv_zehntel": None, "quellen": []}
+    hhi = sum((Fraction(v, gesamt) ** 2 for _, v in rang), Fraction(0))
+    return {"hhi_promille": int(hhi * 1000), "effektiv_zehntel": _ganz(float(10 / hhi)),
+            "quellen": [{"empfaenger": _empf(k, namen), "summe": v, "anteil_promille": v * 1000 // gesamt}
+                        for k, v in rang[:TOP]]}
+
+
 def _konzentration(posten: list[_Posten]) -> dict:
     ausgaben = [p for p in posten if p.art == "ausgabe"]
     betraege = [p.betrag for p in ausgaben]
     gesamt = sum(betraege)
-    oben = sorted(betraege, reverse=True)[:max(1, len(betraege) // 5)] if betraege else []
-    je: dict = defaultdict(int)
-    namen: dict = {}
-    for p in ausgaben:
-        je[p.empfaenger_id] += p.betrag
-        namen[p.empfaenger_id] = p.empfaenger
-    rang = sorted(je.items(), key=lambda x: (-x[1], namen[x[0]] or ""))
+    oben = sorted(betraege, reverse=True)[:max(1, len(betraege) // 5)]
+    rang, namen = _je_empfaenger(ausgaben)
     kum, top = 0, []
     for eid, s in rang[:TOP]:
         kum += s
-        top.append({"empfaenger": {"id": eid, "name": namen[eid]} if eid is not None else None, "summe": s,
-                    "anteil_promille": s * 1000 // gesamt, "kumuliert_promille": kum * 1000 // gesamt})
-    ein: dict = defaultdict(int)
-    ein_namen: dict = {}
-    for p in posten:
-        if p.art == "einnahme":
-            ein[p.empfaenger_id] += p.betrag
-            ein_namen[p.empfaenger_id] = p.empfaenger
-    e_ges = sum(ein.values())
-    hhi = sum((Fraction(v, e_ges) ** 2 for v in ein.values()), Fraction(0)) if e_ges > 0 else None
-    quellen = [{"empfaenger": {"id": k, "name": ein_namen[k]} if k is not None else None, "summe": v,
-                "anteil_promille": v * 1000 // e_ges} for k, v in sorted(ein.items(), key=lambda x: -x[1])[:TOP]]
+        top.append({"empfaenger": _empf(eid, namen), "summe": s, "anteil_promille": s * 1000 // gesamt,
+                    "kumuliert_promille": kum * 1000 // gesamt})
     return {"anzahl": len(betraege), "summe": gesamt, "lorenz": _lorenz(betraege),
             "gini_promille": st.gini_promille(betraege),
             "top20_promille": sum(oben) * 1000 // gesamt if gesamt else None,
             "anteil_empfaenger_80": _anteil_fuer(rang, gesamt, 800),
-            "empfaenger_top": top, "empfaenger_anzahl": len(je),
-            "einnahmen": {"hhi_promille": int(hhi * 1000) if hhi is not None else None,
-                          "effektiv_zehntel": _ganz(10 / hhi) if hhi else None, "quellen": quellen}}
+            "empfaenger_top": top, "empfaenger_anzahl": len(rang), "einnahmen": _quellen(posten)}
 
 
 def _anteil_fuer(rang: list, gesamt: int, ziel_promille: int) -> int | None:
@@ -576,7 +626,7 @@ def _monate_zwischen(a: str, b: str) -> int:
     return (int(b[:4]) - int(a[:4])) * 12 + int(b[5:7]) - int(a[5:7]) - (1 if int(b[8:10]) < int(a[8:10]) else 0)
 
 
-def _laufzeiten(serien: list[dict], heute: str) -> dict:
+def _laufzeiten(serien: list[dict], heute: str, erster: str | None) -> dict:
     daten, liste = [], []
     for s in serien:
         beendet = s["status"] == "beendet"
@@ -584,7 +634,9 @@ def _laufzeiten(serien: list[dict], heute: str) -> dict:
         daten.append((monate, beendet))
         liste.append({"schluessel": s["schluessel"], "empfaenger": s["empfaenger"], "status": s["status"],
                       "rhythmus": s["rhythmus"], "erste": s["erste"], "letzte": s["letzte"], "monate": monate,
-                      "betrag": -s["betrag"], "konto_id": s["konto_id"]})
+                      "betrag": -s["betrag"], "konto_id": s["konto_id"],
+                      # beginnt im ersten Monat der Daten: der Vertrag kann älter sein (links zensiert)
+                      "ab_beginn": erster is not None and s["erste"][:7] == erster})
     kurve = st.kaplan_meier(daten)
 
     def ueberleben(t: int) -> int:
@@ -615,49 +667,64 @@ def festpreis(s: dict) -> bool:
     return paare >= 1 and 2 * sum(1 for i in range(1, len(z)) if z[i][2] == z[i - 1][2]) >= paare
 
 
-def _teuerung(alle: list[dict], h: dt.date) -> dict:
-    serien = [s for s in alle if festpreis(s)]
-    aktuell = (h.year, h.month)
-    erste = min((s["erste"] for s in serien), default=None)
-    if erste is None:
-        return {"monate": [], "index": [], "rate_12_promille": None, "vertraege": [], "anzahl": 0,
-                "ohne_festpreis": 0, "mehr_je_jahr": 0}
-    start = max((int(erste[:4]), int(erste[5:7])), _monat_plus(*aktuell, -35))
-    reihe = _monatsreihe(start, aktuell)
+def _index_glied(serien: list[dict], bis_vorher: str, bis: str, monat: str) -> Fraction | None:
+    """Verhältnis der Jahreskosten zu neuen und alten Preisen über die Verträge mit beiden Preisen."""
+    oben = unten = 0
+    for s in serien:
+        if s["status"] == "beendet" and s["letzte"] < monat:
+            continue
+        p0, p1 = _preis_am(s["_zahlungen"], bis_vorher), _preis_am(s["_zahlungen"], bis)
+        if p0 is None or p1 is None:
+            continue
+        menge = 12 // MONATE_JE_RHYTHMUS[s["rhythmus"]]
+        oben += menge * p1
+        unten += menge * p0
+    return Fraction(oben, unten) if unten else None
+
+
+def _preisindex(serien: list[dict], reihe: list[str]) -> list[int]:
     ende = {m: _grenzen(int(m[:4]), int(m[5:]))[1].isoformat() for m in reihe}
     index = [Fraction(10_000)]
     for vorher, m in zip(reihe, reihe[1:]):
-        oben = unten = 0
-        for s in serien:
-            if s["status"] == "beendet" and s["letzte"] < m:
-                continue
-            p0, p1 = _preis_am(s["_zahlungen"], ende[vorher]), _preis_am(s["_zahlungen"], ende[m])
-            if p0 is None or p1 is None:
-                continue
-            menge = 12 // MONATE_JE_RHYTHMUS[s["rhythmus"]]
-            oben += menge * p1
-            unten += menge * p0
-        index.append(index[-1] * Fraction(oben, unten) if unten else index[-1])
-    werte = [int(round(i)) for i in index]
-    rate = (werte[-1] * 1000 // werte[-13] - 1000) if len(werte) >= 13 else None
-    seit = (h.replace(year=h.year - 1) if (h.month, h.day) != (2, 29) else h.replace(year=h.year - 1, day=28)).isoformat()
-    geaendert = []
-    for s in serien:
-        z = s["_zahlungen"]
-        wechsel = [(z[i][1], abs(z[i - 1][2]), abs(z[i][2])) for i in range(1, len(z)) if z[i][2] != z[i - 1][2]]
-        if not wechsel or wechsel[-1][0] <= seit:
-            continue
-        datum, vorher, jetzt = wechsel[-1]
-        menge = 12 // MONATE_JE_RHYTHMUS[s["rhythmus"]]
-        geaendert.append({"schluessel": s["schluessel"], "empfaenger": s["empfaenger"], "rhythmus": s["rhythmus"],
-                          "status": s["status"], "datum": datum, "vorher": vorher, "jetzt": jetzt,
-                          "aenderung_promille": (jetzt - vorher) * 1000 // vorher if vorher else None,
-                          "je_jahr": (jetzt - vorher) * menge})
+        glied = _index_glied(serien, ende[vorher], ende[m], m)
+        index.append(index[-1] * glied if glied is not None else index[-1])
+    return [int(round(i)) for i in index]
+
+
+def _preisaenderung(s: dict, seit: str) -> dict | None:
+    """Letzte Preisänderung eines Vertrags nach *seit*."""
+    z = s["_zahlungen"]
+    wechsel = [(z[i][1], abs(z[i - 1][2]), abs(z[i][2])) for i in range(1, len(z)) if z[i][2] != z[i - 1][2]]
+    if not wechsel or wechsel[-1][0] <= seit:
+        return None
+    datum, vorher, jetzt = wechsel[-1]
+    menge = 12 // MONATE_JE_RHYTHMUS[s["rhythmus"]]
+    return {"schluessel": s["schluessel"], "empfaenger": s["empfaenger"], "rhythmus": s["rhythmus"],
+            "status": s["status"], "datum": datum, "vorher": vorher, "jetzt": jetzt,
+            "aenderung_promille": (jetzt - vorher) * 1000 // vorher if vorher else None,
+            "je_jahr": (jetzt - vorher) * menge}
+
+
+def _vor_einem_jahr(h: dt.date) -> dt.date:
+    return h.replace(year=h.year - 1, day=min(h.day, 28)) if (h.month, h.day) == (2, 29) else h.replace(year=h.year - 1)
+
+
+def _teuerung(alle: list[dict], h: dt.date) -> dict:
+    serien = [s for s in alle if festpreis(s)]
+    ohne = sum(1 for s in alle if s["status"] != "beendet" and not festpreis(s))
+    erste = min((s["erste"] for s in serien), default=None)
+    if erste is None:
+        return {"monate": [], "index": [], "rate_12_promille": None, "vertraege": [], "anzahl": 0,
+                "ohne_festpreis": ohne, "mehr_je_jahr": 0}
+    reihe = _monatsreihe(max((int(erste[:4]), int(erste[5:7])), _monat_plus(h.year, h.month, -35)), (h.year, h.month))
+    werte = _preisindex(serien, reihe)
+    seit = _vor_einem_jahr(h).isoformat()
+    geaendert = [a for a in (_preisaenderung(s, seit) for s in serien) if a is not None]
     geaendert.sort(key=lambda v: (-abs(v["je_jahr"]), v["empfaenger"]["name"]))
-    return {"monate": reihe, "index": werte, "rate_12_promille": rate, "vertraege": geaendert,
-            "anzahl": sum(1 for s in serien if s["status"] != "beendet"),
-            "ohne_festpreis": sum(1 for s in alle if s["status"] != "beendet" and not festpreis(s)),
-            "mehr_je_jahr": sum(v["je_jahr"] for v in geaendert)}
+    return {"monate": reihe, "index": werte,
+            "rate_12_promille": (werte[-1] * 1000 // werte[-13] - 1000) if len(werte) >= 13 else None,
+            "vertraege": geaendert, "anzahl": sum(1 for s in serien if s["status"] != "beendet"),
+            "ohne_festpreis": ohne, "mehr_je_jahr": sum(v["je_jahr"] for v in geaendert)}
 
 
 def preise(con, konto_ids: list[int], heute: str) -> dict:
@@ -665,7 +732,7 @@ def preise(con, konto_ids: list[int], heute: str) -> dict:
     h = _heute(heute)
     gewaehlt, konten = _konten_waehlen(con, konto_ids)
     serien = [s for s in _serien(con, set(gewaehlt), h) if s["richtung"] == "ausgabe"]
-    return {"heute": heute, "konten": _konten_kurz(gewaehlt, konten), "laufzeiten": _laufzeiten(serien, heute),
+    return {"heute": heute, "konten": _konten_kurz(gewaehlt, konten), "laufzeiten": _laufzeiten(serien, heute, _erster_monat(con)[0]),
             "teuerung": _teuerung(serien, h)}
 
 

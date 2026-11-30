@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math as _math
 import random as _random
+from collections.abc import Sequence as _Folge
 from fractions import Fraction as _Fraction
 
 AUSREISSER_HUNDERTSTEL = 350  # robustes z von 3,50
@@ -133,7 +134,7 @@ def brueche(werte: list[int | float], mindest: int = 4, faktor: float = 3.0) -> 
         return []
     roh = [float(w) for w in werte]
     mitte = sorted(abs(w) for w in roh)[n // 2]
-    sigma = max(robuste_streuung(roh), 0.01 * mitte, 100.0)
+    sigma = max(robuste_streuung(roh), 0.025 * mitte, 100.0)   # kleine Verschiebungen unter etwa 3 % sind kein Bruch
     strafe = faktor * sigma * sigma * _math.log(n)
     starts, kosten = _pelt(roh, mindest, strafe)
     steigung = sen_steigung(roh)
@@ -167,7 +168,7 @@ def gini_promille(werte: list[int]) -> int:
     return sum((2 * i - n + 1) * v for i, v in enumerate(x)) * 1000 // (n * summe)
 
 
-def quantil(werte: list[float], q: float) -> float:
+def quantil(werte: _Folge[float], q: float) -> float:
     s = sorted(werte)
     if not s:
         return 0.0
@@ -222,7 +223,8 @@ class _Modell:
 
 def _anpassen(werte: list[float]) -> _Modell:
     saison = len(werte) >= 24
-    beste, bester = None, float("inf")
+    beste: _Modell | None = None
+    bester = float("inf")
     for a in (0.1, 0.2, 0.35, 0.5):
         for b in (0.0, 0.05, 0.15):
             for g in ((0.1, 0.25, 0.4) if saison else (0.0,)):
@@ -230,7 +232,8 @@ def _anpassen(werte: list[float]) -> _Modell:
                 sse = sum(e * e for e in m.fehler[len(m.fehler) // 4:])
                 if sse < bester:
                     beste, bester = m, sse
-    return beste  # type: ignore[return-value]
+    assert beste is not None
+    return beste
 
 
 def prognose_pfade(werte: list[int], schritte: int, anzahl: int = 400, saat: str = "kontor") -> list[list[float]]:
@@ -239,8 +242,8 @@ def prognose_pfade(werte: list[int], schritte: int, anzahl: int = 400, saat: str
         return [[0.0] * schritte for _ in range(anzahl)]
     reihe = [float(w) for w in werte]
     if len(reihe) < 3:
-        m = sum(reihe) / len(reihe)
-        return [[m] * schritte for _ in range(anzahl)]
+        mittel = sum(reihe) / len(reihe)
+        return [[mittel] * schritte for _ in range(anzahl)]
     modell = _anpassen(reihe)
     fehler = modell.fehler[len(modell.fehler) // 4:] or [0.0]
     rng = _random.Random(saat)

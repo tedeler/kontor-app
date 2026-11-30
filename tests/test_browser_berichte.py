@@ -11,7 +11,7 @@ from .test_browser import DESKTOP, HANDY, bereit, browser, expect, seite, server
 from .test_browser_monatsbericht import _daten
 
 ARTEN = ("uebersicht", "monat", "jahr", "kategorien", "empfaenger", "tags", "vertraege", "geldfluss", "kontostand", "vorschau",
-         "vermoegen", "qualitaet")
+         "prognose", "trends", "muster", "preise", "vermoegen", "qualitaet")    # D-340: prognose, trends, muster, preise
 DIAGRAMME = {"jahr": ("mb-jahr-diagramm", "mb-jahr-lauf-diagramm"), "vorschau": ("mb-vorschau-diagramm",),
              "vermoegen": ("mb-vermoegen-diagramm", "mb-sparen-diagramm"), "qualitaet": ("mb-qualitaet-diagramm",),
              "geldfluss": ("mb-fluss",)}
