@@ -77,6 +77,25 @@ Datenreihen das Liniendiagramm.
   mindestens einem berücksichtigten Split, nach `id` aufsteigend, `summe` =
   Summe ihrer Splits (vorzeichenbehaftet, ohne Unterkonten).
 
+## 3a. Zeitraum-Vorgaben und Vergleich (Feature `einnahmen-ausgaben`, D-338)
+
+Rückwärtskompatible Erweiterung von 2 und 3; ohne die neuen Parameter bleiben die Antworten bis auf zwei neue Felder
+gleich.
+
+- **`zeitraum`** an 2 und 3: `monat`, `vormonat`, `30tage`, `12monate`, `jahr`, `vorjahr`, `gesamt` mit den Grenzen
+  aus 9 (App-Uhr); `gesamt` wirkt wie fehlende `von`/`bis` (1). Zusammen mit `von` oder `bis` → 422 `validierung`.
+- **`intervall=auto`** an 2 und 3: nach der Länge des Zeitraums in Tagen (`bis − von + 1`): höchstens 62 → `woche`,
+  höchstens 1 100 → `monat`, sonst `jahr`. Die Antwort nennt in `intervall` das gewählte.
+- **Neue Antwortfelder** von 2 und 3: `zeitraum` (der Parameter oder `null`) und `heute` (App-Uhr).
+- **`vergleich=ja`** an 3 (Vorgabe `nein`; andere Werte 422): Feld `vergleich = {von, bis, gesamt, kategorien:
+  [{kategorie_id, summe}]}` mit denselben Regeln wie 3 (Konten, Sonderposten) über den Vergleichszeitraum:
+  - Beginnt der Zeitraum an einem Monatsersten und endet an einem Monatsletzten, wird er um seine Zahl an Monaten
+    `n` verschoben (Ende = Monatsletzter), sonst um seine Zahl an Tagen.
+  - Liegt *heute* im Zeitraum, aber nicht an seinem Ende, endet der Vergleich am ebenso verschobenen heutigen Tag
+    (bei Monaten derselbe Tag `n` Monate früher, höchstens der Monatsletzte): Ein laufender Monat wird also mit dem
+    Vormonat bis zum gleichen Tag verglichen.
+  - Bei `zeitraum=gesamt` ist `vergleich` `null`; ohne `vergleich=ja` fehlt das Feld.
+
 ## 4. CSV-Export (K 14, T 14)
 
 `GET /api/export/buchungen.csv` mit **allen Filter- und

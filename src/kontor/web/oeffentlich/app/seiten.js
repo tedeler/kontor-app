@@ -422,90 +422,6 @@ export async function kredit(seite, id) {
   return { titel: k.name };
 }
 
-// ------------------------------------------------------------------ Berichte (13.6)
-export async function berichte(seite) {
-  kopf(seite, "Berichte");
-  const bestand = baumFolge(stamm.konten.filter((k) => BESTAND.has(k.art)));
-  const konten = h("select", { tid: "bericht-konten", multiple: true, size: String(Math.min(6, Math.max(2, bestand.length))) },
-    bestand.map(({ konto }) => h("option", { value: String(konto.id) }, kontoPfad(konto))));
-  const von = h("input", { type: "date", tid: "bericht-von" });
-  const bis = h("input", { type: "date", tid: "bericht-bis" });
-  const intervall = h("select", { tid: "bericht-intervall" }, [["tag", "Tag"], ["woche", "Woche"], ["monat", "Monat"],
-    ["jahr", "Jahr"]].map(([w, t]) => h("option", { value: w, selected: w === "monat" }, t)));
-  const diagramm = h("div", { class: "diagramm-rahmen" });
-  const ausgabe = h("div", { class: "bericht-ausgabe" });
-  const csv = h("a", { tid: "export-csv", href: "/api/export/buchungen.csv", download: "" }, "Buchungen als CSV");
-  const pdf = h("a", { tid: "export-pdf", href: "/api/export/buchungen.pdf", download: "" }, "Buchungen als PDF");
-  let lauf = 0;
-  async function laden() {
-    const ids = [...konten.selectedOptions].map((o) => Number(o.value));
-    const p = { konto_id: ids, von: von.value || null, bis: bis.value || null };
-    csv.href = "/api/export/buchungen.csv" + abfrage({ konto_id: ids.length === 1 ? ids[0] : null, von: p.von, bis: p.bis });
-    pdf.href = "/api/export/buchungen.pdf" + abfrage({ konto_id: ids.length === 1 ? ids[0] : null, von: p.von, bis: p.bis });
-    if (!ids.length) { await diagrammZeichnen(diagramm, null); ausgabe.replaceChildren(leer("Bitte Konten wählen.")); return; }
-    const n = ++lauf;
-    seite.dataset.geladen = "nein";
-    let b;
-    try { b = await api("GET", "/api/berichte/kontostand" + abfrage({ ...p, intervall: intervall.value })); }
-    catch (e) { if (n === lauf) { ausgabe.replaceChildren(h("p", { class: "fehler", role: "alert" }, e.message)); seite.dataset.geladen = "ja"; } return; }
-    if (n !== lauf) return;
-    const plot = await diagrammZeichnen(diagramm, b);
-    if (n !== lauf) return;
-    const hinweis = h("p", { class: "klein", tid: "bericht-zoom-hinweis", hidden: true });
-    ausgabe.replaceChildren(hinweis, h("table", { class: "tabelle", tid: "bericht-tabelle" },
-      h("thead", null, h("tr", null, h("th", { scope: "col" }, "Stichtag"), b.reihen.map((r) => h("th", { scope: "col" }, r.name)))),
-      h("tbody", null, b.stichtage.map((tag, i) => h("tr", { tid: `bericht-zeile-${tag}` }, datumEl("th", tag, { scope: "row" }),
-        b.reihen.map((r) => betragEl("td", r.werte[i], { class: "zahl", "data-konto-id": String(r.konto_id) })))))));
-    mobilKarten(ausgabe.querySelector("table"), ["titel", ...b.reihen.map(() => (b.reihen.length === 1 ? "betrag" : "info"))]);
-    const zeilen = ausgabe.querySelectorAll("tbody tr");
-    // Zeile i umfasst die Buchungen nach dem vorigen Stichtag bis einschließlich ihres Stichtags
-    aufklappbar(zeilen, (i) => ({ von: i ? tagDanach(b.stichtage[i - 1]) : b.stichtage[0], bis: b.stichtage[i] }),
-      ids, { spalten: 1 + b.reihen.length, praefix: "bericht" });
-    zoomFolgen(plot, zeilen, (tr, i) => b.stichtage[i], hinweis);
-    seite.dataset.geladen = "ja";
-  }
-  for (const el of [konten, von, bis, intervall]) el.addEventListener("change", laden);
-  const ea = h("div", { "aria-live": "polite" });
-  const eaDiagramm = h("div", { class: "diagramm-rahmen", hidden: true });
-  // D-300: Sonderposten (Tag „Sonderposten“) zählen nur ohne Haken mit
-  const eaOhneSonder = h("input", { type: "checkbox", tid: "bericht-ea-sonderposten", checked: true });
-  const eaSonderText = h("p", { class: "klein", tid: "bericht-ea-sonderposten-text", hidden: true });
-  const eaLaden = knopf("Einnahmen und Ausgaben berechnen", { onclick: async () => {
-    const ids = [...konten.selectedOptions].map((o) => Number(o.value));
-    try {
-      const b = await api("GET", "/api/berichte/einnahmen-ausgaben" + abfrage({ konto_id: ids, von: von.value || null,
-        bis: bis.value || null, intervall: intervall.value, sonderposten: eaOhneSonder.checked ? null : "mit" }));
-      const sp = b.sonderposten;
-      eaSonderText.hidden = !sp || !sp.anzahl;
-      if (sp && sp.anzahl) {
-        eaSonderText.textContent = `${sp.anzahl} ${sp.anzahl === 1 ? "Sonderposten" : "Sonderposten"} (${betragText(sp.ausgaben || sp.einnahmen)}): `
-          + sp.eintraege.map((e) => `${datumText(e.datum)} ${e.empfaenger ? e.empfaenger.name : e.verwendungszweck}`).join(", ")
-          + (sp.modus === "ohne" ? " – nicht mitgezählt." : " – mitgezählt.");
-      }
-      eaDiagramm.hidden = !b.perioden.length;
-      const plot = b.perioden.length ? await eaZeichnen(eaDiagramm, b) : null;
-      const hinweis = h("p", { class: "klein", tid: "bericht-ea-zoom-hinweis", hidden: true });
-      ea.replaceChildren(hinweis, tabelle(null, ["Zeitraum", "Einnahmen", "Ausgaben", "Saldo", "nicht kategorisiert"],
-        b.perioden.map((p) => h("tr", null, h("td", null, `${datumText(p.von)} – ${datumText(p.bis)}`), betragEl("td", p.einnahmen, { class: "zahl" }),
-          betragEl("td", p.ausgaben, { class: "zahl" }), betragEl("td", p.saldo, { class: "zahl" }),
-          betragEl("td", p.nicht_kategorisiert, { class: "zahl" }))),
-        ["titel", "info", "info", "betrag", "info:nicht kategorisiert"]));
-      const zeilen = ea.querySelectorAll("tbody tr");
-      aufklappbar(zeilen, (i) => ({ von: b.perioden[i].von, bis: b.perioden[i].bis }), ids,
-        { spalten: 5, praefix: "bericht-ea", ohneUmbuchungen: true });
-      zoomFolgen(plot, zeilen, (tr, i) => b.perioden[i].von, hinweis);
-    } catch (e) { melde("fehler", e.message); }
-  } });
-  seite.append(abschnitt("Kontostandsverlauf", h("div", { class: "formular-zeile" }, feld("Konten", konten), feld("Von", von),
-    feld("Bis", bis), feld("Intervall", intervall)), diagramm, ausgabe),
-  abschnitt("Einnahmen und Ausgaben", h("p", { class: "klein" }, "Ohne Umbuchungen; Konten, Zeitraum und Intervall wie oben."),
-    h("label", { class: "mb-schalter" }, eaOhneSonder, " ohne Sonderposten"), eaLaden, eaSonderText, eaDiagramm, ea),
-  abschnitt("Export", h("p", null, csv, " · ", pdf)));
-  await diagrammZeichnen(diagramm, null);
-  ausgabe.replaceChildren(leer("Bitte Konten wählen."));
-  return { titel: "Berichte" };
-}
-
 // ------------------------------------------------------------------ Diagramme mit Plotly (D-113)
 // plotly.js (Basis-Paket, MIT) liegt unter /oeffentlich/vendor und wird erst auf der Berichtsseite geladen. Beträge
 // bleiben ganze Cent: Plotly bekommt Cent-Werte, die Achsenbeschriftung entsteht mit betragText (Ganzzahlarithmetik).
@@ -566,10 +482,11 @@ export const PLOTLY_OPTIONEN = { displaylogo: false, responsive: true, showSendT
   showLink: false, plotlyServerURL: "", topojsonURL: "/oeffentlich/vendor/",
   modeBarButtonsToRemove: ["select2d", "lasso2d", "autoScale2d", "toggleSpikelines"] };
 
-async function diagrammZeichnen(rahmen, b) {
+/** Kontostandsverlauf als Liniendiagramm (Bericht „Kontostand“, D-338). */
+export async function diagrammZeichnen(rahmen, b) {
   const beschr = b ? `Kontostandsverlauf ${b.reihen.map((r) => r.name).join(", ")} von ${datumText(b.von)} bis ${datumText(b.bis)}`
     : "Kontostandsverlauf (keine Konten gewählt)";
-  const el = h("div", { tid: "bericht-diagramm", role: "img", "aria-label": beschr, class: "diagramm plotly-diagramm",
+  const el = h("div", { tid: "bericht-diagramm", role: "img", "aria-label": beschr, class: "diagramm plotly-diagramm mb-diagramm",
     "data-reihen": b ? String(b.reihen.length) : "0" });
   if (!b || !b.stichtage.length) {
     rahmen.replaceChildren(el);
@@ -596,35 +513,6 @@ async function diagrammZeichnen(rahmen, b) {
   return el;
 }
 
-async function eaZeichnen(rahmen, b) {
-  let Plotly = null;
-  try { Plotly = await plotlyLaden(); } catch (e) { rahmen.replaceChildren(); return null; }
-  const el = h("div", { tid: "bericht-ea-diagramm", role: "img", class: "diagramm plotly-diagramm",
-    "aria-label": `Einnahmen und Ausgaben von ${datumText(b.von)} bis ${datumText(b.bis)}` });
-  rahmen.replaceChildren(el);
-  const f = farben();
-  const x = b.perioden.map((p) => p.von);
-  const text = (p) => `${datumText(p.von)} – ${datumText(p.bis)}`;
-  const ausgaben = b.perioden.map((p) => -Math.abs(p.ausgaben));
-  const spuren = [
-    { type: "bar", name: "Einnahmen", x, y: b.perioden.map((p) => p.einnahmen), marker: { color: f.erfolg },
-      customdata: b.perioden.map((p) => [betragText(p.einnahmen), text(p)]), hovertemplate: "Einnahmen %{customdata[1]}: %{customdata[0]}<extra></extra>" },
-    { type: "bar", name: "Ausgaben", x, y: ausgaben, marker: { color: f.gefahr },
-      customdata: b.perioden.map((p) => [betragText(-Math.abs(p.ausgaben)), text(p)]), hovertemplate: "Ausgaben %{customdata[1]}: %{customdata[0]}<extra></extra>" },
-    { type: "scatter", mode: "lines+markers", name: "Saldo", x, y: b.perioden.map((p) => p.saldo), line: { color: f.akzent, width: 2 },
-      customdata: b.perioden.map((p) => [betragText(p.saldo), text(p)]), hovertemplate: "Saldo %{customdata[1]}: %{customdata[0]}<extra></extra>" },
-  ];
-  const achse = centAchse(spuren.flatMap((s) => s.y));
-  await Plotly.newPlot(el, spuren, plotlyLayout(f, achse, { barmode: "relative", hovermode: "closest" }), PLOTLY_OPTIONEN);
-  return el;
-}
-
-const tagDanach = (iso) => {
-  const d = new Date(`${iso}T12:00`);
-  d.setDate(d.getDate() + 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
 const MAX_EINZELBUCHUNGEN = 500;
 
 /** Buchungen im Zeitraum mit Split auf einem der Konten `ids` (ohne Konten: alle), nach Datum. */
@@ -643,7 +531,7 @@ async function einzelbuchungen(ids, von, bis) {
  * Zeitraums `bereich(i)` und je beteiligtem Konto einem Knopf, der die Buchung im Kontoblatt zeigt (`?buchung=`).
  * Die Detailzeile entsteht erst beim Aufklappen; der Text der ersten Zelle bleibt unverändert.
  */
-function aufklappbar(zeilen, bereich, ids, { spalten, praefix, ohneUmbuchungen }) {
+export function aufklappbar(zeilen, bereich, ids, { spalten, praefix, ohneUmbuchungen }) {
   const gewaehlt = new Set(ids);
   zeilen.forEach((tr, i) => {
     const zelle = tr.firstElementChild;
@@ -716,7 +604,7 @@ function plotlyZeit(w) {
  * Verschieben). Doppelklick ins Diagramm (Autorange) zeigt wieder alle. `datum(tr, i)` liefert das Datum der Zeile
  * so, wie es im Diagramm als x-Wert steht.
  */
-function zoomFolgen(plot, zeilen, datum, hinweis) {
+export function zoomFolgen(plot, zeilen, datum, hinweis) {
   if (!plot || typeof plot.on !== "function") return;
   const anwenden = () => {
     const ax = (plot.layout && plot.layout.xaxis) || {};

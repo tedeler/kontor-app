@@ -10,7 +10,7 @@ import httpx
 from .test_browser import DESKTOP, HANDY, bereit, browser, expect, seite, server, tid  # noqa: F401
 from .test_browser_monatsbericht import _daten
 
-ARTEN = ("uebersicht", "monat", "jahr", "kategorien", "empfaenger", "tags", "vertraege", "geldfluss", "vorschau",
+ARTEN = ("uebersicht", "monat", "jahr", "kategorien", "empfaenger", "tags", "vertraege", "geldfluss", "kontostand", "vorschau",
          "vermoegen", "qualitaet")
 DIAGRAMME = {"jahr": ("mb-jahr-diagramm", "mb-jahr-lauf-diagramm"), "vorschau": ("mb-vorschau-diagramm",),
              "vermoegen": ("mb-vermoegen-diagramm", "mb-sparen-diagramm"), "qualitaet": ("mb-qualitaet-diagramm",),
@@ -46,7 +46,7 @@ def test_berichtswahl_und_alle_arten(tmp_path, browser):  # noqa: F811
         bereit(page, "berichte")
         expect(tid(page, "seite-berichte")).to_have_attribute("data-art", "uebersicht")
         expect(tid(page, "bericht-wahl").locator("a")).to_have_count(len(ARTEN))
-        expect(tid(page, "bericht-konten")).to_be_visible()          # die bisherige Seite bleibt die Vorgabe
+        expect(tid(page, "bericht-zeitraum")).to_be_visible()        # Einnahmen und Ausgaben bleibt die Vorgabe (D-338)
         for name in ARTEN[1:]:
             _art(page, name)
             assert page.url.endswith(f"/berichte?art={name}"), page.url

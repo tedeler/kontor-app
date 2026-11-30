@@ -1676,15 +1676,20 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         return erg
 
     # -------------------------------------------- M5: Berichte und Export
-    def berichtsfilter(request: Request, mit_sonderposten: bool = False) -> dict:
+    def berichtsfilter(request: Request, mit_sonderposten: bool = False, mit_vergleich: bool = False) -> dict:
         q = Query(request.query_params)
         f = {"konto_id": q.ganzzahlen("konto_id"), "von": q.datum("von"), "bis": q.datum("bis"),
-             "intervall": q.auswahl("intervall", berichte.INTERVALLE) or "monat",
-             "unterkonten": q.wahrheitswert("unterkonten") or False}
+             "intervall": q.auswahl("intervall", berichte.INTERVALLE + ("auto",)) or "monat",
+             "unterkonten": q.wahrheitswert("unterkonten") or False,
+             "zeitraum": q.auswahl("zeitraum", berichte.ZEITRAEUME)}   # D-338
         if mit_sonderposten:
             f["sonderposten"] = sonderposten.modus_lesen(q)   # D-300
+        if mit_vergleich:
+            f["vergleich"] = q.auswahl("vergleich", ("ja", "nein")) == "ja"   # D-338
         if f["von"] and f["bis"] and f["von"] > f["bis"]:
             q.fehler_melden("von", "von darf nicht nach bis liegen.")
+        if f["zeitraum"] and (f["von"] or f["bis"]):
+            q.fehler_melden("zeitraum", "zeitraum nicht zusammen mit von oder bis angeben.")
         q.pruefen()
         return f
 
@@ -1694,7 +1699,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
 
     @endpunkt("GET", "/api/berichte/einnahmen-ausgaben")
     async def bericht_einnahmen_ausgaben(request: Request):
-        f = berichtsfilter(request, mit_sonderposten=True)
+        f = berichtsfilter(request, mit_sonderposten=True, mit_vergleich=True)
         return await lesen(berichte.einnahmen_ausgaben, f, sync.heute().isoformat())
 
     @endpunkt("GET", "/api/berichte/monat")

@@ -3911,3 +3911,54 @@ Mehrfachdialoge) nimmt außer einer Zahl auch eine Rechnung:
 - `split-ausgleichen-<i>` heißt „Ausgleichen“, `split-entfernen-<i>` ist „✕“ (Beschriftung für Vorleser unverändert).
 - Schmaler Dialog (unter 36rem, auch am Handy): Kontofeld über die ganze Breite, darunter Betrag, Notiz und Knöpfe;
   die Liste erscheint direkt unter dem Kontofeld.
+
+## 60. Berichte „Einnahmen und Ausgaben“ und „Kontostand“ (D-338, ersetzt 13.6, ändert 25.7 und 31)
+
+Die frühere Seite `/berichte` ohne `art` (Kontostandsverlauf, Einnahmen/Ausgaben auf Knopfdruck, Export) entfällt.
+`/berichte` und `/berichte?art=uebersicht` zeigen den Bericht „Einnahmen und Ausgaben“; der Kontostandsverlauf ist die
+eigene Berichtsart `kontostand` (Leiste `bericht-art-kontostand` zwischen Geldfluss und Vorschau). Beide nutzen das
+Gerüst der übrigen Berichte (`mb-stand`, `mb-kacheln`, Konten über `mb-konten`, Zustand in der Adresse, Laden bei jeder
+Änderung, kein Berechnen-Knopf). Entfallen: `bericht-konten`, `bericht-ea-aufklappen-<i>`, `bericht-ea-details-<i>`,
+`bericht-ea-buchung-…`, `bericht-ea-zoom-hinweis`.
+
+### 60.1 Zeitraum (beide Berichte)
+
+- Adresse: `zeitraum=<vorgabe>` (`berichte.md` 3a; Vorgabe `12monate`, dann ohne Parameter) oder `von`/`bis` (eigener
+  Zeitraum); dazu `intervall` (`woche`, `monat`, `jahr`, `tag`; ohne = `auto`) und `konto` (mehrfach).
+- `bericht-zeitraum` (`<select>`): die sieben Vorgaben und `eigen` („Eigener Zeitraum …“); bei `eigen` die Datumsfelder
+  `bericht-von`/`bericht-bis` (wirken bei `change`, nur mit `von ≤ bis`).
+- `bericht-zurueck`/`bericht-vor`: gleich langer Zeitraum davor/danach (ganze Monate nach Monaten, sonst Tage), danach
+  eigener Zeitraum; bei `gesamt` beide gesperrt, `bericht-vor` auch, wenn der Zeitraum heute oder später endet.
+- `bericht-intervall` (Knopfgruppe, `bericht-intervall-auto|woche|monat|jahr`, `aria-pressed`) in der Karte „Verlauf“.
+
+### 60.2 Einnahmen und Ausgaben (`art=uebersicht`)
+
+- Anfrage `GET /api/berichte/einnahmen-ausgaben` mit `vergleich=ja`, `intervall=auto` ohne eigene Wahl, Sonderposten
+  wie D-300. Ohne Kontenwahl alle Buchungen („Alle Konten“).
+- Kacheln mit `data-betrag`: `ea-kachel-einnahmen`, `ea-kachel-ausgaben` (positiv), `ea-kachel-saldo`; dazu
+  `ea-delta-einnahmen`/`ea-delta-ausgaben` („▲ n % mehr als im Vorzeitraum“, „▼ … weniger …“, „● wie im
+  Vorzeitraum“; Prozent ganzzahlig gerundet bei positiver Basis, sonst Betrag; Klasse `mb-mehr` bei mehr Ausgaben bzw.
+  weniger Einnahmen, sonst `mb-weniger`). `ea-kachel-offen` nur, wenn im Zeitraum oder Vorzeitraum etwas nicht
+  kategorisiert ist, mit `ea-offen-link` zum Konto „Unkategorisiert“.
+- Karte `ea-verlauf`: `bericht-ea-diagramm` (`role="img"`, `data-perioden`) bei mehr als einer Periode, sonst
+  `ea-verlauf-leer`; Einnahmen als Balken nach oben, Ausgaben nach unten, Linie „Übrig“. Klick auf eine Periode setzt
+  deren `von`/`bis` (Intervall wieder automatisch).
+- Karten `ea-ausgaben` und `ea-einnahmen` mit `ea-ausgaben-tabelle`/`ea-einnahmen-tabelle`: je Kategorie eine Zeile
+  `<tabelle>-<id>` (`data-betrag` positiv, Oberkategorie einschließlich Unterkategorien gleicher Art), je Ebene nach
+  Betrag absteigend; Spalten Betrag, Anteil an der Summe der Hauptkategorien, Veränderung zum Vorzeitraum. Unterkategorien
+  zunächst ausgeblendet, `<tabelle>-auf-<id>` (`aria-expanded`) blendet die direkten ein; bei höchstens zwei
+  Hauptkategorien sind sie aufgeklappt. Klick oder Enter auf eine Zeile öffnet `mb-buchungen-dialog` mit den Buchungen
+  der Kategorie samt Unterkategorien im Zeitraum, gefiltert wie der Bericht; `mb-dialog-summe` = Zeilenbetrag.
+- `ea-zahlen` (`<details>`, zu): Tabelle `bericht-ea-tabelle`, Zeilen `bericht-ea-zeile-<i>` mit `data-betrag` für
+  Einnahmen, −Ausgaben, Übrig und Fußzeile „Zusammen“; Klick öffnet die Periode wie im Diagramm.
+- `bericht-export` (Menü im Kopf): `export-csv`/`export-pdf` mit `von`/`bis` des Berichts und `konto_id`, wenn genau
+  ein Konto gewählt ist.
+
+### 60.3 Kontostand (`art=kontostand`)
+
+- Anfrage `GET /api/berichte/kontostand`; ohne Kontenwahl die Bestandskonten außer Kreditkonten (gibt es nur
+  Kreditkonten, alle). `mb-konten` hakt die Konten der Antwort an.
+- Kacheln `ks-kachel-ende`, `ks-kachel-veraenderung`, `ks-kachel-hoch`, `ks-kachel-tief` über die Summe der Konten.
+- `bericht-diagramm` (`data-reihen`), Tabelle `bericht-tabelle` mit `bericht-zeile-<stichtag>` wie bisher, bei mehr als
+  einem Konto zusätzlich die Spalte „Summe“; Einzelbuchungen (`bericht-aufklappen-<i>`, `bericht-details-<i>`,
+  `bericht-buchung-…`) und Zoom (`bericht-zoom-hinweis`) wie 31.

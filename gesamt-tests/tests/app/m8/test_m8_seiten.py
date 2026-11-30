@@ -233,11 +233,9 @@ def test_bericht_kontostand(daten, neue_seite):
     giro_ext = erw["m8"]["konten"]["giro"]
     giro = ids.konto[giro_ext]
     seite = neue_seite(server)
-    oeffnen(seite, server, "/berichte", seitenname="berichte")
-    tid(seite, "bericht-konten").select_option([str(giro)])
-    tid(seite, "bericht-von").fill("2024-01-01")
-    tid(seite, "bericht-bis").fill("2024-12-31")
-    tid(seite, "bericht-intervall").select_option("monat")
+    # D-338: Kontostand ist ein eigener Bericht, Konten und Zeitraum über die Adresse
+    oeffnen(seite, server, f"/berichte?art=kontostand&konto={giro}&von=2024-01-01&bis=2024-12-31&intervall=monat",
+            seitenname="berichte")
     diagramm = tid(seite, "bericht-diagramm")
     expect(diagramm).to_have_attribute("role", "img")
     assert (diagramm.get_attribute("aria-label") or "").strip()
@@ -249,6 +247,8 @@ def test_bericht_kontostand(daten, neue_seite):
         soll = sum(betrag for d, betrag in giro_splits if d <= tag)
         zelle = tid(seite, f"bericht-zeile-{tag}").locator(f'[data-konto-id="{giro}"]')
         expect(zelle).to_have_attribute("data-betrag", str(soll))
+    # Export steht seit D-338 im Bericht „Einnahmen und Ausgaben“
+    oeffnen(seite, server, f"/berichte?konto={giro}&von=2024-01-01&bis=2024-12-31", seitenname="berichte")
     assert tid(seite, "export-csv").get_attribute("href").startswith("/api/export/buchungen.csv")
     assert tid(seite, "export-pdf").get_attribute("href").startswith("/api/export/buchungen.pdf")
 

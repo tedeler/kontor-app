@@ -2050,3 +2050,36 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .abgleich-ergebnis .tabelle :is(td, th) { vertical-align: baseline; }
 .abgleich-tabelle { min-width: min(100%, 20rem); }
 .abgleich-eingabe > .knopf { margin-bottom: .5rem; }
+
+/* Einnahmen und Ausgaben, Kontostand (D-338) */
+.ea-zeitraum select { min-width: 12rem; }
+.ea-datum { display: inline-flex; align-items: center; gap: .3rem; }
+.ea-datum input { min-height: var(--knopf-h); }
+.ea-karten-werkzeuge { display: flex; justify-content: flex-end; margin: -.2rem 0 .3rem; }
+.ea-karten-werkzeuge .knopf { min-height: 30px; padding: 0 .7rem; font-size: .88rem; }
+[data-testid="ea-kachel-einnahmen"] { border-left: 4px solid var(--mb-gut); }
+[data-testid="ea-kachel-ausgaben"] { border-left: 4px solid var(--mb-variabel); }
+[data-testid="ea-kachel-saldo"] { border-left: 4px solid var(--mb-fix); }
+[data-testid="ea-kachel-offen"] { border-left: 4px solid var(--warnung, #b7791f); }
+[data-testid="ea-kachel-offen"] .knopf-link { align-self: flex-start; margin-top: .2rem; }
+.ea-kat-name { display: inline-flex; align-items: center; }
+.ea-umschalter { padding: 0 .15em 0 0; color: var(--text-2); }
+.ea-umschalter-platz { display: inline-block; width: 1.15em; }
+.ea-kategorien .ea-anteil { color: var(--text-2); width: 3.5rem; }
+.ea-kategorien tr[hidden] { display: none; }
+.ea-zahlen > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: .6rem; }
+.ea-zahlen > summary::-webkit-details-marker { display: none; }
+.ea-zahlen > summary::before { content: "▸"; color: var(--text-2); width: 1em; }
+.ea-zahlen[open] > summary::before { content: "▾"; }
+.ea-zahlen > summary h2 { margin: 0; }
+.ea-zahlen[open] > summary { margin-bottom: .6rem; }
+.ea-export-liste { min-width: 14rem; }
+.ea-export-liste .knopf { justify-content: flex-start; }
+.mb-tabelle tfoot th, .mb-tabelle tfoot td { font-weight: 600; border-top: 2px solid var(--rand); }
+.ea-summe { font-weight: 600; }
+[data-layout="mobil"] .ea-zeitraum select { min-width: 0; flex: 1; }
+[data-layout="mobil"] .ea-datum { width: 100%; }
+[data-layout="mobil"] .ea-datum input { flex: 1; min-width: 0; }
+[data-layout="mobil"] .ea-kategorien .ea-anteil { display: none; }
+[data-layout="mobil"] .ea-umschalter { min-width: 36px; min-height: 36px; }
+[data-layout="mobil"] .ea-umschalter-platz { width: 36px; }
