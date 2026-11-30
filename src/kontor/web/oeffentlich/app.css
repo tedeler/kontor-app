@@ -2050,3 +2050,5 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .abgleich-ergebnis .tabelle :is(td, th) { vertical-align: baseline; }
 .abgleich-tabelle { min-width: min(100%, 20rem); }
 .abgleich-eingabe > .knopf { margin-bottom: .5rem; }
+.mb-fuell-bestand { background: #3d8f99; }
+.mb-fuell-kredit { background: #8a5fbf; }
