@@ -5,9 +5,11 @@
 import { aktion, api, h, melde, zeitText } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
 import { quelleEl, titelText } from "./aenderung.js";
+import { shareKachel } from "./sicherungshare.js";
 
 const MARKEN = { stuendlich: ["Stündlich", "zurueck"], von_hand: ["Von Hand", "hand"],
-  vor_wiederherstellung: ["Vor Wechsel", "auto"], aus_datei: ["Aus Datei", "daten"], vor_update: ["Vor Update", "bank"] };
+  vor_wiederherstellung: ["Vor Wechsel", "auto"], aus_datei: ["Aus Datei", "daten"], vor_update: ["Vor Update", "bank"],
+  aus_share: ["Aus Share", "daten"] };
 const OBJEKTE = { konto: ["Konto", "Konten"], empfaenger: ["Empfänger", "Empfänger"], tag: ["Tag", "Tags"],
   buchung: ["Buchung", "Buchungen"], regel: ["Regel", "Regeln"], verdacht: ["Dublettenverdacht", "Dublettenverdachte"],
   abstimmung: ["Abstimmung", "Abstimmungen"], vorlage: ["Split-Vorlage", "Split-Vorlagen"], kredit: ["Kredit", "Kredite"],
@@ -186,7 +188,9 @@ function eineZeile(p, oeffnen) {
     h("div", { class: "pr-unter" }, name ? h("span", { class: "pr-umfang" }, was) : null,
       h("span", { class: "pr-hinweis sp-groesse", tid: `punkt-groesse-${p.kennung}` }, groesseText(p.groesse)),
       p.geprueft_am ? h("span", { class: "pr-hinweis", title: `geprüft ${zeitText(p.geprueft_am)}` }, "✓ geprüft") : null,
-      p.angeheftet ? h("span", { class: "pr-hinweis" }, "📌 angeheftet") : null, ...zusatz)),
+      p.angeheftet ? h("span", { class: "pr-hinweis" }, "📌 angeheftet") : null,
+      p.auf_share ? h("span", { class: "pr-hinweis", tid: `punkt-share-${p.kennung}`, title: "liegt auch auf dem Share" }, "⇅ auf dem Share") : null,
+      ...zusatz)),
   h("div", { class: "pr-aktionen" },
     h("a", { class: "knopf pr-aktion", href: `/api/sicherung/punkte/${p.kennung}/datei`, download: "",
       tid: `punkt-laden-${p.kennung}`, "aria-label": `Sicherungspunkt ${punktText(p)} herunterladen` }, "Herunterladen")));
@@ -267,8 +271,10 @@ function speicherKachel(st) {
     h("p", null, h("strong", { tid: "sicherung-gesamt", "data-bytes": String(g.groesse) }, groesseText(g.groesse)),
       ` in ${g.anzahl === 1 ? "1 Punkt" : `${g.anzahl} Punkten`}${st.frei !== null ? ` · ${groesseText(st.frei)} frei` : ""}`),
     balken, legende,
-    h("p", { class: "klein" }, "Alle Sicherungen liegen auf diesem Server. Fällt sein Datenträger aus, sind sie mit "
-      + "betroffen – laden Sie gelegentlich einen Punkt herunter."));
+    h("p", { class: "klein" }, st.share && st.share.eingerichtet
+      ? "Die Sicherungen liegen auf diesem Server und zusätzlich auf dem Share."
+      : "Alle Sicherungen liegen auf diesem Server. Fällt sein Datenträger aus, sind sie mit "
+        + "betroffen – richten Sie einen Share ein oder laden Sie gelegentlich einen Punkt herunter."));
 }
 
 function einspielenDialog(ausloeser, neuLaden) {
@@ -313,8 +319,8 @@ export async function sicherungSeite(seite) {
   knopfLeiste(anlegen, einspielen)), kacheln, liste, leerEl);
 
   async function neuLaden() {
-    const st = await api("GET", "/api/sicherung/punkte");
-    kacheln.replaceChildren(standKachel(st), speicherKachel(st));
+    const [st, share] = await Promise.all([api("GET", "/api/sicherung/punkte"), api("GET", "/api/sicherung/share")]);
+    kacheln.replaceChildren(standKachel(st), speicherKachel(st), shareKachel(share, st, neuLaden, groesseText));
     const oeffnen = (p, el) => { try { punktFenster(p, el, neuLaden); } catch (e) { melde("fehler", e.message); } };
     liste.replaceChildren(...zeitleiste(st.punkte, st.pruefungen || [], oeffnen, datum(st.jetzt)));   // Uhr des Servers
     leerEl.hidden = st.punkte.length > 0 || (st.pruefungen || []).length > 0;

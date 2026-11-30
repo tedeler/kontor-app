@@ -43,6 +43,7 @@ const VERZEICHNIS = [
   ["sicherheit", "abmelden", "Abmelden", "logout ausloggen sitzung"],
   ["sicherheit", "schutz", "Schutz der Geheimnisse", "verschluesselung sperren entsperren gemerkte pin login-passwort"],
   ["daten", "sicherungspunkte", "Sicherungspunkte (stündlich, zurück und vorwärts)", "backup wiederherstellen rollback restore stündlich zeitpunkt"],
+  ["daten", "share", "Sicherung auf einem Share (SMB, NAS)", "smb nas netzlaufwerk freigabe netzwerk samba fritzbox kopie extern zweites geraet"],
   ["daten", "sicherung", "Sicherung herunterladen", "backup datensicherung export download"],
   ["daten", "einspielen", "Sicherung einspielen", "backup wiederherstellen restore zuruecksichern datensicherung"],
 ];
@@ -101,8 +102,10 @@ export async function einstellungen(seite, _p, suche, kontext) {
     else if (!punkte.zuletzt_geprueft) stand("daten", "Stündliche Sicherung noch nicht gelaufen", "offen");
     else if (new Date(punkte.jetzt) - new Date(punkte.zuletzt_geprueft) > 2 * 3600000)
       stand("daten", `Stündliche Sicherung läuft nicht · zuletzt ${zeitText(punkte.zuletzt_geprueft)}`, "fehler");
+    else if (punkte.share && punkte.share.fehler)   // D-340: Share nicht erreichbar
+      stand("daten", `Zuletzt gesichert ${zeitText(punkte.zuletzt_geprueft)} · Share: ${punkte.share.fehler.text}`, "fehler");
     else stand("daten", `Zuletzt gesichert ${zeitText(punkte.zuletzt_geprueft)}`
-      + (punkte.unveraendert ? " · keine Änderung" : ""), "ok");
+      + (punkte.unveraendert ? " · keine Änderung" : "") + (punkte.share && punkte.share.eingerichtet ? " · auch auf dem Share" : ""), "ok");
   };
 
   // ---------------------------------------------------------------- Bereiche
@@ -432,6 +435,9 @@ function daten() {
       h("div", { "data-einstellung": "sicherungspunkte" }, h("p", null, "Kontor sichert stündlich, wenn sich etwas geändert hat, "
         + "und hält ältere Stände je Tag, Woche und Monat. Jeder Stand lässt sich wiederherstellen und herunterladen."),
       h("p", null, h("a", { tid: "sicherungspunkte-link", href: "/sicherung", class: "knopf knopf-haupt" }, "Sicherungspunkte öffnen"))),
+      h("div", { "data-einstellung": "share" }, h("p", null, "Auf Wunsch überträgt Kontor jeden Sicherungspunkt zusätzlich "
+        + "auf einen Share (zum Beispiel eine Freigabe auf dem NAS); von dort lässt er sich auch nach einer Neuinstallation "
+        + "wiederherstellen."), h("p", null, h("a", { tid: "share-link", href: "/sicherung", class: "knopf" }, "Share auf der Seite Sicherungspunkte einrichten"))),
       h("div", { "data-einstellung": "sicherung" }, h("p", null, h("a", { tid: "sicherung-herunterladen", href: "/api/sicherung", download: "",
         class: "knopf" }, "Sicherung herunterladen")),
       h("p", { class: "klein" }, "Enthält den gesamten Buchbestand, aber keine Geheimnisse (PIN, Passwörter, Tokens).")),
