@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.31.0
+  version: 2.32.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -3398,6 +3398,58 @@ paths:
       tags: [berichte]
       operationId: berichtEmpfaenger
       summary: "Bericht `empfaenger` (berichte.md 6.3, M31); nur lesend, Aufbau der Antwort frei (E-282)"
+      responses:
+        "200":
+          description: Bericht
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BerichtFrei"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/berichte/trends:
+    get:
+      tags: [berichte]
+      operationId: berichtTrends
+      summary: "Bericht `trends` (berichte.md 6.4, D-340); nur lesend, Aufbau der Antwort frei"
+      responses:
+        "200":
+          description: Bericht
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BerichtFrei"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/berichte/prognose:
+    get:
+      tags: [berichte]
+      operationId: berichtPrognose
+      summary: "Bericht `prognose` (berichte.md 6.4, D-340); nur lesend, Aufbau der Antwort frei"
+      responses:
+        "200":
+          description: Bericht
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BerichtFrei"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/berichte/muster:
+    get:
+      tags: [berichte]
+      operationId: berichtMuster
+      summary: "Bericht `muster` (berichte.md 6.4, D-340); nur lesend, Aufbau der Antwort frei"
+      responses:
+        "200":
+          description: Bericht
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BerichtFrei"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/berichte/preise:
+    get:
+      tags: [berichte]
+      operationId: berichtPreise
+      summary: "Bericht `preise` (berichte.md 6.4, D-340); nur lesend, Aufbau der Antwort frei"
       responses:
         "200":
           description: Bericht

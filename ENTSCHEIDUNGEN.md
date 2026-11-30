@@ -5291,3 +5291,31 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   Buchungen mit neutralem Eigenkapital zählen nicht, sonst würde ein Anfangsbestand als Sparen erscheinen.
 - **Kreditkartenkäufe** auf einem gewählten Kreditkonto erscheinen als „Neue Schulden“, ihr Ausgleich vom Girokonto als
   „Tilgung“; über einen Monat heben sie sich meist auf.
+
+## D-340 Berichte mit statistischen Verfahren: Trends, Prognose, Muster, Preise (2026-11-30)
+
+- **Anlass (Auftraggeber):** „Hast du noch Ideen für weitere Berichte, die tiefen Einblick geben? Verwende gerne
+  statistische Methoden“ – auf neun Vorschläge: „Setze alles um. Ich schaue es mir erstmal im branch an.“
+- **Vier Berichtsarten statt neun:** Die Vorschläge sind nach Frage gebündelt, damit die Berichtswahl lesbar bleibt
+  (sonst 21 Arten): `trends` (Trend, Strukturbrüche, Kontrollkarte, Saison), `prognose` (Kontostand-Fächer,
+  Jahreshochrechnung mit Intervall), `muster` (Konsumquote, Sparquote, Zahltag-Effekt, Wochenraster, Konzentration),
+  `preise` (Kaplan-Meier der Verträge, persönlicher Preisindex). Verfahren und Felder in `berichte.md` 6.4,
+  Oberfläche `oberflaeche.md` 61, Endpunkte im OpenAPI-Vertrag 2.32.0 (Antwort frei wie die übrigen Berichte).
+- **Gleitkommazahlen nur in den Schätzern:** Mann-Kendall, Sen, PELT, Holt-Winters und Simulationen rechnen intern mit
+  `float`; nach außen gehen nur ganze Cent und Promille. Beträge des Buchbestands und alle Summen bleiben Ganzzahlen;
+  Kaplan-Meier und Preisindex rechnen mit `Fraction`. Keine neue Abhängigkeit (kein numpy).
+- **Klassische Zerlegung statt STL:** zentrierter 2×12-Schnitt und Median je Kalendermonat; erst ab 36 Monaten (bei
+  24 Monaten gäbe es je Kalendermonat nur einen Wert). Signifikanz erst ab 18 Monaten.
+- **Trend ist kein Bruch:** Bei einem gleichmäßigen Anstieg fände PELT eine Treppe. Erklärt eine Gerade die Reihe
+  besser (mit einer Strafe mehr), werden Brüche in der trendbereinigten Reihe gesucht. Verschiebungen unter etwa 3 %
+  des Niveaus gelten nicht als Bruch (Untergrenze für σ).
+- **Fächer durch Ziehen ganzer Tage gleichen Wochentags** aus dem letzten Jahr (Bootstrap), nicht durch eine
+  Verteilungsannahme: Wochenenden und große Einzelkäufe bleiben erhalten. Feste Zahlungen kommen aus der Vorschau.
+- **Persönliche Teuerung nur aus Festpreisverträgen:** Serien mit wechselnden Beträgen (Reifenwechsel, Restaurant)
+  würden den Index mit Mengen- statt Preiseffekten verzerren. Kein Verbraucherpreisindex: Kontor ruft keine externen
+  Daten ab.
+- **Laufzeiten links zensiert:** Verträge, die vor Beginn der Daten liefen, erscheinen mit der ersten erfassten
+  Zahlung (`ab_beginn`); die Kaplan-Meier-Kurve unterschätzt deshalb die Laufzeit. Hinweis in der Oberfläche.
+- **Zahltag:** Quelle ist der Empfänger mit den größten Einnahmen, nicht eine erkannte Serie: Eine Gehaltserhöhung über
+  der Toleranz bricht die Serie, die Zyklen sollen aber durchlaufen.
+- **Offen:** Meilenstein-Definition; Rückmeldung zu Auswahl, Schwellen (5 %, 18/36 Monate, Strafe) und Darstellung.
