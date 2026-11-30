@@ -2083,3 +2083,5 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 [data-layout="mobil"] .ea-kategorien .ea-anteil { display: none; }
 [data-layout="mobil"] .ea-umschalter { min-width: 36px; min-height: 36px; }
 [data-layout="mobil"] .ea-umschalter-platz { width: 36px; }
+.mb-fuell-bestand { background: #3d8f99; }
+.mb-fuell-kredit { background: #8a5fbf; }

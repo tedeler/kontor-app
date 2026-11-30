@@ -187,6 +187,11 @@ export function empfaengerSeite(seite, _param, suche) {
 }
 
 // ------------------------------------------------------------------ Geldfluss
+// D-339: Spar- und Kreditkonten mit eigenen Farben, die keine Kategorie bekommt
+const BESTANDSFARBE = { sparen: "#3d8f99", entsparen: "#3d8f99", tilgung: "#8a5fbf", schulden: "#8a5fbf" };
+const KATEGORIEFARBEN = ["#1f5f8b", "#c9781e", "#b0413e", "#7a6a55"];
+const BESTANDSKNOTEN = new Set(Object.keys(BESTANDSFARBE));
+
 function flussBild(b, k, breite) {
   const ns = "http://www.w3.org/2000/svg";
   const el = (name, attrs, ...kinder) => { const e = document.createElementNS(ns, name); Object.entries(attrs || {}).forEach(([a, w]) => e.setAttribute(a, String(w))); e.append(...kinder); return e; };
@@ -198,7 +203,8 @@ function flussBild(b, k, breite) {
   const nutz = (liste) => hoehe - luecke * (liste.length - 1);
   const massstab = Math.min(nutz(b.quellen), nutz(b.ziele)) / Math.max(b.summe, 1);
   const f = k.farben;
-  const farbe = (kn, i, quelle) => (kn.art === "uebrig" ? (f.erfolg || REIHE[2]) : kn.art === "bestand" ? f.gefahr : kn.unkategorisiert ? f.text2 : quelle ? (f.erfolg || REIHE[2]) : REIHE[i % REIHE.length]);
+  const farbe = (kn, i, quelle) => (BESTANDSFARBE[kn.art] || (kn.art === "uebrig" ? (f.erfolg || REIHE[2]) : kn.art === "bestand" ? f.gefahr : kn.unkategorisiert ? f.text2
+    : quelle ? (f.erfolg || REIHE[2]) : KATEGORIEFARBEN[i % KATEGORIEFARBEN.length]));
   const svg = el("svg", { viewBox: `0 0 ${breite} ${hoehe + 8}`, class: "mb-fluss", role: "img", "aria-label": "Geldfluss von den Einnahmen zu den Ausgaben" });
   const mitteX = breite / 2 - dick / 2;
   const mitteH = b.summe * massstab;
@@ -235,9 +241,23 @@ function flussBild(b, k, breite) {
 
 function flussTabelle(tid, titel, liste, b, klasse) {
   const max = Math.max(1, ...liste.map((x) => x.betrag));
-  return karte(tid, titel, null, liste.length ? h("table", { class: "tabelle mb-tabelle" }, h("tbody", null, liste.map((x) => h("tr", null,
-    h("th", { scope: "row" }, x.name), h("td", null, balken(prozent(x.betrag, max), x.art === "bestand" ? "mb-fuell-schlecht" : x.art === "uebrig" ? "mb-fuell-gut" : klasse)),
+  return karte(tid, titel, null, liste.length ? h("table", { class: "tabelle mb-tabelle" }, h("tbody", null, liste.map((x) => h("tr", { tid: `${tid}-${x.art}${x.id ? `-${x.id}` : ""}` },
+    h("th", { scope: "row" }, h("span", { class: "mb-name" }, x.name),
+      x.konten ? h("span", { class: "klein" }, x.konten.map((kt) => `${kt.name} ${betragText(kt.betrag)}`).join(", ")) : null),
+    h("td", null, balken(prozent(x.betrag, max), x.art === "bestand" ? "mb-fuell-schlecht" : x.art === "uebrig" ? "mb-fuell-gut" : BESTANDSKNOTEN.has(x.art) ? (x.art === "tilgung" || x.art === "schulden" ? "mb-fuell-kredit" : "mb-fuell-bestand") : klasse)),
     h("td", { class: "zahl" }, betragText(x.betrag), h("span", { class: "klein" }, ` · ${prozent(x.betrag, b.summe)} %`)))))) : leer("Keine."));
+}
+
+/** D-339: Aufteilung des Rests in der Kachel: auf Sparkonten, getilgt, was bleibt. */
+function bestandsZeilen(b) {
+  const alle = [...b.ziele, ...b.quellen];
+  const wert = (art) => (alle.find((x) => x.art === art) || { betrag: 0 }).betrag;
+  const zeilen = [
+    [wert("sparen") - wert("entsparen"), "auf Sparkonten", "von Sparkonten"],
+    [wert("tilgung") - wert("schulden"), "getilgt", "neue Schulden"]].filter(([w]) => w);
+  if (!zeilen.length) return [];
+  return [...zeilen.map(([w, plus, minus]) => h("span", null, `${w > 0 ? "davon" : "dazu"} ${betragText(Math.abs(w))} ${w > 0 ? plus : minus}`)),
+    h("span", { tid: "mb-fluss-uebrig" }, wert("uebrig") ? `bleiben ${betragText(wert("uebrig"))}` : `fehlen ${betragText(wert("bestand"))}`)];
 }
 
 export function geldflussSeite(seite, _param, suche) {
@@ -252,14 +272,16 @@ export function geldflussSeite(seite, _param, suche) {
       b.zeitraum === "monat" ? monatsWahl(b, b.monat, (monat) => k.setzen({ monat }))
         : jahrWahl({ heute: b.heute, erstes_jahr: b.erster_monat ? jahrVon(b.erster_monat) : null, letztes_jahr: b.letzter_monat ? jahrVon(b.letzter_monat) : null }, b.jahr, (jahr) => k.setzen({ jahr: jahr || jahrVon(b.heute) })),
       kontenWahl(b.konten, k.zustand.konten, (konten) => k.setzen({ konten }), k.merker)],
-    stand: (b) => [`${datumText(b.von)} bis ${datumText(b.bis)}.`, kontenText(b), " Gezeigt sind die Hauptkategorien; Unterkategorien sind enthalten."],
+    stand: (b) => [`${datumText(b.von)} bis ${datumText(b.bis)}.`, kontenText(b), " Gezeigt sind die Hauptkategorien; Unterkategorien sind enthalten.",
+      " Geld auf Spar- und Kreditkonten steht als eigener Posten."],
     inhalt: (b, k) => {
       k.bild = h("div", { class: "mb-fluss-rahmen", tid: "mb-fluss" });
       return [
         h("div", { class: "mb-kacheln", tid: "mb-kacheln" },
           kachel("mb-kachel-einnahmen", "Einnahmen", betragEl("span", b.einnahmen)), kachel("mb-kachel-ausgaben", "Ausgaben", betragEl("span", b.ausgaben)),
-          kachel("mb-kachel-saldo", b.einnahmen >= b.ausgaben ? "Übrig" : "Aus dem Bestand", betragEl("span", b.einnahmen - b.ausgaben),
-            b.einnahmen > 0 ? h("span", null, `${prozent(b.einnahmen - b.ausgaben, b.einnahmen)} % der Einnahmen`) : null)),
+          kachel("mb-kachel-saldo", b.einnahmen >= b.ausgaben ? "Nach den Ausgaben" : "Mehr ausgegeben", betragEl("span", b.einnahmen - b.ausgaben),
+            b.einnahmen > 0 ? h("span", null, `${prozent(b.einnahmen - b.ausgaben, b.einnahmen)} % der Einnahmen`) : null,
+            ...bestandsZeilen(b))),
         b.summe ? karte("mb-fluss-karte", "Vom Eingang zur Ausgabe", "Die Breite eines Bandes entspricht dem Betrag. Links die Quellen, rechts die Verwendung.", k.bild) : leer("In diesem Zeitraum gibt es keine Einnahmen und Ausgaben."),
         b.summe ? h("div", { class: "mb-raster" }, flussTabelle("mb-fluss-quellen", "Woher", b.quellen, b, "mb-fuell-gut"), flussTabelle("mb-fluss-ziele", "Wohin", b.ziele, b, "mb-fuell-fix")) : null];
     },

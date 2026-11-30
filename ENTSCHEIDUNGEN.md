@@ -5279,3 +5279,15 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   Linie. Der frühere Bericht verlangte eine Kontenwahl vor der ersten Anzeige.
 - **Entfallen:** Einzelbuchungen je Periode in Einnahmen/Ausgaben (ersetzt durch Buchungen je Kategorie und den Sprung
   in die Periode). Tests angepasst (`gesamt-tests/AENDERUNGEN.md`).
+## D-339 Geldfluss: Spar- und Kreditkonten als eigene Posten (2026-11-30)
+
+- **Anlass (Auftraggeber):** „Umbuchungen auch auf Kredit und Sparkonten werden allerdings unter ‚Übrig‘
+  zusammengefasst. Das finde ich zu uneindeutig. Kann man Kredit, Sparkonto, Übrig einführen?“
+- **Jetzt:** „Übrig“ wird aufgeteilt in „Tilgung“ (Zufluss auf Kreditkonten), „Sparkonten“ und den Rest; fließt es
+  umgekehrt, stehen „Aus Sparkonten“ bzw. „Neue Schulden“ bei den Quellen (`berichte.md` 6.3). Die Kachel heißt „Nach
+  den Ausgaben“ und nennt die Aufteilung; eigene Farben für beide Arten im Flussbild.
+- **Gemessen an den Splits auf Spar- und Kreditkonten**, nicht an den Kontoständen: Auch nicht gewählte Konten
+  (Darlehen sind in der Vorgabe nicht gewählt) erscheinen so, und der Rest bleibt der Saldo der übrigen Bewegungen.
+  Buchungen mit neutralem Eigenkapital zählen nicht, sonst würde ein Anfangsbestand als Sparen erscheinen.
+- **Kreditkartenkäufe** auf einem gewählten Kreditkonto erscheinen als „Neue Schulden“, ihr Ausgleich vom Girokonto als
+  „Tilgung“; über einen Monat heben sie sich meist auf.

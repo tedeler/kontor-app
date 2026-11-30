@@ -172,7 +172,8 @@ def test_geldfluss(haus):
     assert b["zeitraum"] == "monat" and b["monat"] == "2024-06" and b["einnahmen"] == 250_000 and b["ausgaben"] == 107_700
     assert [(q["name"], q["betrag"]) for q in b["quellen"]] == [("Lohn", 250_000)]
     assert [(z["name"], z["betrag"]) for z in b["ziele"]] == [
-        ("Wohnen", 90_000), ("Leben", 9_200), ("Unkategorisiert", 8_500), ("Übrig", 250_000 - 107_700)]
+        ("Wohnen", 90_000), ("Leben", 9_200), ("Unkategorisiert", 8_500), ("Sparkonten", 20_000),     # D-339: Sparrate
+        ("Übrig", 250_000 - 107_700 - 20_000)]
     assert b["summe"] == 250_000 and sum(z["betrag"] for z in b["ziele"]) == sum(q["betrag"] for q in b["quellen"])
     jahr = _b(c, "geldfluss", jahr=2024)
     assert jahr["zeitraum"] == "jahr" and jahr["einnahmen"] == 1_500_000 and jahr["von"] == "2024-01-01"
@@ -181,7 +182,7 @@ def test_geldfluss(haus):
     c.post("/api/buchungen/erfassen", json={"art": "ausgabe", "datum": "2024-06-14", "konto_id": k["giro"], "betrag": 200_000,
                                             "empfaenger_name": "Autohaus", "kategorie_id": k["leben"]})
     b = _b(c, "geldfluss")
-    assert b["quellen"][-1]["art"] == "bestand" and b["quellen"][-1]["betrag"] == 307_700 - 250_000
+    assert b["quellen"][-1]["art"] == "bestand" and b["quellen"][-1]["betrag"] == 307_700 - 250_000 + 20_000
     assert b["ziele"][0]["name"] == "Leben"
 
 

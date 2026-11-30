@@ -577,19 +577,62 @@ def geldfluss(con, zeitraum: tuple, konto_ids: list[int], heute: str, sonderpost
     quellen = knoten(ein, aus, "Erstattung")
     ziele = knoten(aus, ein, "Rückzahlung")
     s_ein, s_aus = sum(q["betrag"] for q in quellen), sum(z["betrag"] for z in ziele)
+    # D-339: was nicht ausgegeben wurde, ging teils auf Kredit- und Sparkonten
+    neue_ziele: list[dict] = []
+    neue_quellen: list[dict] = []
+    for art, (ziel, zname), (quelle, qname) in (("kreditkonto", ("tilgung", "Tilgung"), ("schulden", "Neue Schulden")),
+                                                 ("sparkonto", ("sparen", "Sparkonten"), ("entsparen", "Aus Sparkonten"))):
+        je = _bestandsfluss(con, set(gewaehlt), konten, art, von, bis, sonderposten)
+        summe = sum(je.values())
+        if not summe:
+            continue
+        vz = 1 if summe > 0 else -1
+        kn = {"id": None, "name": zname if vz > 0 else qname, "betrag": abs(summe), "unkategorisiert": False,
+              "art": ziel if vz > 0 else quelle,
+              "konten": [{"id": i, "name": konten[i]["name"], "betrag": vz * w} for i, w in sorted(je.items()) if w]}
+        (neue_ziele if vz > 0 else neue_quellen).append(kn)
+    # Reihenfolge: rechts Tilgung, Sparkonten; links Aus Sparkonten, Neue Schulden; danach Übrig bzw. Aus dem Bestand
+    ziele += neue_ziele
+    quellen += neue_quellen[::-1]
+    s_aus += sum(z["betrag"] for z in neue_ziele)
+    s_ein += sum(q["betrag"] for q in neue_quellen)
     if s_ein > s_aus:
         ziele.append({"id": None, "name": "Übrig", "betrag": s_ein - s_aus, "unkategorisiert": False, "art": "uebrig"})
     elif s_aus > s_ein:
         quellen.append({"id": None, "name": "Aus dem Bestand", "betrag": s_aus - s_ein, "unkategorisiert": False,
                         "art": "bestand"})
     erster, letzter = _erster_monat(con)
+    s_ein = sum(q["betrag"] for q in quellen if q["art"] in ("kategorie", "gegenlaeufig"))
+    s_aus = sum(z["betrag"] for z in ziele if z["art"] in ("kategorie", "gegenlaeufig"))
     return {
         "zeitraum": zeitraum[0], "monat": _schluessel(von) if zeitraum[0] == "monat" else None,
         "sonderposten": sonder.abschnitt(von, bis),
         "jahr": von.year, "von": von.isoformat(), "bis": bis.isoformat(), "heute": heute,
         "konten": _konten_kurz(gewaehlt, konten), "erster_monat": erster, "letzter_monat": letzter,
-        "einnahmen": s_ein, "ausgaben": s_aus, "summe": max(s_ein, s_aus), "quellen": quellen, "ziele": ziele,
+        "einnahmen": s_ein, "ausgaben": s_aus, "summe": sum(q["betrag"] for q in quellen), "quellen": quellen, "ziele": ziele,
     }
+
+
+def _bestandsfluss(con, gewaehlt: set[int], konten: dict, art: str, von: dt.date, bis: dt.date, modus: str) -> dict[int, int]:
+    """D-339: Summe der Splits je Konto der Art *art* aus den Buchungen im Zeitraum mit einem Split auf einem gewählten
+    Konto; ohne Buchungen mit neutralem Eigenkapital (Anfangsbestand, Korrekturen) und ohne Sonderposten bei ``ohne``."""
+    ziel = [i for i, k in konten.items() if k["art"] == art]
+    if not ziel or not gewaehlt:
+        return {}
+    unkat = _unkategorisiert(con)
+    neutral = [i for i, k in konten.items() if k["art"] == "eigenkapital" and i != unkat]
+    sql = (f"SELECT s.konto_id AS k, SUM(s.betrag) AS n FROM split s JOIN buchung b ON b.id = s.buchung_id"
+           f" WHERE b.datum BETWEEN ? AND ? AND s.konto_id IN ({buch._platzhalter(len(ziel))})"
+           f" AND b.id IN (SELECT buchung_id FROM split WHERE konto_id IN ({buch._platzhalter(len(gewaehlt))}))")
+    par: list = [von.isoformat(), bis.isoformat(), *ziel, *sorted(gewaehlt)]
+    if neutral:
+        sql += f" AND b.id NOT IN (SELECT buchung_id FROM split WHERE konto_id IN ({buch._platzhalter(len(neutral))}))"
+        par += neutral
+    tid = sp.tag_id(con)
+    if modus == "ohne" and tid is not None:
+        sql += " AND b.id NOT IN (SELECT buchung_id FROM buchung_tag WHERE tag_id = ?)"
+        par.append(tid)
+    return {r["k"]: r["n"] for r in con.execute(sql + " GROUP BY s.konto_id", par)}
 
 
 # ------------------------------------------------------------------ Datenqualität

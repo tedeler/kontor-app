@@ -229,6 +229,18 @@ Erstattung (auf „Unkategorisiert“) zählt als Einnahme.
 Definition 3, Abschnitt 9 (D-217); Aufbau der Antworten frei (Objekt). Ohne
 Parameter 200.
 
+**Geldfluss: Spar- und Kreditkonten (D-339).** Was nach den Ausgaben bleibt, ist nicht mehr nur „Übrig“:
+
+- `S` = Summe der Splits auf Sparkonten, `K` = Summe der Splits auf Kreditkonten, jeweils über die Buchungen des
+  Zeitraums mit mindestens einem Split auf einem gewählten Konto (auch Umbuchungen), ohne Buchungen mit neutralem
+  Eigenkapital (Anfangsbestand, Korrekturen; nicht „Unkategorisiert“) und ohne Sonderposten im Modus `ohne`.
+- `K > 0` → Ziel `{art: "tilgung", name: "Tilgung"}`, `K < 0` → Quelle `{art: "schulden", name: "Neue Schulden"}`;
+  `S > 0` → Ziel `{art: "sparen", name: "Sparkonten"}`, `S < 0` → Quelle `{art: "entsparen", name: "Aus Sparkonten"}`;
+  Betrag `|K|` bzw. `|S|`, `id` `null`, dazu `konten: [{id, name, betrag}]` je beteiligtem Konto (nach `id`, ohne 0).
+- Reihenfolge nach den Kategorien: Ziele Tilgung, Sparkonten; Quellen Aus Sparkonten, Neue Schulden. Danach gleicht
+  wie bisher `uebrig` („Übrig“) bzw. `bestand` („Aus dem Bestand“) aus; `summe` = Summe der Quellen = Summe der Ziele.
+- `einnahmen` und `ausgaben` bleiben die Summen der Kategorien.
+
 ## 7. Sonderposten (Feature `sonderposten`, D-300)
 
 Einmalige große Posten wie ein Autokauf verfälschen Schnitte, Vergleiche und Ranglisten. Eine Buchung ist ein
