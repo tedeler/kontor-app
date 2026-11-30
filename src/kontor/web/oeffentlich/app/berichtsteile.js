@@ -34,11 +34,12 @@ export const balken = (anteil, klasse) => h("span", { class: "mb-balken", "aria-
   h("span", { class: "mb-balken-fuell " + (klasse || ""), stil: { "--w": `${Math.max(0, Math.min(100, anteil))}%` } }));
 
 // ------------------------------------------------------------------ Einzelbuchungen (Dialog)
-export function buchungenZeigen(titel, liste, ausloeser) {
+export function buchungenZeigen(titel, liste, ausloeser, optionen) {
+  const einnahmen = !!(optionen && optionen.einnahmen);   // D-338: Summe der Einnahmen positiv
   const sortiert = [...liste].sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : a.id - b.id));
-  const summe = sortiert.reduce((n, e) => n + (e.art === "erstattung" ? -e.betrag : e.betrag), 0);
+  const summe = sortiert.reduce((n, e) => n + (e.art === "erstattung" ? -e.betrag : e.betrag), 0) * (einnahmen ? -1 : 1);
   dialog("mb-buchungen-dialog", titel, (inhalt, d) => {
-    if (!sortiert.length) { inhalt.append(leer("Keine Ausgaben.")); return; }
+    if (!sortiert.length) { inhalt.append(leer(einnahmen ? "Keine Einnahmen." : "Keine Ausgaben.")); return; }
     const zeilen = sortiert.map((e) => h("tr", { tid: `mb-dialog-buchung-${e.id}` },
       datumEl("td", e.datum),
       h("td", null, empfName(e.empfaenger), e.fix ? h("span", { class: "mb-marke mb-marke-fix", title: "Teil einer wiederkehrenden Zahlung" }, "fest") : null,

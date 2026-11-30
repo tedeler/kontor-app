@@ -1,7 +1,8 @@
 /* Berichte (Feature berichte, D-217): Wahl der Berichtsart auf /berichte?art=… und die Berichte Verträge, Jahr,
    Vorschau und Vermögen. Alle lesen nur GET /api/berichte/…. */
 import { betragEl, betragText, datumText, h, oberflaeche } from "./kern.js";
-import { berichte as uebersichtSeite, centAchse, plotlyLayout } from "./seiten.js";
+import { centAchse, plotlyLayout } from "./seiten.js";
+import { einnahmenSeite, kontostandSeite } from "./einnahmen.js";
 import { karteTopBuchungen, monatsberichtSeite } from "./monatsbericht.js";
 import { empfaengerSeite, geldflussSeite, kategorienSeite, qualitaetSeite, tagsSeite } from "./berichte2.js";
 import {
@@ -300,7 +301,7 @@ export function vermoegenSeite(seite, _param, suche) {
 
 // ------------------------------------------------------------------ Wahl der Berichtsart
 export const BERICHTSARTEN = [
-  ["uebersicht", "Einnahmen und Ausgaben", "Kontostandsverlauf und Summen je Kategorie für einen freien Zeitraum", uebersichtSeite],
+  ["uebersicht", "Einnahmen und Ausgaben", "Einnahmen, Ausgaben und Kategorien für einen freien Zeitraum, mit Vergleich", einnahmenSeite],
   ["monat", "Monat", "Ausgaben eines Monats: Verlauf, fest und variabel, Auffälligkeiten", monatsberichtSeite],
   ["jahr", "Jahr", "Die zwölf Monate im Vergleich, mit Vorjahr", jahrSeite],
   ["kategorien", "Kategorien", "Je Kategorie der Monat gegen den eigenen Schnitt", kategorienSeite],
@@ -308,6 +309,7 @@ export const BERICHTSARTEN = [
   ["tags", "Tags", "Auswertung nach Tags, einzeln oder im Vergleich", tagsSeite],
   ["vertraege", "Verträge und Abos", "Wiederkehrende Zahlungen mit Jahreskosten und Preisänderungen", vertraegeSeite],
   ["geldfluss", "Geldfluss", "Woher das Geld kommt und wohin es geht", geldflussSeite],
+  ["kontostand", "Kontostand", "Verlauf der Kontostände für einen freien Zeitraum", kontostandSeite],
   ["vorschau", "Vorschau", "Erwarteter Kontostand der nächsten Wochen", vorschauSeite],
   ["vermoegen", "Vermögen", "Guthaben, Schulden und Sparquote über die Zeit", vermoegenSeite],
   ["qualitaet", "Datenqualität", "Wie vollständig Kategorien, Empfänger und Abstimmungen sind", qualitaetSeite],
