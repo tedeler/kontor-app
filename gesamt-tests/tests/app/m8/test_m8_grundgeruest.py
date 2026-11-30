@@ -20,9 +20,13 @@ def server(starte_server):
     return s
 
 
+# D-338: /berichte zeigt den Bericht „Einnahmen und Ausgaben“ mit eigener Überschrift; der Fenstertitel bleibt „Berichte“
+UEBERSCHRIFT = {"berichte": "Einnahmen und Ausgaben"}
+
+
 def _pruefe_seite(seite, server, name, pfad, titel, nav=True):
     s = warte_geladen(seite, name)
-    expect(s.locator("h1")).to_have_text(titel)
+    expect(s.locator("h1")).to_have_text(UEBERSCHRIFT.get(name, titel))
     expect(seite.locator("h1")).to_have_count(1)
     assert seite.title() == f"{titel} – Kontor", seite.title()
     if nav:

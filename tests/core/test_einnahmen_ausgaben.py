@@ -47,7 +47,7 @@ def welt(tmp_path_factory):
         assert r.status_code == 201, r.text
         return r.json()["id"]
 
-    for j, m in [(2025, m) for m in range(1, 13)] + [(2026, m) for m in range(1, 12)]:
+    for j, m in [(2026, m) for m in range(1, 12)]:      # Zeitbudget: 2025 bleibt leer (Vorjahresvergleich mit 0)
         buchen(f"{j}-{m:02d}-01", "gehalt", "giro", 300_000, "Gehalt")
         buchen(f"{j}-{m:02d}-03", "giro", "miete", 100_000, "Miete")
         buchen(f"{j}-{m:02d}-05", "giro", "lm", 10_000 + m * 100, "Markt")
@@ -86,7 +86,7 @@ def test_zeitraum_gesamt_wie_ohne_angabe(welt):
     b = _ea(c, zeitraum="gesamt")
     ohne = _ea(c)
     assert (b["zeitraum"], ohne["zeitraum"]) == ("gesamt", None)
-    assert (b["von"], b["bis"], b["gesamt"]) == (ohne["von"], ohne["bis"], ohne["gesamt"]) == ("2025-01-01", "2026-11-20", ohne["gesamt"])
+    assert (b["von"], b["bis"], b["gesamt"]) == (ohne["von"], ohne["bis"], ohne["gesamt"]) == ("2026-01-01", "2026-11-20", ohne["gesamt"])
     assert "vergleich" not in ohne and ohne["heute"] == "2026-11-20"
 
 
@@ -131,8 +131,8 @@ def test_vergleich_ganze_monate(welt):
     b = _ea(c, von="2026-07-01", bis="2026-09-30", vergleich="ja")
     assert b["vergleich"] == _vergleich_soll(c, "2026-04-01", "2026-06-30")
     assert b["vergleich"]["gesamt"]["einnahmen"] == 900_000
-    v = _ea(c, zeitraum="vorjahr", vergleich="ja")["vergleich"]
-    assert (v["von"], v["bis"], v["gesamt"]["ausgaben"], v["kategorien"]) == ("2024-01-01", "2024-12-31", 0, [])
+    v = _ea(c, von="2026-01-01", bis="2026-03-31", vergleich="ja")["vergleich"]
+    assert (v["von"], v["bis"], v["gesamt"]["ausgaben"], v["kategorien"]) == ("2025-10-01", "2025-12-31", 0, [])
 
 
 def test_vergleich_monatsende_angepasst(welt):

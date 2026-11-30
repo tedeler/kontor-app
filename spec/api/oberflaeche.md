@@ -3918,7 +3918,8 @@ Die frühere Seite `/berichte` ohne `art` (Kontostandsverlauf, Einnahmen/Ausgabe
 `/berichte` und `/berichte?art=uebersicht` zeigen den Bericht „Einnahmen und Ausgaben“; der Kontostandsverlauf ist die
 eigene Berichtsart `kontostand` (Leiste `bericht-art-kontostand` zwischen Geldfluss und Vorschau). Beide nutzen das
 Gerüst der übrigen Berichte (`mb-stand`, `mb-kacheln`, Konten über `mb-konten`, Zustand in der Adresse, Laden bei jeder
-Änderung, kein Berechnen-Knopf). Entfallen: `bericht-konten`, `bericht-ea-aufklappen-<i>`, `bericht-ea-details-<i>`,
+Änderung, kein Berechnen-Knopf). Die Überschrift `h1` ist der Name des Berichts („Einnahmen und Ausgaben“, „Kontostand“);
+der Fenstertitel auf `/berichte` ohne `art` bleibt „Berichte“. Entfallen: `bericht-konten`, `bericht-ea-aufklappen-<i>`, `bericht-ea-details-<i>`,
 `bericht-ea-buchung-…`, `bericht-ea-zoom-hinweis`.
 
 ### 60.1 Zeitraum (beide Berichte)
