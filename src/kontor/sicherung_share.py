@@ -95,36 +95,44 @@ def _pfad_teile(pfad: str) -> list[str]:
     return teile
 
 
+def _text(d: dict, feld: str, text: str, pflicht: bool = False) -> str | None:
+    """Freitextfeld ohne Pfadzeichen; leer = None."""
+    wert = (d.get(feld) or "").strip()
+    if not wert:
+        if pflicht:
+            raise _feld_fehler(feld, text)
+        return None
+    if not _TEIL.match(wert):
+        raise _feld_fehler(feld, text)
+    return wert
+
+
+def _smb_pruefen(d: dict) -> dict:
+    server = (d.get("server") or "").strip()
+    if not server or not _server_gueltig(server):
+        raise _feld_fehler("server", "Der Server muss ein Rechnername oder eine IP-Adresse sein.")
+    port = 445 if d.get("port") is None else d["port"]
+    if not isinstance(port, int) or not 1 <= port <= 65535:
+        raise _feld_fehler("port", "Der Port muss zwischen 1 und 65535 liegen.")
+    return {"art": "smb", "server": server, "port": port,
+            "freigabe": _text(d, "freigabe", "Der Name der Freigabe ist ungültig.", pflicht=True),
+            "pfad": "/".join(_pfad_teile(d.get("pfad") or "")),
+            "benutzer": _text(d, "benutzer", "Der Benutzername ist ungültig."),
+            "domaene": _text(d, "domaene", "Die Domäne ist ungültig."),
+            "verschluesseln": d.get("verschluesseln") is not False}
+
+
 def pruefen(d: dict) -> dict:
     """Fachliche Prüfung des Körpers (nach der Typprüfung in ``app``); liefert die gespeicherte Form."""
     art = d.get("art")
     if art not in _ARTEN:
         raise _feld_fehler("art", "Art muss smb oder verzeichnis sein.")
-    if art == "verzeichnis":
-        v = (d.get("verzeichnis") or "").strip()
-        if not v or not pathlib.PurePosixPath(v).is_absolute() or ".." in pathlib.PurePosixPath(v).parts:
-            raise _feld_fehler("verzeichnis", "Das Verzeichnis muss ein absoluter Pfad sein.")
-        return {"art": art, "verzeichnis": str(pathlib.PurePosixPath(v))}
-    server = (d.get("server") or "").strip()
-    if not server or not _server_gueltig(server):
-        raise _feld_fehler("server", "Der Server muss ein Rechnername oder eine IP-Adresse sein.")
-    freigabe = (d.get("freigabe") or "").strip()
-    if not _TEIL.match(freigabe):
-        raise _feld_fehler("freigabe", "Der Name der Freigabe ist ungültig.")
-    port = d.get("port", 445)
-    port = 445 if port is None else port
-    if not isinstance(port, int) or not 1 <= port <= 65535:
-        raise _feld_fehler("port", "Der Port muss zwischen 1 und 65535 liegen.")
-    domaene = (d.get("domaene") or "").strip()
-    if domaene and not _TEIL.match(domaene):
-        raise _feld_fehler("domaene", "Die Domäne ist ungültig.")
-    benutzer = (d.get("benutzer") or "").strip()
-    if benutzer and not _TEIL.match(benutzer):
-        raise _feld_fehler("benutzer", "Der Benutzername ist ungültig.")
-    verschluesseln = d.get("verschluesseln")
-    return {"art": art, "server": server, "port": port, "freigabe": freigabe,
-            "pfad": "/".join(_pfad_teile(d.get("pfad") or "")), "benutzer": benutzer or None,
-            "domaene": domaene or None, "verschluesseln": True if verschluesseln is None else bool(verschluesseln)}
+    if art == "smb":
+        return _smb_pruefen(d)
+    v = (d.get("verzeichnis") or "").strip()
+    if not v or not pathlib.PurePosixPath(v).is_absolute() or ".." in pathlib.PurePosixPath(v).parts:
+        raise _feld_fehler("verzeichnis", "Das Verzeichnis muss ein absoluter Pfad sein.")
+    return {"art": art, "verzeichnis": str(pathlib.PurePosixPath(v))}
 
 
 def einstellungen(con) -> dict | None:
@@ -482,6 +490,34 @@ def _bestaetigt(z: dict, ziel_kennung: str | None) -> dict[str, str]:
     return h if isinstance(h, dict) else {}
 
 
+def _hochladen(config: KontorConfig, ziel: _Ziel, rel: list[str], noetig: dict[str, str], hoch: dict[str, str]) -> None:
+    """Fehlende Punktdateien hochladen, jede wieder lesen und vergleichen; ``hoch`` hält die bestätigten."""
+    for datei, sha in noetig.items():
+        if hoch.get(datei) == sha:
+            continue
+        try:
+            daten = (config.sicherungspunkte_verzeichnis / datei).read_bytes()
+        except OSError:
+            continue   # gerade ausgedünnt oder ersetzt: der nächste Lauf sieht das neue Verzeichnis
+        if hashlib.sha256(daten).hexdigest() != sha:
+            continue   # lokal beschädigt: nicht als Sicherung weitergeben
+        ziel.schreiben(rel + [datei], daten)
+        if hashlib.sha256(ziel.lesen(rel + [datei])).hexdigest() != sha:
+            raise ShareFehler("share_schreiben")
+        hoch[datei] = sha
+
+
+def _ablage_info(config: KontorConfig, ablage: str, jetzt_text: str) -> bytes:
+    return json.dumps({"format": "kontor-ablage", "ablage": ablage, "modus": _modus(config),
+                       "rechner": socket.gethostname(), "angelegt": jetzt_text, "kontor_version": __version__},
+                      ensure_ascii=False, indent=1).encode("utf-8")
+
+
+def _fehler_vermerken(z: dict, f: ShareFehler, jetzt_text: str) -> None:
+    alt = z.get("fehler") or {}
+    z["fehler"] = {"code": f.code, "text": f.text, "seit": alt.get("seit") if alt.get("code") == f.code else jetzt_text}
+
+
 def spiegeln(config: KontorConfig, ziel: _Ziel, jetzt: dt.datetime) -> dict:
     """Ein Spiegellauf: fehlende Punktdateien hochladen (gelesen und verglichen), ``punkte.json`` zuletzt,
     Dateien entfernter Punkte löschen – nur im Ordner der eigenen Ablage."""
@@ -496,37 +532,19 @@ def spiegeln(config: KontorConfig, ziel: _Ziel, jetzt: dt.datetime) -> dict:
             with ziel:
                 vorhanden = ziel.listen(rel)
                 if "ablage.json" not in vorhanden:
-                    ziel.schreiben(rel + ["ablage.json"], json.dumps({
-                        "format": "kontor-ablage", "ablage": ablage, "modus": _modus(config),
-                        "rechner": socket.gethostname(), "angelegt": jetzt_text, "kontor_version": __version__},
-                        ensure_ascii=False, indent=1).encode("utf-8"))
+                    ziel.schreiben(rel + ["ablage.json"], _ablage_info(config, ablage, jetzt_text))
                 noetig = {m["datei"]: m["datei_sha256"] for m in idx["punkte"].values()}
                 hoch = {d: s for d, s in hoch.items() if noetig.get(d) == s and vorhanden.get(d) is not None}
-                for datei, sha in noetig.items():
-                    if hoch.get(datei) == sha:
-                        continue
-                    try:
-                        daten = (config.sicherungspunkte_verzeichnis / datei).read_bytes()
-                    except OSError:
-                        continue   # gerade ausgedünnt oder ersetzt: der nächste Lauf sieht das neue Verzeichnis
-                    if hashlib.sha256(daten).hexdigest() != sha:
-                        continue   # lokal beschädigt: nicht als Sicherung weitergeben
-                    ziel.schreiben(rel + [datei], daten)
-                    if hashlib.sha256(ziel.lesen(rel + [datei])).hexdigest() != sha:
-                        raise ShareFehler("share_schreiben")
-                    hoch[datei] = sha
+                _hochladen(config, ziel, rel, noetig, hoch)
                 if roh:
                     ziel.schreiben(rel + ["punkte.json"], roh)
                 for name in vorhanden:
                     if (DATEI.match(name) and name not in noetig) or name.startswith(".neu-"):
                         ziel.loeschen(rel + [name])
-            z.update(ziel=ziel.kennung, hochgeladen=hoch, index_sha=hashlib.sha256(roh).hexdigest(),
-                     zuletzt_gespiegelt=jetzt_text, fehler=None)
+            z.update(index_sha=hashlib.sha256(roh).hexdigest(), zuletzt_gespiegelt=jetzt_text, fehler=None)
         except ShareFehler as f:
-            alt = z.get("fehler") or {}
-            z.update(ziel=ziel.kennung, hochgeladen=hoch, fehler={
-                "code": f.code, "text": f.text, "seit": alt.get("seit") if alt.get("code") == f.code else jetzt_text})
-        z["zuletzt_versuch"] = jetzt_text
+            _fehler_vermerken(z, f, jetzt_text)
+        z.update(ziel=ziel.kennung, hochgeladen=hoch, zuletzt_versuch=jetzt_text)
         _zustand_speichern(config, z)
     return stand(config, eingerichtet=True)
 
@@ -588,9 +606,7 @@ def spiegeln_jetzt(config: KontorConfig, jetzt: dt.datetime, geheimnisse=None) -
             raise ApiFehler(409, f.code, f.text) from None
         with _spiegel_sperre(config):
             z = _zustand(config)
-            alt = z.get("fehler") or {}
-            z["fehler"] = {"code": f.code, "text": f.text,
-                           "seit": alt.get("seit") if alt.get("code") == f.code else sp.zeit_text(jetzt)}
+            _fehler_vermerken(z, f, sp.zeit_text(jetzt))
             z["zuletzt_versuch"] = sp.zeit_text(jetzt)
             _zustand_speichern(config, z)
         return stand(config, True)
