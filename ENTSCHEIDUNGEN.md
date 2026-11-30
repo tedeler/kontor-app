@@ -5261,3 +5261,21 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   Abgleiche als Tabelle Jahr/Restschuld/Zinsen. Auf dem Handy schmalere Tabellen ohne Abschneiden.
 - **Vertrag unverändert** (`oberflaeche.md` 13.4): alle `data-testid` und `data-betrag` bleiben; `abgleich-korrektur-<i>`
   ist jetzt eine Tabellenzeile, der Betrag steht in einer Zelle mit `data-betrag`.
+
+## D-338 Bericht „Einnahmen und Ausgaben“ neu gestaltet, Kontostand als eigener Bericht (2026-11-30)
+
+- **Anlass (Auftraggeber):** „Einnahmen und Ausgaben bericht ist optisch, funktional und UX-mäßig weit hinter den
+  anderen Berichten hinter her. Gestalte ihn neu.“ Rückfragen: Kontostandsverlauf als eigener Bericht, Export als Knopf im
+  Kopf, Schwerpunkte Vergleich mit dem Vorzeitraum und Aufschlüsselung nach Kategorien.
+- **Jetzt:** Gerüst der übrigen Berichte (`berichtRahmen`), lädt sofort, Zeitraum-Vorgaben mit Blättern, Kacheln mit
+  ▲/▼ gegenüber dem Vorzeitraum, Verlauf mit Klick in den Zeitraum, Kategorien als Baum mit Buchungen je Kategorie,
+  Zahlen je Zeitraum einklappbar (`oberflaeche.md` 60). Modul `app/einnahmen.js`.
+- **Schnittstelle rückwärtskompatibel erweitert** (`berichte.md` 3a, `openapi.yaml` 2.31.0): `zeitraum`,
+  `intervall=auto`, `vergleich=ja`, Antwortfelder `zeitraum`, `heute`, `vergleich`. Der Vorgabezeitraum kommt vom
+  Server, weil nur er die App-Uhr kennt (Mock-Modus).
+- **Vergleich bei laufendem Zeitraum** nur bis zum gleichen Tag: Ein halber November gegen den ganzen Oktober würde
+  stets „weniger“ melden.
+- **Kontostand ohne Kredite als Vorgabe:** Darlehen beherrschen sonst Summe und Achse, das Girokonto wäre eine flache
+  Linie. Der frühere Bericht verlangte eine Kontenwahl vor der ersten Anzeige.
+- **Entfallen:** Einzelbuchungen je Periode in Einnahmen/Ausgaben (ersetzt durch Buchungen je Kategorie und den Sprung
+  in die Periode). Tests angepasst (`gesamt-tests/AENDERUNGEN.md`).

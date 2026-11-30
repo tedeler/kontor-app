@@ -29,11 +29,9 @@ def _bericht(starte_server, neue_seite, geraet="desktop", **kw):
     seite = neue_seite(server, geraet, **kw)
     anfragen: list[str] = []
     seite.on("request", lambda r: anfragen.append(r.url) if urlsplit(r.url).path == "/api/buchungen" else None)
-    oeffnen(seite, server, "/berichte", seitenname="berichte")
-    tid(seite, "bericht-von").fill(VON)
-    tid(seite, "bericht-bis").fill(BIS)
-    tid(seite, "bericht-intervall").select_option("monat")
-    tid(seite, "bericht-konten").select_option([str(d["k"]["giro"]), str(d["k"]["spar"])])
+    # D-338: Kontostand als eigener Bericht, Konten und Zeitraum über die Adresse
+    oeffnen(seite, server, f"/berichte?art=kontostand&konto={d['k']['giro']}&konto={d['k']['spar']}&von={VON}&bis={BIS}"
+            "&intervall=monat", seitenname="berichte")
     expect(tid(seite, "bericht-diagramm")).to_have_attribute("data-reihen", "2")
     return server, server.api, seite, d, anfragen
 
@@ -139,25 +137,22 @@ def test_kontostand_einzelbuchungen(starte_server, neue_seite):
 
 
 def test_einnahmen_ausgaben_ohne_umbuchungen(starte_server, neue_seite):
+    """D-338: Die Zahlen je Monat des neuen Berichts stimmen mit dem Endpunkt überein (der Umbuchungen nicht zählt);
+    eine Zeile öffnet ihren Zeitraum statt Einzelbuchungen aufzuklappen."""
     server, api, seite, d, _ = _bericht(starte_server, neue_seite)
-    seite.get_by_role("button", name=re.compile("berechnen", re.I)).first.click()
+    oeffnen(seite, server, f"/berichte?konto={d['k']['giro']}&konto={d['k']['spar']}&von={VON}&bis={BIS}&intervall=monat",
+            seitenname="berichte")
     expect(tid(seite, "bericht-ea-diagramm")).to_be_visible()
-    knopf = tid(seite, "bericht-ea-aufklappen-0")
-    expect(knopf).to_have_attribute("aria-expanded", "false")
-    assert knopf.text_content() == ""
     perioden = api.get("/api/berichte/einnahmen-ausgaben", params=[
         ("konto_id", d["k"]["giro"]), ("konto_id", d["k"]["spar"]), ("von", VON), ("bis", BIS),
         ("intervall", "monat")], erwartet=200).daten["perioden"]
+    tid(seite, "ea-zahlen").locator("summary").click()
     for i, p in enumerate(perioden):
-        tid(seite, f"bericht-ea-aufklappen-{i}").click()
-        detail = tid(seite, f"bericht-ea-details-{i}")
-        expect(detail).to_be_visible()
-        soll = _soll(api, d, p["von"], p["bis"], ohne_umbuchung=True)
-        if soll:
-            warte_bis(lambda: _ids(detail, "bericht-ea-") == [b["id"] for b in soll], text=f"EA-Zeile {i}")
-        else:
-            expect(detail.locator(".leer")).to_have_text("Keine Buchungen in diesem Zeitraum.")
-    assert d["b"]["b3"] not in _ids(seite.locator("body"), "bericht-ea-"), "ohne Umbuchungen"
+        z = tid(seite, f"bericht-ea-zeile-{i}")
+        werte = [int(x) for x in z.locator("[data-betrag]").evaluate_all("els => els.map(e => e.dataset.betrag)")]
+        assert werte[:3] == [p["einnahmen"], -p["ausgaben"], p["saldo"]], i
+    tid(seite, "bericht-ea-zeile-0").click()
+    warte_bis(lambda: f"von={perioden[0]['von']}&bis={perioden[0]['bis']}" in seite.url, text="Zeitraum geöffnet")
 
 
 def test_link_springt_wie_gegenbuchung(starte_server, neue_seite):
@@ -209,9 +204,10 @@ def test_diagramme_in_beiden_themen_ohne_fehler(starte_server, neue_seite, schem
     """31.3: nur, dass die Diagramme ohne Fehler der Seite zeichnen (die Fixture prüft pageerror)."""
     server, api, seite, d, _ = _bericht(starte_server, neue_seite, color_scheme=schema)
     expect(tid(seite, "bericht-diagramm")).to_have_class(re.compile(r"\bjs-plotly-plot\b"))
-    seite.get_by_role("button", name=re.compile("berechnen", re.I)).first.click()
-    expect(tid(seite, "bericht-ea-diagramm")).to_be_visible()
     tid(seite, "bericht-diagramm").hover()
+    oeffnen(seite, server, f"/berichte?von={VON}&bis={BIS}", seitenname="berichte")
+    expect(tid(seite, "bericht-ea-diagramm")).to_be_visible()
+    tid(seite, "bericht-ea-diagramm").hover()
 
 
 # ------------------------------------------------------------------ Sprungziel mittig (31.4)

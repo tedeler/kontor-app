@@ -550,20 +550,21 @@ def _bericht(starte_server, neue_seite, route=None):
     seite = neue_seite(server)
     if route:
         seite.route(re.compile(r".*plotly.*", re.I), lambda r: r.abort())
-    oeffnen(seite, server, "/berichte", seitenname="berichte")
     return server, seite, konten
+
+
+def _kontostand(seite, server, konten):
+    """D-338: Kontostand als eigener Bericht; Konten und Zeitraum über die Adresse."""
+    k = "&".join(f"konto={x}" for x in konten)
+    oeffnen(seite, server, f"/berichte?art=kontostand&{k}&von=2024-01-01&bis=2024-12-31", seitenname="berichte")
 
 
 def test_bericht_diagramm_reihen(starte_server, neue_seite):
     server, seite, konten = _bericht(starte_server, neue_seite)
+    _kontostand(seite, server, konten[:1])
     diagramm = tid(seite, "bericht-diagramm")
-    expect(diagramm).to_have_attribute("role", "img")
-    assert text_normal(diagramm.inner_text()), "ohne Konten ein Hinweistext"
-    tid(seite, "bericht-von").fill("2024-01-01")
-    tid(seite, "bericht-bis").fill("2024-12-31")
-    tid(seite, "bericht-konten").select_option([str(konten[0])])
     expect(diagramm).to_have_attribute("data-reihen", "1")
-    tid(seite, "bericht-konten").select_option([str(x) for x in konten])
+    _kontostand(seite, server, konten)
     expect(diagramm).to_have_attribute("data-reihen", "2")
     expect(diagramm).to_have_attribute("role", "img")
     assert (diagramm.get_attribute("aria-label") or "").strip()
@@ -573,7 +574,7 @@ def test_bericht_diagramm_reihen(starte_server, neue_seite):
 
 def test_bericht_einnahmen_ausgaben_diagramm(starte_server, neue_seite):
     server, seite, konten = _bericht(starte_server, neue_seite)
-    seite.get_by_role("button", name=re.compile("berechnen", re.I)).first.click()
+    oeffnen(seite, server, "/berichte?von=2024-01-01&bis=2024-12-31", seitenname="berichte")   # lädt sofort (D-338)
     ea = tid(seite, "bericht-ea-diagramm")
     expect(ea).to_be_visible()
     expect(ea).to_have_attribute("role", "img")
@@ -582,9 +583,7 @@ def test_bericht_einnahmen_ausgaben_diagramm(starte_server, neue_seite):
 
 def test_bericht_ohne_grafikbibliothek(starte_server, neue_seite):
     server, seite, konten = _bericht(starte_server, neue_seite, route=True)
-    tid(seite, "bericht-von").fill("2024-01-01")
-    tid(seite, "bericht-bis").fill("2024-12-31")
-    tid(seite, "bericht-konten").select_option([str(konten[0])])
+    _kontostand(seite, server, konten[:1])
     diagramm = tid(seite, "bericht-diagramm")
     expect(diagramm).to_be_visible()
     expect(diagramm).to_have_attribute("role", "img")
