@@ -353,9 +353,10 @@ export function einnahmenSeite(seite, _param, suche) {
       return [
         eaKacheln(b),
         h("div", { class: "mb-raster" },
-          k.verlauf ? h("div", { class: "mb-breit" }, karte("ea-verlauf", "Verlauf",
-            `Einnahmen nach oben, Ausgaben nach unten, die Linie zeigt, was übrig blieb. Ein Klick auf einen Balken zeigt diesen Zeitraum genauer.`,
-            h("div", { class: "ea-karten-werkzeuge" }, intervallWahl(b, k)), k.verlauf)) : null,
+          h("div", { class: "mb-breit" }, karte("ea-verlauf", "Verlauf",
+            k.verlauf ? "Einnahmen nach oben, Ausgaben nach unten, die Linie zeigt, was übrig blieb. Ein Klick auf einen Balken zeigt diesen Zeitraum genauer." : null,
+            h("div", { class: "ea-karten-werkzeuge" }, intervallWahl(b, k)),
+            k.verlauf || h("p", { class: "leer", tid: "ea-verlauf-leer" }, `Der Zeitraum ist nur ein${b.intervall === "woche" ? "e" : ""} ${einheit[0]}. Für einen Verlauf eine kleinere Einteilung wählen.`))),
           karte("ea-ausgaben", "Ausgaben nach Kategorie", "Ein Klick auf eine Zeile zeigt die Buchungen; ▸ klappt Unterkategorien auf.",
             kategorieTabelle("ea-ausgaben-tabelle", ausgaben, b, k, false)),
           karte("ea-einnahmen", "Einnahmen nach Kategorie", null, kategorieTabelle("ea-einnahmen-tabelle", einnahmen, b, k, true)),

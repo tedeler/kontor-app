@@ -387,13 +387,12 @@ def test_sammelpaket_loeschen_verschieben_bis(tmp_path, browser):
         expect(zeilen).to_have_count(20)
 
 
+KONTOSTAND_GIRO = "/berichte?art=kontostand&konto=1&von=2024-01-01&bis=2024-06-30&intervall=monat"   # D-338: eigener Bericht
+
 def test_sammelpaket_berichte_plotly(tmp_path, browser):
     with server(tmp_path) as (url, _), seite(browser, url, **DESKTOP) as page:
-        page.goto(url + "/berichte")
+        page.goto(url + KONTOSTAND_GIRO)
         bereit(page, "berichte")
-        tid(page, "bericht-konten").select_option(label="Giro")
-        tid(page, "bericht-von").fill("2024-01-01")
-        tid(page, "bericht-von").dispatch_event("change")
         diagramm = tid(page, "bericht-diagramm")
         expect(diagramm).to_have_attribute("role", "img")
         expect(diagramm.locator(".main-svg").first).to_be_visible()
@@ -403,14 +402,11 @@ def test_sammelpaket_berichte_plotly(tmp_path, browser):
 def test_plotly_tooltip_im_dunklen_thema(tmp_path, browser):
     """Tooltip-Hintergrund und -Schrift folgen dem Thema (sonst helle Schrift auf hellem Grund)."""
     with server(tmp_path) as (url, _), seite(browser, url, **DESKTOP) as page:
-        page.goto(url + "/berichte")
+        page.goto(url + KONTOSTAND_GIRO)
         page.evaluate("localStorage.setItem('kontor.thema', 'dunkel')")
         page.reload()
         bereit(page, "berichte")
         assert page.evaluate("document.documentElement.dataset.thema") == "dunkel"
-        tid(page, "bericht-konten").select_option(label="Giro")
-        tid(page, "bericht-von").fill("2024-01-01")
-        tid(page, "bericht-von").dispatch_event("change")
         diagramm = tid(page, "bericht-diagramm")
         expect(diagramm.locator(".main-svg").first).to_be_visible()
         farben = diagramm.evaluate("""(el) => {
@@ -425,11 +421,8 @@ def test_plotly_tooltip_im_dunklen_thema(tmp_path, browser):
 
 
 def _bericht_giro(page, url):
-    page.goto(url + "/berichte")
+    page.goto(url + KONTOSTAND_GIRO)
     bereit(page, "berichte")
-    tid(page, "bericht-konten").select_option(label="Giro")
-    tid(page, "bericht-von").fill("2024-01-01")
-    tid(page, "bericht-von").dispatch_event("change")
     expect(tid(page, "bericht-diagramm").locator(".main-svg").first).to_be_visible()
     # monatlich bis zum Mock-Heute 30.06.2024: 01.01., 31.01., 29.02., …, 30.06.
     expect(tid(page, "bericht-tabelle").locator("tbody tr")).to_have_count(7)
@@ -485,14 +478,16 @@ def test_bericht_zeile_aufklappen_und_zur_buchung_springen(tmp_path, browser):
         expect(markiert).to_have_attribute("data-id", bid)
 
 
-def test_bericht_ea_zeile_aufklappen(tmp_path, browser):
+def test_bericht_ea_zeile_zeigt_den_zeitraum(tmp_path, browser):
+    """D-338: Eine Zeile der Zahlen je Monat öffnet diesen Monat (statt Einzelbuchungen aufzuklappen)."""
     with server(tmp_path) as (url, _), seite(browser, url, **DESKTOP) as page:
-        _bericht_giro(page, url)
-        page.get_by_role("button", name="Einnahmen und Ausgaben berechnen").click()
-        expect(tid(page, "bericht-ea-diagramm")).to_be_visible()
-        tid(page, "bericht-ea-aufklappen-0").click()
-        details = tid(page, "bericht-ea-details-0")
-        expect(details.locator('[data-testid^="bericht-ea-buchung-"][data-id]')).to_have_count(20)
+        page.goto(url + "/berichte?von=2024-01-01&bis=2024-06-30&intervall=monat")
+        bereit(page, "berichte")
+        expect(tid(page, "bericht-ea-diagramm").locator(".main-svg").first).to_be_visible()
+        tid(page, "ea-zahlen").locator("summary").click()
+        tid(page, "bericht-ea-zeile-0").click()
+        expect(tid(page, "mb-stand")).to_contain_text("Jan 2024")
+        assert "von=2024-01-01&bis=2024-01-31" in page.url
 
 
 def test_bericht_sprung_in_schon_offenen_kontotab(tmp_path, browser):
@@ -507,9 +502,8 @@ def test_bericht_sprung_in_schon_offenen_kontotab(tmp_path, browser):
         andere_id = andere.get_attribute("data-id")
         page.get_by_role("link", name="Berichte").first.click()
         bereit(page, "berichte")
-        tid(page, "bericht-konten").select_option(label="Giro")
-        tid(page, "bericht-von").fill("2024-01-01")
-        tid(page, "bericht-von").dispatch_event("change")
+        page.goto(url + KONTOSTAND_GIRO)
+        bereit(page, "berichte")
         tid(page, "bericht-aufklappen-1").click()
         ziel = tid(page, "bericht-details-1").locator('[data-testid^="bericht-buchung-"][data-id]').nth(5)
         bid = ziel.get_attribute("data-id")
@@ -534,11 +528,8 @@ def test_bericht_sprung_mobil_mit_nachladen_nicht_verdeckt(tmp_path, browser):
                 r = c.post("/api/buchungen", json={"datum": d.isoformat(), "verwendungszweck": f"Massen {i}",
                                                    "splits": [{"konto_id": 1, "betrag": -(i + 1)}, {"konto_id": 2, "betrag": i + 1}]})
                 assert r.status_code in (200, 201), r.text
-        page.goto(url + "/berichte")
+        page.goto(url + KONTOSTAND_GIRO)
         bereit(page, "berichte")
-        tid(page, "bericht-konten").select_option(label="Giro")
-        tid(page, "bericht-von").fill("2024-01-01")
-        tid(page, "bericht-von").dispatch_event("change")
         tid(page, "bericht-aufklappen-1").click()
         ziel = tid(page, "bericht-details-1").locator('[data-testid^="bericht-buchung-"][data-id]').nth(12)
         bid = ziel.get_attribute("data-id")
