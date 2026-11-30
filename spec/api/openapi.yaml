@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.30.0
+  version: 2.31.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -3245,6 +3245,7 @@ paths:
         - {$ref: "#/components/parameters/BerichtVon"}
         - {$ref: "#/components/parameters/BerichtBis"}
         - {$ref: "#/components/parameters/BerichtIntervall"}
+        - {$ref: "#/components/parameters/BerichtZeitraum"}
         - name: unterkonten
           in: query
           description: true = saldo_gesamt (inkl. Unterkonten)
@@ -3279,6 +3280,11 @@ paths:
         - {$ref: "#/components/parameters/BerichtBis"}
         - {$ref: "#/components/parameters/BerichtIntervall"}
         - {$ref: "#/components/parameters/BerichtSonderposten"}
+        - {$ref: "#/components/parameters/BerichtZeitraum"}
+        - name: vergleich
+          in: query
+          description: "D-338: `ja` liefert `vergleich` mit dem gleich langen Zeitraum davor (berichte.md 3a)"
+          schema: {type: string, enum: [ja, nein], default: nein}
       responses:
         "200":
           description: Bericht
@@ -4967,10 +4973,18 @@ components:
     BerichtIntervall:
       name: intervall
       in: query
+      description: "D-338: `auto` wählt nach der Länge des Zeitraums (bis 62 Tage `woche`, bis 1 100 Tage `monat`, sonst `jahr`)"
       schema:
         type: string
-        enum: [tag, woche, monat, jahr]
+        enum: [tag, woche, monat, jahr, auto]
         default: monat
+    BerichtZeitraum:
+      name: zeitraum
+      in: query
+      description: "D-338: Vorgabe für `von`/`bis` nach der App-Uhr (berichte.md 3a); nicht zusammen mit `von` oder `bis` (422)"
+      schema:
+        type: string
+        enum: [monat, vormonat, 30tage, 12monate, jahr, vorjahr, gesamt]
     BerichtSonderposten:
       name: sonderposten
       in: query
@@ -8349,6 +8363,13 @@ components:
         reihen:
           type: array
           items: {$ref: "#/components/schemas/KontostandReihe"}
+        zeitraum: {$ref: "#/components/schemas/BerichtZeitraumWert"}
+        heute: {$ref: "#/components/schemas/Datum"}
+
+    BerichtZeitraumWert:
+      description: D-338 – der angefragte Parameter `zeitraum` oder `null`
+      type: [string, "null"]
+      enum: [monat, vormonat, 30tage, 12monate, jahr, vorjahr, gesamt, null]
 
     EinnahmenAusgabenSumme:
       type: object
@@ -8400,6 +8421,28 @@ components:
           type: array
           items: {$ref: "#/components/schemas/KategorieSumme"}
         sonderposten: {$ref: "#/components/schemas/SonderpostenAbschnitt"}
+        zeitraum: {$ref: "#/components/schemas/BerichtZeitraumWert"}
+        heute: {$ref: "#/components/schemas/Datum"}
+        vergleich:
+          description: "D-338: nur mit `vergleich=ja`; `null` bei `zeitraum=gesamt`"
+          oneOf:
+            - type: "null"
+            - type: object
+              additionalProperties: false
+              required: [von, bis, gesamt, kategorien]
+              properties:
+                von: {$ref: "#/components/schemas/Datum"}
+                bis: {$ref: "#/components/schemas/Datum"}
+                gesamt: {$ref: "#/components/schemas/EinnahmenAusgabenSumme"}
+                kategorien:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [kategorie_id, summe]
+                    properties:
+                      kategorie_id: {type: integer}
+                      summe: {type: integer}
 
     SonderpostenAbschnitt:
       description: >-

@@ -66,7 +66,7 @@ def _ea(c, **params):
 def _fehler(c, pfad, **params):
     r = c.get(pfad, params=params)
     assert r.status_code == 422, r.text
-    return r.json()["code"]
+    return r.json()["fehler"]["code"]
 
 
 @pytest.mark.parametrize("zeitraum, von, bis", [
