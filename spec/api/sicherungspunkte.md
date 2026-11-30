@@ -182,3 +182,65 @@ Antwort 200:
   `--verzeichnis <pfad> [--behalten N]` schreibt weiter eine volle ZIP-Datei.
 - Aufbewahrung: `KONTOR_SICHERUNG_STUNDEN` (48), `_TAGE` (30), `_WOCHEN` (26), `_MONATE` (24);
   `KONTOR_PROTOKOLL_STUNDEN` (1, 0 = nicht kürzen).
+
+## 9. Share (Feature `sicherung-smb`, D-340)
+
+Ersetzt „Nur auf dem Server“ (Konzept 1.11, 7): Auf Wunsch liegt jeder Punkt zusätzlich auf einem Share.
+
+### 9.1 Einrichtung (Betriebszustand)
+
+- Arten: `smb` (Kontor verbindet sich selbst über SMB 2/3) und `verzeichnis` (ein vom System eingehängter Share,
+  absoluter Pfad). Einstellungen stehen in `meta` (Schlüssel `share`), das SMB-Passwort nur im Geheimnisspeicher
+  (`share-passwort`, unter dem Geheimnisschutz wie die PIN). Nichts davon steht im Protokoll oder in einer Sicherung.
+- SMB-Felder: `server` (Rechnername oder IP-Adresse), `port` (Vorgabe 445), `freigabe`, `pfad` (Unterordner,
+  freiwillig, Teile ohne `.`/`..` und ohne `\ / : * ? " < > |`), `benutzer` (ohne: Gast), `domaene`, `passwort`,
+  `verschluesseln` (Vorgabe wahr: SMB-3-Verschlüsselung verlangt). Ein fehlender Unterordner wird angelegt; die
+  Freigabe selbst muss es geben. Die Wurzel der Art `verzeichnis` legt Kontor nie an.
+- `PUT` ohne `passwort` (oder leer) behält das gespeicherte; Antworten und Fehlermeldungen enthalten das Passwort nie
+  (`passwort_gesetzt`). `DELETE` entfernt Einstellungen und Passwort; die Dateien auf dem Share bleiben.
+
+### 9.2 Ablage auf dem Share
+
+- `<wurzel>/<pfad>/kontor-sicherung/<modus>/<ablage>/` mit `modus` `echt` bzw. `mock`. `<ablage>` ist die Kennung
+  der lokalen Ablage (16 Hex-Zeichen, in `punkte.json`, angelegt beim Einrichten oder ersten Spiegeln).
+- Inhalt: dieselben Punktdateien wie lokal (Name und Bytes gleich), `punkte.json` (Abzug des lokalen Verzeichnisses)
+  und `ablage.json` (`ablage`, `modus`, `rechner`, `angelegt`, `kontor_version`).
+- Eine neu installierte Instanz hat eine neue Ablage und schreibt nie in den Ordner einer anderen.
+
+### 9.3 Spiegeln
+
+- **Wann:** Der Stundenlauf des Dienstes (D-307) prüft jede Minute, ob sich `punkte.json` seit dem letzten
+  erfolgreichen Spiegeln geändert hat oder Dateien ausstehen, und spiegelt dann. Damit kommen auch Punkte von Hand,
+  vor Wiederherstellung und vom systemd-Timer spätestens eine Minute nach dem Anlegen auf den Share. Nach einem
+  Fehler wird frühestens nach 15 Minuten wieder versucht. Ohne Stundenlauf im Dienst (`KONTOR_SICHERUNG_IM_DIENST=0`)
+  wird nur auf Anforderung gespiegelt. Der Lauf der Kommandozeile spiegelt nicht (er hat keinen Zugriff auf das
+  Passwort).
+- **Ablauf:** fehlende Dateien hochladen (temporärer Name, umbenennen), jede wieder lesen und mit SHA-256 vergleichen,
+  danach `punkte.json`, zuletzt Dateien von Punkten entfernen, die es lokal nicht mehr gibt (Ausdünnen). Es wird nur
+  im Ordner der eigenen Ablage geschrieben oder gelöscht.
+- **Fehler** halten keinen lokalen Punkt auf. Codes: `share_nicht_erreichbar`, `share_anmeldung`, `share_freigabe`,
+  `share_schreiben`, `share_verschluesselung`, `geheimnisse_gesperrt`, `passwort_fehlt`.
+- Der Zustand (`spiegel.json` im lokalen Ablageverzeichnis) hält die bestätigten Dateien; daraus folgen
+  `ausstehend` und je Punkt `auf_share`, ohne den Share zu fragen.
+
+### 9.4 Schnittstelle
+
+- `GET /api/sicherung/share`: `eingerichtet`, Felder aus 9.1 ohne Passwort, `passwort_gesetzt`, `ziel` (Anzeige,
+  z. B. `\\nas\Sicherung\kontor`), `ablage`, `stand`.
+- `PUT /api/sicherung/share` (422 bei ungültigen Feldern), `DELETE /api/sicherung/share` (204).
+- `POST /api/sicherung/share/pruefen` mit Einstellungen (ohne Körper: die gespeicherten): schreibt, liest und löscht
+  eine Probedatei; `{ok, fehler: {code, text} | null}`.
+- `POST /api/sicherung/share/spiegeln`: Lauf nach 9.3; Antwort `stand`. Ohne Einrichtung 409
+  `share_nicht_eingerichtet`; ein Fehler des Shares ist kein HTTP-Fehler, sondern steht in `fehler`.
+- `stand`: `{eingerichtet, zuletzt_versuch, zuletzt_gespiegelt, ausstehend, fehler: {code, text, seit} | null}`.
+  `GET /api/sicherung/punkte` enthält ihn als `share` und je Punkt `auf_share`.
+- `GET /api/sicherung/share/ablagen`: `{ablagen: [{ablage, diese, rechner, angelegt, punkte, neuester, groesse}]}`,
+  diese zuerst, sonst neueste zuerst; nur Ordner mit gültiger Kennung im eigenen Modus.
+- `GET /api/sicherung/share/ablagen/{ablage}/punkte`: `{ablage, punkte: [{kennung, zeitpunkt, marken, name, anker,
+  groesse}]}`, neueste zuerst; 404 `nicht_gefunden`.
+- `GET …/punkte/{kennung}/datei`: eigenständige Sicherungsdatei (8 des Konzepts), aus der Kette auf dem Share
+  hergestellt und gegen den Prüfwert geprüft.
+- `POST …/punkte/{kennung}/einspielen?trocken=true|bestaetigt=true`: wie das Einspielen einer Datei (Ablauf 5.1:
+  vorher gesichert, alles ersetzt, geprüft); der neue Anker trägt die Marke `aus_share`. Fehlt eine Datei der Kette
+  oder stimmt eine Prüfsumme nicht: 409 `punkt_nicht_herstellbar`, nichts geändert. Geht auch in einer frisch
+  installierten Instanz und wenn die lokale Datei fehlt.

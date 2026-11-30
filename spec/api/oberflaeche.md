@@ -3963,3 +3963,23 @@ der Fenstertitel auf `/berichte` ohne `art` bleibt „Berichte“. Entfallen: `b
 - `bericht-diagramm` (`data-reihen`), Tabelle `bericht-tabelle` mit `bericht-zeile-<stichtag>` wie bisher, bei mehr als
   einem Konto zusätzlich die Spalte „Summe“; Einzelbuchungen (`bericht-aufklappen-<i>`, `bericht-details-<i>`,
   `bericht-buchung-…`) und Zoom (`bericht-zoom-hinweis`) wie 31.
+
+## 61. Share auf der Seite Sicherungspunkte (Feature `sicherung-smb`, D-340, ergänzt 49)
+
+- Dritte Kachel `sicherung-share` (`data-zustand` `ok`/`offen`/`fehler`): ohne Einrichtung Hinweis und Knopf
+  `share-einrichten` („Share einrichten …“); sonst Ziel (`share-ziel`), Stand (`share-stand`, bei Fehler mit
+  `role="alert"`) und die Knöpfe `share-spiegeln` („Jetzt übertragen“), `share-wiederherstellen`, `share-einrichten`
+  („Einstellungen …“). Die Speicherkachel nennt den Share, wenn er eingerichtet ist.
+- Zeile eines Punkts: Hinweis `punkt-share-<kennung>` („auf dem Share“), wenn `auf_share`. Marke `aus_share` („Aus
+  Share“).
+- Fenster `share-dialog`: Art (`share-art-smb`, `share-art-verzeichnis`), Felder `share-server`, `share-port`,
+  `share-freigabe`, `share-pfad`, `share-benutzer`, `share-passwort` (Typ password, nie vorbelegt; Platzhalter
+  nennt ein gespeichertes Passwort), unter „Erweitert“ `share-domaene` und `share-verschluesseln`; bzw.
+  `share-verzeichnis`. Knöpfe `share-speichern` (speichert und spiegelt), `share-pruefen` (Ergebnis in
+  `share-pruefung` mit `data-ok`), `share-entfernen` (mit Rückfrage).
+- Fenster `share-wiederherstellen-dialog`: Ablagen (`share-ablagen` mit `data-geladen`; je Ablage ein Knopf
+  `share-ablage-<ablage>`, „Diese Installation“ bzw. „Frühere Installation auf …“), Punkte der gewählten Ablage
+  (`share-punkt-<kennung>` mit `share-einspielen-<kennung>` und Herunterladen). Einspielen macht erst einen Probelauf
+  (Ergebnis in `share-wirkung`), dann die Rückfrage, dann Ablauf 5.1.
+- Einstellungen › Daten und Sicherung: Eintrag `share` (Suche: smb, nas, netzlaufwerk, freigabe …) mit Verweis auf
+  die Seite; der Stand des Bereichs nennt einen Fehler des Shares.

@@ -400,3 +400,12 @@ Geprüft: `tests/core/test_demodaten.py`, `tests/test_demodaten_eigen.py`,
   Tagesdateien bleiben liegen und lassen sich über „Sicherung einspielen“ verwenden.
 - Aufbewahrung über `KONTOR_SICHERUNG_STUNDEN`, `_TAGE`, `_WOCHEN`, `_MONATE`, `KONTOR_PROTOKOLL_STUNDEN`
   (0–720, `sicherungspunkte.md` 8).
+
+## 13. Share für die Sicherungspunkte (Feature `sicherung-smb`, D-340)
+
+- Neue Abhängigkeit `smbprotocol` (reines Python); das Update installiert sie mit dem Wheel.
+- Art `smb`: keine Änderung an systemd nötig (`RestrictAddressFamilies` erlaubt AF_INET/AF_INET6). Kontor verbindet
+  sich nur mit dem eingerichteten Server.
+- Art `verzeichnis`: Der Pfad liegt wegen `ProtectSystem=strict` außerhalb der schreibbaren Pfade des Dienstes; er
+  braucht ein Drop-in mit `ReadWritePaths=<pfad>` und das Einhängen durch das System (fstab oder `.mount`-Unit).
+- Gespiegelt wird vom Dienst (Stundenlauf, `betrieb.md` 12 und D-307), nicht vom systemd-Timer.

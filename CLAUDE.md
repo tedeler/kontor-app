@@ -79,6 +79,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `src/kontor/bestellmail.py` | Feature amazon-bestellnummer (D-208): Mails mit der Amazon-Bestellnummer einer Buchung als Dokumente anhängen (`mail_bestellnummer`), Tabelle `bestellmail` als Betriebszustand; Aufruf über `abgleich.nach_ereignis` |
 | `src/kontor/berichte.py`, `export.py` | M5: Kontostandsverlauf, Einnahmen/Ausgaben; CSV- und PDF-Export (reportlab) der Buchungsliste |
 | `src/kontor/sicherungspunkte.py` | D-302: Sicherungspunkte (Zeilendifferenzen, Anker, Prüfwert, Ausdünnen, Prüflauf, Herstellen als Sicherungsdatei, Einspielen nach `sicherungspunkte.md` 5.1); Seite `app/sicherung.js`; Kommandozeile `python -m kontor.sicherung stunde` |
+| `src/kontor/sicherung_share.py` | D-340: Spiegel der Sicherungspunkte auf einem Share (`smb` über smbprotocol, `verzeichnis`), Einstellungen in `meta` (`share`), Passwort `share-passwort`; Spiegeln aus `Stundenlauf.einmal`, Liste und Einspielen aus dem Share; Oberfläche `app/sicherungshare.js` |
 | `src/kontor/nachweis.py` | Feature nachweis-pdf (D-303): Nachweis markierter Buchungen eines Bankkontos als PDF im Stil eines Kontoauszugs (`erstellen`, `angaben`, `hinweis` = Vergleich mit dem Bankumsatz), nur lesend; Download über `nachweisErstellen` in `app/konto.js` (ohne Dialog, D-316). `bankumsatz.py`: Umsätze, wie die Bank sie lieferte, je Kennung (Tabelle `bank_umsatz`, Betriebszustand, von `sync` gefüllt) |
 | `src/kontor/kategorienuebersicht.py` | Feature kategorien-uebersicht (D-311): Beträge je Kategorie für die Kategorienseite (`GET /api/kategorien/uebersicht`), nur lesend; Seite `app/kategorien.js` (Kennzahlen, Suche, Zeitraum, Sortierung), Baum mit Werten in `kategorienBaum` (`baum.js`). Der Nachweis (`nachweis.py`) nimmt seit D-311 auch Kategorien |
 | `src/kontor/sicherung.py` | M9: Datensicherung (eigenes Schema der Sicherungsdatei `SPALTEN`, Version `SCHEMAVERSION`), Prüfung nach sicherung.md 5.1, Inhaltsprüfung in einer App-Datenbank im Arbeitsspeicher, Probelauf, Einspielen |
@@ -329,6 +330,13 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 - Das Änderungsprotokoll wird gekürzt (`protokoll.kuerzen`): Nichts darf ältere Protokolleinträge als dauerhafte
   Quelle voraussetzen. Herkunft angelegter Buchungen über `buchung_herkunft`.
 - Sperrenfolge: erst `Ablage.gesperrt()` (Dateisperre), dann eine Schreibtransaktion der Datenbank, nie umgekehrt.
+
+## Hinweise zum Share der Sicherungspunkte (Feature `sicherung-smb`, D-340)
+
+- Auf dem Share nur im Ordner der eigenen Ablage schreiben oder löschen (`kontor-sicherung/<modus>/<ablage>/`).
+- Fremde Ausnahmetexte der SMB-Bibliothek nie weitergeben; Fehler nur als feste Codes (`ShareFehler`). Das Passwort
+  steht nie in Antworten, Logs oder `repr()`.
+- Eine neue Marke eines Punkts in `sicherungspunkte.MARKEN`, `openapi.yaml` (Enum) und `MARKEN` in `app/sicherung.js`.
 
 ## Hinweise zu den Regelgruppen (Feature `regelgruppen`, D-295)
 

@@ -5291,3 +5291,35 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   Buchungen mit neutralem Eigenkapital zählen nicht, sonst würde ein Anfangsbestand als Sparen erscheinen.
 - **Kreditkartenkäufe** auf einem gewählten Kreditkonto erscheinen als „Neue Schulden“, ihr Ausgleich vom Girokonto als
   „Tilgung“; über einen Monat heben sie sich meist auf.
+
+## D-340 Sicherungspunkte zusätzlich auf einem SMB-Share (Feature `sicherung-smb`, 2026-11-30)
+
+- **Anlass (Auftraggeber):** „Setze eine Sicherungsmethode auf einem SMB-Share um. Datenpunkte werden lokal und auch im
+  Share gesichert. Eine Wiederherstellung aus dem Share ist möglich.“ Ersetzt „Sicherungen liegen nur auf dem Server“
+  aus dem Konzept von D-302.
+- **Abgestimmt (Auftraggeber):** Kontor spricht SMB selbst (Zugangsdaten in der Oberfläche, Passwort im
+  Geheimnisspeicher); auf dem Share liegt ein Spiegel der Punktdateien (keine zusätzlichen vollen Dateien); übertragen
+  wird nach jedem neuen Punkt; wiederherstellen geht auch in einer frisch installierten Instanz.
+- **Ordner je Ablage** (`kontor-sicherung/<modus>/<ablage>/`): Eine Neuinstallation mit leerer Ablage dürfte sonst
+  beim ersten Spiegeln die Dateien der alten Installation als „ausgedünnt“ löschen. So schreibt jede Installation nur
+  in ihren eigenen Ordner, und die alten bleiben lesbar. Nachteil: Ordner früherer Installationen räumt Kontor nicht
+  auf. Wird ein Sicherungsverzeichnis samt `punkte.json` auf einen zweiten Server kopiert, teilen sich beide die
+  Kennung – nicht vorgesehen.
+- **Auslösung im Stundenlauf des Dienstes** (jede Minute: geänderte `punkte.json` oder ausstehende Dateien) statt
+  Aufrufen an jeder Stelle, die einen Punkt anlegt. Der Timer-Prozess hat keinen Zugriff auf das Passwort (D-251), der
+  Dienst schon (auch unter dem Geheimnisschutz nach dem Entsperren). Neue Punkte sind spätestens nach einer Minute
+  auf dem Share; nach einem Fehler alle 15 Minuten ein neuer Versuch.
+- **Jede hochgeladene Datei wird gelesen und verglichen** (SHA-256), erst dann gilt sie als gespiegelt. Bei Punkten
+  von wenigen KB kostet das kaum etwas; ein stilles Schreibproblem fällt so sofort auf statt erst beim
+  Wiederherstellen.
+- **SMB-Verschlüsselung ist Vorgabe** (abschaltbar unter „Erweitert“): Die Punkte enthalten den ganzen Buchbestand.
+  Ältere Geräte ohne SMB 3 melden `share_verschluesselung`.
+- **Zusätzlich die Art `verzeichnis`** (eingehängter Share): kostet wenig, deckt NFS oder schon eingehängte Freigaben
+  ab und erlaubt die Core-Tests ohne Netz. Die Wurzel legt Kontor nie an, damit ein nicht eingehängter Share nicht
+  stillschweigend auf die lokale Platte schreibt.
+- **Einspielen vom Share** stellt die Kette in einem temporären Verzeichnis her und läuft dann wie das Einspielen
+  einer Datei (Ablauf 5.1, Marke `aus_share`). Die Punkte einer fremden Ablage werden nicht in die lokale Zeitleiste
+  übernommen; sie bleiben auf dem Share erreichbar.
+- **Tests:** `tests/core/test_sicherung_share.py` (Art `verzeichnis`), `tests/test_sicherung_share_smb.py` gegen
+  Samba auf Loopback (in der CI im Job „eigene“ mit `sudo`, Pflicht über `KONTOR_TESTS_SMB_PFLICHT=1`),
+  `tests/test_browser_sicherung_share.py`. `openapi.yaml` 2.32.0.
