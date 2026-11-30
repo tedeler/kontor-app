@@ -36,7 +36,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import sicherungspunkte, sonderposten, umbuchung
+from . import analysen, sicherungspunkte, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -1721,7 +1721,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         return await lesen(monatsbericht.bericht, monat, konto_ids, heute, modus)
 
     def _auswertung(name: str):
-        funktion, erlaubt, lesen_argumente = auswertungen.BERICHTE[name]
+        funktion, erlaubt, lesen_argumente = {**auswertungen.BERICHTE, **analysen.BERICHTE}[name]
 
         @endpunkt("GET", f"/api/berichte/{name}")
         async def bericht(request: Request):
@@ -1733,7 +1733,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             q.pruefen()
             return await lesen(funktion, *argumente)
 
-    for _name in auswertungen.BERICHTE:
+    for _name in (*auswertungen.BERICHTE, *analysen.BERICHTE):   # analysen: Feature statistik (D-340)
         _auswertung(_name)
 
     def _exportname(endung: str) -> str:
