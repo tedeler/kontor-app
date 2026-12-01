@@ -36,7 +36,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, sicherungspunkte, sonderposten, umbuchung
+from . import analysen, sicherung_share, sicherungspunkte, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -275,6 +275,12 @@ WIEDERKEHREND_FILTER = {"modus": S("enum", pflicht=True, werte=wiederkehrend.MOD
                         "toleranz_prozent": S("int", nullbar=True), "mindestbetrag": S("int", nullbar=True)}
 PUNKT_ANLEGEN = {"name": S("str", nullbar=True, strip=True, max_len=100)}
 PUNKT_AENDERN = {"name": S("str", nullbar=True, strip=True, max_len=100), "angeheftet": S("bool")}
+SHARE = {"art": S("enum", pflicht=True, werte=("smb", "verzeichnis")),   # D-341, fachlich in sicherung_share.pruefen
+         "server": S("str", nullbar=True, max_len=253), "port": S("int", nullbar=True),
+         "freigabe": S("str", nullbar=True, max_len=80), "pfad": S("str", nullbar=True, max_len=400),
+         "benutzer": S("str", nullbar=True, max_len=80), "domaene": S("str", nullbar=True, max_len=80),
+         "passwort": S("str", nullbar=True, max_len=1024), "verschluesseln": S("bool"),
+         "verzeichnis": S("str", nullbar=True, max_len=1024)}
 PUNKT_KENNUNG = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$")
 LERN_EINSTELLUNGEN = {"schwelle_promille": S("int"), "regeln_automatisch": S("bool")}
 DUBLETTE_AUFLOESEN = {
@@ -436,7 +442,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     zustellung = sync.zustellung
     maildienst = sync.mail
     updates = aktualisierung.UpdateDienst(config)  # D-107: Betriebszustand, nur im Arbeitsspeicher
-    stundenlauf = sicherungspunkte.Stundenlauf(config, sync.jetzt)
+    stundenlauf = sicherungspunkte.Stundenlauf(config, sync.jetzt, sync.geheimnisse)
 
     @contextlib.asynccontextmanager
     async def lebensdauer(_app):
@@ -2127,7 +2133,13 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     async def sicherungspunkte_liste(request: Request):
         def f():
             pw = sicherungspunkte.aktueller_pruefwert(config)
-            return sicherungspunkte.liste(sicherungspunkte.Ablage(config), sync.jetzt(), pw)
+            aus = sicherungspunkte.liste(sicherungspunkte.Ablage(config), sync.jetzt(), pw)
+            eingerichtet = sicherung_share.eingerichtet(config)   # D-341
+            aus["share"] = sicherung_share.stand(config, eingerichtet)
+            gespiegelt = sicherung_share.auf_share(config) if eingerichtet else set()
+            for m in aus["punkte"]:
+                m["auf_share"] = m["kennung"] in gespiegelt
+            return aus
         return await run_in_threadpool(f)
 
     @endpunkt("POST", "/api/sicherung/punkte")
@@ -2203,6 +2215,114 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
                                 "Der Wechsel ersetzt den gesamten Bestand; bitte ausdrücklich bestätigen.")
             with sync.ohne_lauf(), maildienst.ohne_abruf():
                 return sicherungspunkte.einspielen(config, s, sync.jetzt(), sync.jetzt_text(), ziel=ziel)
+        return await run_in_threadpool(f)
+
+    # ------------------------------------------------- Share für die Sicherungspunkte (D-341, sicherungspunkte.md 9)
+    def share_sicht(con) -> dict:
+        e = sicherung_share.einstellungen(con)
+        if e is None:
+            return {"eingerichtet": False, "ablage": sicherung_share.ablage_kennung(config, anlegen=False),
+                    "stand": sicherung_share.stand(config, False)}
+        gesetzt = con.execute("SELECT 1 FROM geheimnis WHERE name = ?",
+                              (sicherung_share.GEHEIMNIS,)).fetchone() is not None
+        felder = ("server", "port", "freigabe", "pfad", "benutzer", "domaene", "verschluesseln", "verzeichnis")
+        return dict({k: e.get(k) for k in felder}, eingerichtet=True, art=e["art"],
+                    passwort_gesetzt=gesetzt if e["art"] == "smb" else False, ziel=sicherung_share.ziel_text(e),
+                    ablage=sicherung_share.ablage_kennung(config, anlegen=False),
+                    stand=sicherung_share.stand(config, True))
+
+    def share_ziel():
+        try:
+            return sicherung_share.ziel_aus_db(config, sync.geheimnisse)
+        except sicherung_share.ShareFehler as f:
+            raise ApiFehler(409, f.code, f.text) from None
+
+    def share_kennung(request: Request) -> tuple[str, str]:
+        a = request.path_params["ablage"]
+        if not sicherung_share.ABLAGE.match(a):
+            raise ApiFehler(404, "nicht_gefunden", "Die Ablage gibt es auf dem Share nicht.")
+        return a, kennung(request)
+
+    @endpunkt("GET", "/api/sicherung/share")
+    async def share_lesen(request: Request):
+        return await lesen(share_sicht)
+
+    @endpunkt("PUT", "/api/sicherung/share")
+    async def share_setzen(request: Request):
+        d = await koerper(request, SHARE)   # Fehlermeldungen enthalten übergebene Werte nie
+        e = sicherung_share.pruefen(d)
+        passwort = d.get("passwort") or None
+
+        def f(con):
+            sicherung_share.speichern(con, sync.geheimnisse, e, passwort)
+        await schreiben(f)
+        await run_in_threadpool(sicherung_share.ablage_kennung, config)
+        return await lesen(share_sicht)
+
+    @endpunkt("DELETE", "/api/sicherung/share", 204)
+    async def share_entfernen(request: Request):
+        await schreiben(lambda con: sicherung_share.entfernen(con, sync.geheimnisse))
+
+    @endpunkt("POST", "/api/sicherung/share/pruefen")
+    async def share_pruefen(request: Request):
+        roh = await request.body()
+        if roh.strip():
+            d = await koerper(request, SHARE)
+            e = sicherung_share.pruefen(d)
+
+            def bauen(con):
+                pw = d.get("passwort") or None
+                if pw is None and e["art"] == "smb":
+                    pw = sync.geheimnisse.lesen(con, sicherung_share.GEHEIMNIS)
+                return sicherung_share.ziel_bauen(e, pw)
+            ziel = await lesen(bauen)
+        else:
+            ziel = await run_in_threadpool(share_ziel)
+        return await run_in_threadpool(sicherung_share.verbindung_pruefen, ziel)
+
+    @endpunkt("POST", "/api/sicherung/share/spiegeln")
+    async def share_spiegeln(request: Request):
+        return await run_in_threadpool(sicherung_share.spiegeln_jetzt, config, sync.jetzt(), sync.geheimnisse)
+
+    @endpunkt("GET", "/api/sicherung/share/ablagen")
+    async def share_ablagen(request: Request):
+        return await run_in_threadpool(lambda: sicherung_share.ablagen(config, share_ziel()))
+
+    @endpunkt("GET", "/api/sicherung/share/ablagen/{ablage}/punkte")
+    async def share_punkte(request: Request):
+        a = request.path_params["ablage"]
+        return await run_in_threadpool(lambda: sicherung_share.punkte(config, share_ziel(), a))
+
+    @endpunkt("GET", "/api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/datei")
+    async def share_datei(request: Request):
+        a, k = share_kennung(request)
+        daten, name = await run_in_threadpool(lambda: sicherung_share.sicherungsdatei(config, share_ziel(), a, k))
+        return Response(daten, media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"})
+
+    @endpunkt("POST", "/api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/einspielen")
+    async def share_einspielen(request: Request):
+        a, k = share_kennung(request)
+        q = Query(request.query_params)
+        trocken = bool(q.wahrheitswert("trocken"))
+        bestaetigt = bool(q.wahrheitswert("bestaetigt"))
+        q.pruefen()
+
+        def f():
+            s = sicherung_share.vorbereiten(config, share_ziel(), a, k)
+            if s.manifest["modus"] != modus:
+                raise ApiFehler(409, "sicherung_modus", "Die Sicherung passt nicht zum Modus dieser Instanz.")
+            if trocken:
+                con = db.verbinde(pfad)
+                try:
+                    return sicherung.probelauf(con, s)
+                finally:
+                    con.close()
+            if not bestaetigt:
+                raise ApiFehler(409, "bestaetigung_erforderlich",
+                                "Das Einspielen ersetzt den gesamten Bestand; bitte ausdrücklich bestätigen.")
+            with sync.ohne_lauf(), maildienst.ohne_abruf():
+                return sicherungspunkte.einspielen(config, s, sync.jetzt(), sync.jetzt_text(), marke="aus_share")
         return await run_in_threadpool(f)
 
     # --------------------------------------------------------- Dubletten

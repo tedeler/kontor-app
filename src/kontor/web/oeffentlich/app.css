@@ -2105,3 +2105,13 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .mb-muster-tag .mb-kurz { display: none; }
 [data-layout="mobil"] .mb-muster-tag .mb-lang { display: none; }
 [data-layout="mobil"] .mb-muster-tag .mb-kurz { display: inline; }
+/* D-341: Share für die Sicherungspunkte */
+.share-art { border: 0; padding: 0; margin: 0 0 .6rem; display: flex; flex-direction: column; gap: .3rem; }
+.share-art legend { font-weight: 600; margin-bottom: .2rem; }
+.share-ablagen { display: flex; flex-direction: column; gap: .3rem; margin: .4rem 0 .8rem; }
+.share-ablage { text-align: left; }
+.share-ablage[aria-pressed="true"] { border-color: var(--akzent); box-shadow: inset 3px 0 0 var(--akzent); }
+[data-testid="share-ziel"] { word-break: break-all; }
+.share-punkte .pr-zeile { grid-template-columns: 8.5rem minmax(0, 1fr) auto; }
+.share-punkte .pr-zeit { white-space: nowrap; }
+.share-punkte .pr-aktionen { opacity: 1; }

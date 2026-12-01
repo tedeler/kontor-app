@@ -43,8 +43,8 @@ log = logging.getLogger("kontor.sicherungspunkte")
 FORMAT = "kontor-punkt"
 FORMATVERSION = 1
 BEGLEIT = ("id_zaehler", "sync_konto_zustand")   # nicht im Prüfwert, vollständig in jedem Punkt (2.3)
-MARKEN = ("stuendlich", "von_hand", "vor_wiederherstellung", "aus_datei", "vor_update")
-GESCHUETZT = ("von_hand", "vor_wiederherstellung", "aus_datei", "vor_update")
+MARKEN = ("stuendlich", "von_hand", "vor_wiederherstellung", "aus_datei", "vor_update", "aus_share")
+GESCHUETZT = ("von_hand", "vor_wiederherstellung", "aus_datei", "vor_update", "aus_share")
 SCHUTZ_TAGE = 30
 Zustand = dict[str, dict[str, tuple]]
 Hashes = dict[str, dict[str, str]]
@@ -225,9 +225,9 @@ def _entpacken(daten: bytes) -> dict:
 class Ablage:
     """Verzeichnis der Sicherungspunkte eines Modus samt Angaben (``punkte.json``)."""
 
-    def __init__(self, config: KontorConfig) -> None:
+    def __init__(self, config: KontorConfig, pfad: pathlib.Path | None = None) -> None:
         self.config = config
-        self.pfad = config.sicherungspunkte_verzeichnis
+        self.pfad = pfad if pfad is not None else config.sicherungspunkte_verzeichnis   # D-341: auch eine Kopie
         self._stand: dict | None = None
         self._cache: dict[str, Zustand] = {}
 
@@ -756,7 +756,7 @@ def _ablage_gesperrt(config: KontorConfig) -> Iterator[Ablage]:
 
 
 def einspielen(config: KontorConfig, s: sicherung.Sicherung, jetzt: dt.datetime, zeitpunkt: str,
-               ziel: str | None = None) -> dict:
+               ziel: str | None = None, marke: str = "aus_datei") -> dict:
     """Ablauf 5.1: bestehenden Stand sichern, alles löschen, ``s`` einspielen, prüfen; Bezugspunkt setzen."""
     soll = soll_pruefwert(s)
     with _ablage_gesperrt(config) as ab:
@@ -782,7 +782,7 @@ def einspielen(config: KontorConfig, s: sicherung.Sicherung, jetzt: dt.datetime,
             else:
                 con.execute("BEGIN")
                 try:
-                    punkt_anlegen(ab, con, jetzt, "aus_datei", anker=True)
+                    punkt_anlegen(ab, con, jetzt, marke, anker=True)
                 finally:
                     con.execute("ROLLBACK")
         finally:
@@ -923,19 +923,25 @@ class Stundenlauf:
 
     TAKT = 60.0
 
-    def __init__(self, config: KontorConfig, jetzt: Callable[[], dt.datetime]) -> None:
+    def __init__(self, config: KontorConfig, jetzt: Callable[[], dt.datetime], geheimnisse: Any = None) -> None:
         import threading
 
         self.config = config
         self.jetzt = jetzt
+        self.geheimnisse = geheimnisse   # D-341: Passwort des Shares (entsperrter Speicher des Dienstes)
         self._stopp = threading.Event()
         self._thread: threading.Thread | None = None
 
     def einmal(self) -> dict | None:
         jetzt = self.jetzt()
-        if not faellig(self.config, jetzt):
-            return None
-        return stunde(self.config, jetzt=jetzt)
+        aus = stunde(self.config, jetzt=jetzt) if faellig(self.config, jetzt) else None
+        from . import sicherung_share   # D-341: neue Punkte (auch von Hand oder vom Timer) auf den Share spiegeln
+
+        try:
+            sicherung_share.bei_bedarf_spiegeln(self.config, jetzt, self.geheimnisse)
+        except Exception:  # noqa: BLE001 - lokale Punkte gehen vor; der Fehler steht im Stand des Spiegels
+            log.exception("Fehler beim Spiegeln auf den Share")
+        return aus
 
     def starten(self) -> None:
         import threading

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.32.0
+  version: 2.33.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -2781,6 +2781,173 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/sicherung/share:
+    get:
+      tags: [sicherung]
+      operationId: shareLesen
+      summary: "D-341: Einstellungen und Stand des Shares (ohne Passwort)"
+      responses:
+        "200":
+          description: Einstellungen
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ShareEinstellungen"}
+    put:
+      tags: [sicherung]
+      operationId: shareSetzen
+      summary: "D-341: Share einrichten oder ändern (Betriebszustand; Passwort in den Geheimnisspeicher)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ShareEingabe"}
+      responses:
+        "200":
+          description: gespeichert
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ShareEinstellungen"}
+        "409":
+          description: "`geheimnis_schluessel_ungueltig`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+    delete:
+      tags: [sicherung]
+      operationId: shareEntfernen
+      summary: "D-341: Einstellungen und Passwort entfernen; Dateien auf dem Share bleiben"
+      responses:
+        "204": {description: entfernt}
+
+  /api/sicherung/share/pruefen:
+    post:
+      tags: [sicherung]
+      operationId: sharePruefen
+      summary: "D-340: Verbindung prüfen (schreiben, lesen, löschen); ohne Körper die gespeicherten Einstellungen"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/ShareEingabe"}
+      responses:
+        "200":
+          description: Ergebnis
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, fehler]
+                properties:
+                  ok: {type: boolean}
+                  fehler: {oneOf: [{type: object}, {type: "null"}]}
+        "409":
+          description: "`share_nicht_eingerichtet`, `geheimnisse_gesperrt`, `passwort_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/sicherung/share/spiegeln:
+    post:
+      tags: [sicherung]
+      operationId: shareSpiegeln
+      summary: "D-341: jetzt spiegeln; ein nicht erreichbarer Share ist kein HTTP-Fehler, sondern steht in `fehler`"
+      responses:
+        "200":
+          description: Stand nach dem Lauf
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ShareStand"}
+        "409":
+          description: "`share_nicht_eingerichtet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/sicherung/share/ablagen:
+    get:
+      tags: [sicherung]
+      operationId: shareAblagen
+      summary: "D-341: Ablagen auf dem Share (diese und frühere Installationen)"
+      responses:
+        "200":
+          description: Ablagen, diese zuerst, sonst neueste zuerst
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ablagen]
+                properties:
+                  ablagen:
+                    type: array
+                    items:
+                      type: object
+                      required: [ablage, diese, rechner, angelegt, punkte, neuester, groesse]
+        "409":
+          description: "`share_nicht_eingerichtet`, `share_nicht_erreichbar`, `share_anmeldung`, …"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/sicherung/share/ablagen/{ablage}/punkte:
+    get:
+      tags: [sicherung]
+      operationId: shareAblagePunkte
+      summary: "D-341: Punkte einer Ablage auf dem Share, neueste zuerst"
+      parameters:
+        - {name: ablage, in: path, required: true, schema: {type: string}}
+      responses:
+        "200":
+          description: Punkte
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ablage, punkte]
+                properties:
+                  ablage: {type: string}
+                  punkte:
+                    type: array
+                    items:
+                      type: object
+                      required: [kennung, zeitpunkt, marken, name, anker, groesse]
+        "404": {description: "`nicht_gefunden`", content: {application/json: {schema: {$ref: "#/components/schemas/Fehler"}}}}
+        "409": {description: "Share-Fehler, `punkt_nicht_herstellbar` (Verzeichnis beschädigt)", content: {application/json: {schema: {$ref: "#/components/schemas/Fehler"}}}}
+
+  /api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/datei:
+    get:
+      tags: [sicherung]
+      operationId: shareAblagePunktDatei
+      summary: "D-341: eigenständige Sicherungsdatei eines Punkts auf dem Share"
+      parameters:
+        - {name: ablage, in: path, required: true, schema: {type: string}}
+        - {name: kennung, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: ZIP, content: {application/zip: {schema: {type: string, format: binary}}}}
+        "404": {description: "`nicht_gefunden`", content: {application/json: {schema: {$ref: "#/components/schemas/Fehler"}}}}
+        "409": {description: "`punkt_nicht_herstellbar`, Share-Fehler", content: {application/json: {schema: {$ref: "#/components/schemas/Fehler"}}}}
+
+  /api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/einspielen:
+    post:
+      tags: [sicherung]
+      operationId: shareAblagePunktEinspielen
+      summary: "D-341: Punkt vom Share einspielen (Ablauf 5.1, neuer Anker mit Marke `aus_share`)"
+      parameters:
+        - {name: ablage, in: path, required: true, schema: {type: string}}
+        - {name: kennung, in: path, required: true, schema: {type: string}}
+        - {name: trocken, in: query, schema: {type: boolean}}
+        - {name: bestaetigt, in: query, schema: {type: boolean}}
+      responses:
+        "200":
+          description: Probelauf oder Ergebnis wie beim Einspielen einer Datei
+          content:
+            application/json:
+              schema: {type: object}
+        "404": {description: "`nicht_gefunden`", content: {application/json: {schema: {$ref: "#/components/schemas/Fehler"}}}}
+        "409": {description: "`bestaetigung_erforderlich`, `punkt_nicht_herstellbar`, `sicherung_modus`, Share-Fehler, Sperren wie 5.1", content: {application/json: {schema: {$ref: "#/components/schemas/Fehler"}}}}
         "422": {$ref: "#/components/responses/Validierung"}
 
   /api/sicherung/punkte/{kennung}:
@@ -8002,7 +8169,7 @@ components:
         zeitpunkt: {type: string}
         marken:
           type: array
-          items: {type: string, enum: [stuendlich, von_hand, vor_wiederherstellung, aus_datei, vor_update]}
+          items: {type: string, enum: [stuendlich, von_hand, vor_wiederherstellung, aus_datei, vor_update, aus_share]}
         name:
           oneOf:
             - {type: string}
@@ -8029,6 +8196,7 @@ components:
         vorwaerts: {type: boolean}
         verlassen: {type: boolean}
         neu: {type: boolean}
+        auf_share: {type: boolean, description: "D-341: Datei liegt bestätigt auf dem Share"}
 
     Sicherungspunkte:
       type: object
@@ -8053,6 +8221,7 @@ components:
           description: "D-307: Prüfungen ohne neuen Punkt der Stundenstufe, neueste zuerst"
           type: array
           items: {type: object}
+        share: {$ref: "#/components/schemas/ShareStand"}
         prueflauf:
           description: "Täglicher Prüflauf: {tag, zeitpunkt, fehler: [kennung]} oder null"
           oneOf:
@@ -8062,6 +8231,61 @@ components:
           oneOf:
             - {type: integer}
             - {type: "null"}
+
+    ShareStand:
+      type: object
+      description: "D-340 (sicherungspunkte.md 9.4): Stand des Spiegels, ohne Netz ermittelt"
+      required: [eingerichtet, zuletzt_versuch, zuletzt_gespiegelt, ausstehend, fehler]
+      properties:
+        eingerichtet: {type: boolean}
+        zuletzt_versuch: {oneOf: [{type: string}, {type: "null"}]}
+        zuletzt_gespiegelt: {oneOf: [{type: string}, {type: "null"}]}
+        ausstehend: {type: integer, minimum: 0}
+        fehler:
+          oneOf:
+            - type: object
+              required: [code, text, seit]
+              properties:
+                code: {type: string}
+                text: {type: string}
+                seit: {type: string}
+            - {type: "null"}
+
+    ShareEinstellungen:
+      type: object
+      description: "D-340 (sicherungspunkte.md 9.1): nie mit Passwort"
+      required: [eingerichtet, ablage, stand]
+      properties:
+        eingerichtet: {type: boolean}
+        art: {type: string, enum: [smb, verzeichnis]}
+        server: {oneOf: [{type: string}, {type: "null"}]}
+        port: {oneOf: [{type: integer}, {type: "null"}]}
+        freigabe: {oneOf: [{type: string}, {type: "null"}]}
+        pfad: {oneOf: [{type: string}, {type: "null"}]}
+        benutzer: {oneOf: [{type: string}, {type: "null"}]}
+        domaene: {oneOf: [{type: string}, {type: "null"}]}
+        verschluesseln: {oneOf: [{type: boolean}, {type: "null"}]}
+        verzeichnis: {oneOf: [{type: string}, {type: "null"}]}
+        passwort_gesetzt: {type: boolean}
+        ziel: {type: string}
+        ablage: {oneOf: [{type: string}, {type: "null"}]}
+        stand: {$ref: "#/components/schemas/ShareStand"}
+
+    ShareEingabe:
+      type: object
+      additionalProperties: false
+      required: [art]
+      properties:
+        art: {type: string, enum: [smb, verzeichnis]}
+        server: {oneOf: [{type: string, maxLength: 253}, {type: "null"}]}
+        port: {oneOf: [{type: integer, minimum: 1, maximum: 65535}, {type: "null"}]}
+        freigabe: {oneOf: [{type: string, maxLength: 80}, {type: "null"}]}
+        pfad: {oneOf: [{type: string, maxLength: 400}, {type: "null"}]}
+        benutzer: {oneOf: [{type: string, maxLength: 80}, {type: "null"}]}
+        domaene: {oneOf: [{type: string, maxLength: 80}, {type: "null"}]}
+        passwort: {oneOf: [{type: string, maxLength: 1024}, {type: "null"}], description: "nur schreiben; leer = behalten"}
+        verschluesseln: {type: boolean}
+        verzeichnis: {oneOf: [{type: string, maxLength: 1024}, {type: "null"}]}
 
     Zinsmethode:
       type: string

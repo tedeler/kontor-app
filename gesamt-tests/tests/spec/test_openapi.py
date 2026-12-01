@@ -68,7 +68,13 @@ OPERATIONEN_M9 = {("get", "/api/sicherung"), ("post", "/api/sicherung/einspielen
                   ("get", "/api/sicherung/punkte"), ("post", "/api/sicherung/punkte"),
                   ("patch", "/api/sicherung/punkte/{kennung}"), ("get", "/api/sicherung/punkte/{kennung}/chronik"),
                   ("get", "/api/sicherung/punkte/{kennung}/vergleich"), ("get", "/api/sicherung/punkte/{kennung}/datei"),
-                  ("post", "/api/sicherung/punkte/{kennung}/wechseln")}
+                  ("post", "/api/sicherung/punkte/{kennung}/wechseln"),
+                  # D-341: Share für die Sicherungspunkte (sicherungspunkte.md 9)
+                  ("get", "/api/sicherung/share"), ("put", "/api/sicherung/share"), ("delete", "/api/sicherung/share"),
+                  ("post", "/api/sicherung/share/pruefen"), ("post", "/api/sicherung/share/spiegeln"),
+                  ("get", "/api/sicherung/share/ablagen"), ("get", "/api/sicherung/share/ablagen/{ablage}/punkte"),
+                  ("get", "/api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/datei"),
+                  ("post", "/api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/einspielen")}
 
 OPERATIONEN_M5 = {
     ("get", "/api/kredite"), ("post", "/api/kredite"), ("post", "/api/kredite/tilgungsplan"),
