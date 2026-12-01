@@ -409,7 +409,7 @@ function schutzAbschnitt(st) {
 
 // ------------------------------------------------------------------ Daten und Sicherung
 function daten() {
-  const datei = h("input", { type: "file", tid: "sicherung-datei", accept: ".zip,application/zip" });
+  const datei = h("input", { type: "file", tid: "sicherung-datei", accept: ".zip,.sqlite,application/zip,application/vnd.sqlite3" });
   const ausgabe = h("div", { "aria-live": "polite" });
   const senden = (params) => {
     const fd = new FormData();

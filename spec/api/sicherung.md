@@ -483,3 +483,19 @@ Objektart.
   (Teil der Objektart `konto`). Der Kontotyp steht wie bisher in `konto.art`.
 - Die Form eines Kontos ohne Inhaber ist unverändert; `anzahl` und Inhaltsprüfsumme bleiben für Bestände ohne Inhaber
   gleich. Sicherungen der Schemaversion 1–11 werden ohne Inhaber gelesen (3.4): Einspielen entfernt vorhandene Inhaber.
+
+## 17. SQLite-Datei als Wiederherstellungsdatei (Feature `herstellen-skript`, D-343)
+
+- `POST /api/sicherung/einspielen` nimmt neben der ZIP-Datei eine SQLite-Datei an (erkannt an den ersten 16 Bytes
+  `SQLite format 3\0`). Sie enthält die Tabellen der Sicherungsdatei (2.2, Schema wie `kontor.sqlite`) und dazu die
+  Tabelle `kontor_manifest (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL)` mit genau den Schlüsseln `format`
+  (`kontor-sicherung`), `art` (`sqlite`), `formatversion`, `erstellt`, `modus`, `app_version`, `schemaversion`,
+  `pruefwert`, `punkt`, `erzeugt_mit`. Entsteht mit `kontor-herstellen.py` (`sicherungspunkte.md` 10).
+- Prüfung wie 5.1 mit diesen Abweichungen: Statt `anzahl`, `inhalt_sha256` und `datenbank_sha256` bildet Kontor den
+  Prüfwert (`sicherungspunkte.md` 1) aus dem Inhalt und vergleicht ihn mit `pruefwert`; Abweichung 422
+  `inhalt_pruefsumme`. Fehlt `kontor_manifest` oder ist es unvollständig: 422 `manifest_ungueltig`. Andere
+  zusätzliche Tabellen: 422 `datenbank_fremd` wie bisher.
+- Danach gilt die Datei wie eine ZIP-Sicherung: Das Manifest im Ergebnis (`manifest`) trägt `anzahl`,
+  `inhalt_sha256` (aus dem Inhalt gebildet) und `datenbank_sha256` (über die hochgeladene Datei). Probelauf,
+  Bestätigung, Modus und Ablauf 5.1 der Sicherungspunkte sind unverändert.
+- Eine Datei, die weder ZIP noch SQLite ist, bleibt 422 `kein_zip`.

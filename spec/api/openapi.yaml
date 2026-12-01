@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.33.0
+  version: 2.34.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -2690,6 +2690,8 @@ paths:
       operationId: sicherungEinspielen
       summary: Sicherung einspielen; ersetzt den gesamten fachlichen Zustand (sicherung.md 5)
       description: |
+        Datei: ZIP-Sicherung oder (D-343, sicherung.md 17) SQLite-Datei aus `kontor-herstellen.py` mit Tabelle
+        `kontor_manifest`; geprüft über den Prüfwert des Sicherungspunkts.
         Prüfreihenfolge: 422 `validierung`, 422 `sicherung_ungueltig`
         (`details.grund`), 409 `sicherung_modus`, dann nur ohne `trocken`:
         409 `bestaetigung_erforderlich`, 409 `sync_laeuft` bzw.

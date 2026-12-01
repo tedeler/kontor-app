@@ -483,7 +483,7 @@ def _oeffnen(daten: bytes) -> sqlite3.Connection:
     return con
 
 
-def _schema_pruefen(con: sqlite3.Connection, schemaversion: int) -> None:
+def _schema_pruefen(con: sqlite3.Connection, schemaversion: int, zusatz: tuple[str, ...] = ()) -> None:
     def fremd(meldung: str):
         _ungueltig("datenbank_fremd", f"kontor.sqlite passt nicht zum erwarteten Schema: {meldung}")
 
@@ -495,7 +495,8 @@ def _schema_pruefen(con: sqlite3.Connection, schemaversion: int) -> None:
         if typ == "table" and not name.startswith("sqlite_"):
             if not isinstance(sql, str) or not re.match(r"\s*CREATE\s+TABLE\b", sql, re.IGNORECASE):
                 fremd("unerlaubte Tabellenart.")
-            tabellen[name] = sql
+            if name not in zusatz:
+                tabellen[name] = sql
         elif typ == "table" and name != "sqlite_sequence":
             fremd("unerlaubte Systemtabelle.")
     if set(tabellen) != set(erwartet):
@@ -703,9 +704,76 @@ class Sicherung:
         return tuple(o for o in OBJEKTE if o in self.manifest["anzahl"])
 
 
+_SQLITE_MANIFEST = ("format", "art", "formatversion", "erstellt", "modus", "app_version", "schemaversion",
+                    "pruefwert", "punkt", "erzeugt_mit")
+
+
+def _sqlite_manifest(con: sqlite3.Connection) -> dict:
+    """D-343: Manifest einer hergestellten SQLite-Datei (Tabelle ``kontor_manifest``, sicherung.md 16)."""
+    def schlecht(meldung: str):
+        _ungueltig("manifest_ungueltig", f"kontor_manifest ist ungültig: {meldung}")
+
+    try:
+        info = [r[1] for r in con.execute('PRAGMA table_xinfo("kontor_manifest")')]
+        if info != ["schluessel", "wert"]:
+            schlecht("Tabelle fehlt.")
+        zeilen = con.execute("SELECT schluessel, wert FROM kontor_manifest").fetchall()
+    except sqlite3.DatabaseError:
+        schlecht("Tabelle unlesbar.")
+    m = {k: w for k, w in zeilen if isinstance(k, str) and isinstance(w, str)}
+    if len(m) != len(zeilen) or set(m) != set(_SQLITE_MANIFEST):
+        schlecht("Feld fehlt oder ist unbekannt.")
+    if m["format"] != FORMAT or m["art"] != "sqlite":
+        _ungueltig("format_unbekannt", "Die Datei ist keine Kontor-Sicherung.")
+    for feld in ("formatversion", "schemaversion"):
+        if not m[feld].isdigit() or int(m[feld]) < 1:
+            schlecht(feld)
+        m[feld] = int(m[feld])
+    try:
+        dt.datetime.strptime(m["erstellt"], "%Y-%m-%dT%H:%M:%SZ")
+    except ValueError:
+        schlecht("erstellt")
+    if m["modus"] not in ("echt", "mock"):
+        schlecht("modus")
+    if not m["app_version"] or not _SHA.match(m["pruefwert"]):
+        schlecht("pruefwert" if m["app_version"] else "app_version")
+    return m
+
+
+def _sqlite_pruefen(roh: bytes) -> Sicherung:
+    """D-343: SQLite-Datei aus ``kontor-herstellen.py``. Statt Anzahl und Inhaltsprüfsumme trägt sie den Prüfwert des
+    Sicherungspunkts; Kontor bildet ihn aus dem Inhalt neu und ergänzt danach das Manifest wie bei einer ZIP-Datei."""
+    if len(roh) > MAX_ENTPACKT:
+        _ungueltig("datenbank_ungueltig", "Die Datenbank ist zu groß.")
+    con = _oeffnen(roh)
+    try:
+        m = _sqlite_manifest(con)
+        if m["formatversion"] > FORMATVERSION or m["schemaversion"] > SCHEMAVERSION:
+            _ungueltig("version_nicht_unterstuetzt",
+                       "Die Sicherung stammt von einer neueren Kontor-Version und wird nicht unterstützt.")
+        _schema_pruefen(con, m["schemaversion"], zusatz=("kontor_manifest",))
+        zeilen = _zeilen_lesen(con, m["schemaversion"])
+    finally:
+        con.close()
+    formen = _inhalt_pruefen(zeilen)
+    from . import sicherungspunkte as sp   # Prüfwert wie bei den Sicherungspunkten (sicherungspunkte.md 1)
+
+    zustand = {t: {sp._schluessel(t, z): z for z in zeilen[t]} for t in SPALTEN}
+    if sp.pruefwert(sp.hashes(zustand)) != m["pruefwert"]:
+        _ungueltig("inhalt_pruefsumme", "Der Inhalt passt nicht zum Prüfwert des Sicherungspunkts.")
+    arten = vorhandene_arten(formen)
+    manifest = {"format": FORMAT, "formatversion": m["formatversion"], "erstellt": m["erstellt"], "modus": m["modus"],
+                "app_version": m["app_version"], "schemaversion": m["schemaversion"],
+                "anzahl": {o: len(formen[o]) for o in arten}, "inhalt_sha256": inhalt_sha256(formen, arten),
+                "datenbank_sha256": hashlib.sha256(roh).hexdigest()}
+    return Sicherung(manifest, zeilen, formen)
+
+
 def pruefen(roh: bytes) -> Sicherung:
     """sicherung.md 5.1 Schritt 2; wirft ApiFehler 422 ``sicherung_ungueltig`` mit ``details.grund``."""
     try:
+        if roh[:16] == b"SQLite format 3\x00":   # D-343: hergestellte SQLite-Datei statt ZIP
+            return _sqlite_pruefen(roh)
         manifest_roh, daten = _zip_lesen(roh)
         m = _manifest_pruefen(manifest_roh)
         if m["format"] != FORMAT:
