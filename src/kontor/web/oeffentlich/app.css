@@ -2086,7 +2086,26 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .mb-fuell-bestand { background: #3d8f99; }
 .mb-fuell-kredit { background: #8a5fbf; }
 
-/* D-340: Share für die Sicherungspunkte */
+/* Berichte mit statistischen Verfahren (Feature statistik, D-340) */
+.mb-satz { margin: 0 0 .6rem; line-height: 1.45; }
+.mb-tabelle tr.mb-gewaehlt td { background: color-mix(in srgb, var(--mb-fix) 12%, var(--hg)); }
+.mb-feld { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.mb-schwelle { width: 7rem; text-align: right; }
+.mb-schwelle[aria-invalid="true"] { border-color: var(--gefahr); }
+.mb-muster-raster { display: grid; gap: 3px; font-variant-numeric: tabular-nums; }
+.mb-muster-zeile { display: grid; grid-template-columns: 6.5rem repeat(4, minmax(0, 1fr)) minmax(0, .8fr); gap: 3px; align-items: stretch; }
+.mb-muster-kopf { font-size: .8rem; color: var(--text-2); text-align: center; }
+.mb-muster-tag { font-size: .85rem; align-self: center; }
+.mb-muster-zelle { text-align: center; padding: .45rem .2rem; border-radius: 4px; font-size: .85rem; }
+.mb-muster-zelle.mb-hitze-0 { background: var(--hg-2); }
+.mb-muster-schnitt { background: transparent; color: var(--text-2); }
+[data-layout="mobil"] .mb-muster-zeile { grid-template-columns: 2.4rem repeat(4, minmax(0, 1fr)) minmax(0, .9fr); }
+[data-layout="mobil"] .mb-muster-tag { font-size: .75rem; overflow: hidden; text-overflow: ellipsis; }
+[data-layout="mobil"] .mb-muster-zelle { font-size: .72rem; padding: .35rem .1rem; }
+.mb-muster-tag .mb-kurz { display: none; }
+[data-layout="mobil"] .mb-muster-tag .mb-lang { display: none; }
+[data-layout="mobil"] .mb-muster-tag .mb-kurz { display: inline; }
+/* D-341: Share für die Sicherungspunkte */
 .share-art { border: 0; padding: 0; margin: 0 0 .6rem; display: flex; flex-direction: column; gap: .3rem; }
 .share-art legend { font-weight: 600; margin-bottom: .2rem; }
 .share-ablagen { display: flex; flex-direction: column; gap: .3rem; margin: .4rem 0 .8rem; }

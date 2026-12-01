@@ -48,6 +48,7 @@ REST = ["/api/status", "/api/ausdruck", "/api/benutzer",  # D-185, D-324
         "/api/berichte/empfaenger",
         "/api/berichte/geldfluss",
         "/api/berichte/qualitaet",
+        "/api/berichte/trends", "/api/berichte/prognose", "/api/berichte/muster", "/api/berichte/preise",  # D-340
         "/api/berichte/tags",
         "/api/bank/zugang",  # Bankzugang: D-199, noch nicht im OpenAPI-Vertrag
         "/api/import/alfbanco", "/api/kategorien/zusammenfuehren",  # ALF-BanCo: D-123, D-126

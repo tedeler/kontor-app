@@ -30,6 +30,7 @@ const DATEIEN = [
   "/oeffentlich/app/berichtsteile.js",
   "/oeffentlich/app/berichte.js",
   "/oeffentlich/app/berichte2.js",
+  "/oeffentlich/app/analysen.js",
   "/oeffentlich/app/einnahmen.js",
   "/oeffentlich/app/ausdruck.js",
   "/oeffentlich/app/regeleditor.js",

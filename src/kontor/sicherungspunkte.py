@@ -227,7 +227,7 @@ class Ablage:
 
     def __init__(self, config: KontorConfig, pfad: pathlib.Path | None = None) -> None:
         self.config = config
-        self.pfad = pfad if pfad is not None else config.sicherungspunkte_verzeichnis   # D-340: auch eine Kopie
+        self.pfad = pfad if pfad is not None else config.sicherungspunkte_verzeichnis   # D-341: auch eine Kopie
         self._stand: dict | None = None
         self._cache: dict[str, Zustand] = {}
 
@@ -928,14 +928,14 @@ class Stundenlauf:
 
         self.config = config
         self.jetzt = jetzt
-        self.geheimnisse = geheimnisse   # D-340: Passwort des Shares (entsperrter Speicher des Dienstes)
+        self.geheimnisse = geheimnisse   # D-341: Passwort des Shares (entsperrter Speicher des Dienstes)
         self._stopp = threading.Event()
         self._thread: threading.Thread | None = None
 
     def einmal(self) -> dict | None:
         jetzt = self.jetzt()
         aus = stunde(self.config, jetzt=jetzt) if faellig(self.config, jetzt) else None
-        from . import sicherung_share   # D-340: neue Punkte (auch von Hand oder vom Timer) auf den Share spiegeln
+        from . import sicherung_share   # D-341: neue Punkte (auch von Hand oder vom Timer) auf den Share spiegeln
 
         try:
             sicherung_share.bei_bedarf_spiegeln(self.config, jetzt, self.geheimnisse)

@@ -3964,7 +3964,29 @@ der Fenstertitel auf `/berichte` ohne `art` bleibt „Berichte“. Entfallen: `b
   einem Konto zusätzlich die Spalte „Summe“; Einzelbuchungen (`bericht-aufklappen-<i>`, `bericht-details-<i>`,
   `bericht-buchung-…`) und Zoom (`bericht-zoom-hinweis`) wie 31.
 
-## 61. Share auf der Seite Sicherungspunkte (Feature `sicherung-smb`, D-340, ergänzt 49)
+## 61. Berichte mit statistischen Verfahren (D-340, ergänzt 31 und 40)
+
+Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` („Prognose“), `trends` („Trends“), `muster`
+(„Muster“), `preise` („Preise und Laufzeiten“). Gerüst wie die übrigen Berichte (`mb-kacheln`, `mb-stand`, Kontenwahl).
+
+- **Trends und Brüche** (`/berichte?art=trends`, Adresse `monate`, `konto`, `kategorie`): Zeitraum `mb-zeitraum-<n>`;
+  Kacheln Trend aller Ausgaben, gesichert steigend/fallend, jüngster Bruch, auffällige Monate; Karte `mb-trend-detail`
+  mit Satz `mb-trend-satz`, Diagramm `mb-trend-verlauf` (Balken je Monat, rot auffällig, orange am Rand, Band, Sen-Linie,
+  Niveau je Abschnitt), Liste `mb-trend-brueche`, Saison `mb-trend-saison` (ab 36 Monaten); Tabelle `mb-trends-tabelle`
+  mit Zeilen `mb-trend-<id>` – Klick zeigt die Kategorie (nochmals Klick oder `mb-trend-alle`: alle Ausgaben).
+- **Prognose** (`art=prognose`, Adresse `tage`, `schwelle` in Cent, `konto`): `mb-tage-<n>`, Feld `mb-schwelle` in Euro
+  (Eingabe oder Rechnung, Enter oder Verlassen); Kacheln `mb-kachel-risiko`, `mb-kachel-vor-eingang`, `mb-kachel-tief`,
+  `mb-kachel-ende`; Fächer `mb-prognose-faecher` mit Schwellenlinie; Hochrechnung mit Kacheln, `mb-prognose-jahr`
+  (Ist und Prognose mit 80-%-Fehlerbalken) und Tabelle `mb-jahr-prognose`.
+- **Muster im Verhalten** (`art=muster`, Adresse `monate`, `konto`): Karten `mb-konsum` (Satz, Streudiagramm
+  `mb-muster-konsum`), `mb-sparquote` (`mb-muster-sparquote`), `mb-zahltag` (`mb-muster-zahltag`, erste Woche orange),
+  `mb-wochenraster` (`mb-muster-raster`, Wärmestufen wie der Kalender), `mb-konzentration` (Lorenzkurve
+  `mb-muster-lorenz`, Empfängerliste), `mb-quellen`.
+- **Preise und Laufzeiten** (`art=preise`, Adresse `konto`): Index `mb-preise-index`, Kaplan-Meier `mb-preise-laufzeit`,
+  Tabellen `mb-preise-tabelle` und `mb-laufzeit-tabelle`.
+- Aussagen ohne Sicherheit tragen die Marke „nicht gesichert“, zu kurze Zeiträume „zu wenig Daten“. Auf dem Handy kein
+  waagerechtes Rollen; Wochentage im Raster gekürzt.
+## 62. Share auf der Seite Sicherungspunkte (Feature `sicherung-smb`, D-341, ergänzt 49)
 
 - Dritte Kachel `sicherung-share` (`data-zustand` `ok`/`offen`/`fehler`): ohne Einrichtung Hinweis und Knopf
   `share-einrichten` („Share einrichten …“); sonst Ziel (`share-ziel`), Stand (`share-stand`, bei Fehler mit

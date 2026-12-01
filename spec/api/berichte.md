@@ -241,6 +241,55 @@ Parameter 200.
   wie bisher `uebrig` („Übrig“) bzw. `bestand` („Aus dem Bestand“) aus; `summe` = Summe der Quellen = Summe der Ziele.
 - `einnahmen` und `ausgaben` bleiben die Summen der Kategorien.
 
+### 6.4 Berichte mit statistischen Verfahren (Feature `statistik`, D-340)
+
+`GET /api/berichte/trends`, `prognose`, `muster`, `preise`: nur lesend, kein Zustand, Aufbau der Antwort frei (Objekt),
+ohne Parameter 200, unbekannte Parameter 422. Grundlage ist die Wirkung einer Buchung (6.1). Statistische Aussagen
+beruhen auf **ganzen Monaten** bis zum Vormonat; der laufende Monat zählt nur im „Bisher“ der Jahreshochrechnung.
+Beträge sind ganze Cent, Anteile Promille, Wahrscheinlichkeiten Promille (gerundet). Zufallsverfahren haben einen
+festen Startwert je Anfrage (gleiche Daten, gleiche Antwort).
+
+- **`trends`** (`monate` ∈ 12, 24, 36, 60, 0 = alles, Vorgabe 36; `konto_id`, `sonderposten`; `kategorie_id` einer
+  Ausgabenkategorie oder „Unkategorisiert“, sonst 422 `kategorie_ungueltig`). Je Ausgabenkategorie (Unterkategorien
+  aufgerollt) und für alle Ausgaben:
+  - Saison ab 36 Monaten: zentrierter gleitender 2×12-Schnitt, Saisonfigur = Median der Abweichungen je
+    Kalendermonat, Summe 0; die Reihe ohne Saison heißt „bereinigt“.
+  - Trend: Mann-Kendall-Test (zweiseitig, mit Bindungskorrektur) und Sen-Steigung auf der bereinigten Reihe;
+    `signifikant` = p < 5 %, unter 18 Monaten `null`. `steigung` je Monat, `je_jahr` = 12 · Steigung.
+  - Strukturbrüche: PELT mit Quadratsummen-Kosten, Strafe 3·σ²·ln n (σ aus der MAD der ersten Differenzen, mindestens
+    2,5 % des Medians und 1 €), Abschnitte mindestens vier Monate. Erklärt eine Gerade (Sen) mit einer Strafe mehr die
+    Reihe besser, werden Brüche in der um den Trend bereinigten Reihe gesucht (ein gleichmäßiger Trend ist kein
+    Bruch). `bruch` der Zeile = letzter Bruch `{monat, vorher, nachher}` (Mittel der Abschnitte).
+  - Kontrollkarte ab dem siebten Monat: Erwartung = Median der höchstens zwölf Vormonate (trendbereinigt) plus Trend
+    und Saison; σ = 1,4826 · MAD der Abweichungen. `auffaellig` über 3 σ, `hinweis` über 2 σ; Band `unten`/`oben` = ±2 σ.
+- **`prognose`** (`tage` ∈ 30, 60, 90, Vorgabe 60; `schwelle` in Cent, Vorgabe 0; `konto_id`, Vorgabe wie `vorschau`):
+  - Fächer: 500 Pfade; je Tag die festen Ereignisse der Vorschau plus die variablen Ausgaben (ohne erkannte Serien)
+    eines zufällig gezogenen Tags des letzten Jahres mit gleichem Wochentag. Je Tag Quantile 10, 25, 50, 75, 90 %.
+  - Risiko: Anteil der Pfade, deren Tiefststand unter `schwelle` fällt (gesamt und bis zum nächsten großen Eingang,
+    mindestens halb so groß wie der größte erwartete Eingang); Quantile von Tiefststand und Endstand.
+  - Jahr: Ausgaben je Monat aller bisherigen ganzen Monate; Holt-Winters additiv mit gedämpftem Trend (ab 24
+    Monaten, sonst Glättung ohne Saison), Parameter nach kleinster Fehlerquadratsumme; 400 Pfade mit zufällig
+    gezogenen Prognosefehlern. Der laufende Monat = bisher + Prognose · Anteil der restlichen Tage. `erwartet` =
+    Median, `unten`/`oben` = 10/90 %, jeweils mindestens `bisher`. Ebenso je Hauptkategorie und für die Einnahmen.
+- **`muster`** (`monate` wie `trends`, Vorgabe 24; `konto_id`, `sonderposten`):
+  - `konsum`: Regression Ausgaben auf Einnahmen je Monat (Steigung in Promille, 90-%-Intervall über die
+    t-Verteilung, R²); ab 24 Monaten Jahresvergleich der letzten zwölf mit den zwölf davor, `quote_promille` =
+    Mehrausgaben / Mehreinnahmen.
+  - `sparquote`: je Monat und über zwölf Monate gleitend (die ersten elf `null`), Median und Quartile, Monate mit Minus.
+  - `zahltag`: Quelle = Empfänger mit den größten Einnahmen, Eingangstage = je Monat der erste Eingang ab halbem
+    Median; variable Ausgaben je Tag seit dem Eingang (Mittel, 95-%-Intervall); erste Woche gegen den Rest je Zyklus,
+    Vorzeichen-Permutationstest (gepaart, zweiseitig), gesichert ab sechs Zyklen.
+  - `raster`: variable Ausgaben je Kalendertag nach Wochentag × Abschnitt (1.–7., 8.–14., 15.–21., 22.–31.).
+  - `konzentration` (letzte zwölf Monate): Lorenzkurve der Ausgabenbuchungen (Promille), Gini, Anteil der größten
+    20 %, Rangliste der Empfänger, Herfindahl-Index der Einnahmequellen und `effektiv_zehntel` = 10 / HHI.
+- **`preise`** (`konto_id`): Grundlage sind die Serien mit Richtung Ausgabe (wie `vertraege`, ohne Umbuchungen).
+  - `laufzeiten`: Kaplan-Meier über die Monate von der ersten bis zur letzten Zahlung (beendet = Ereignis) bzw. bis
+    heute (zensiert); Median, je laufendem Vertrag der Anteil, der dieses Alter erreicht. `ab_beginn`: Vertrag beginnt
+    in den ersten fünf Wochen der Daten und kann älter sein.
+  - `teuerung`: verketteter Index (10 000 = 100,00) der Festpreisverträge (mindestens die Hälfte aufeinanderfolgender
+    Zahlungen gleich), Gewicht = Zahlungen im Jahr, letzter Preis gilt fort; höchstens 36 Monate. `rate_12_promille`
+    gegenüber dem Index vor zwölf Monaten; je Vertrag die letzte Preisänderung der letzten zwölf Monate.
+
 ## 7. Sonderposten (Feature `sonderposten`, D-300)
 
 Einmalige große Posten wie ein Autokauf verfälschen Schnitte, Vergleiche und Ranglisten. Eine Buchung ist ein

@@ -1,4 +1,4 @@
-"""Spiegel der Sicherungspunkte auf einem Share (Feature ``sicherung-smb``, D-340, sicherungspunkte.md 9).
+"""Spiegel der Sicherungspunkte auf einem Share (Feature ``sicherung-smb``, D-341, sicherungspunkte.md 9).
 
 Der Share ist Betriebszustand: Einstellungen in ``meta`` (Schlüssel ``share``), das Passwort nur im
 Geheimnisspeicher (``share-passwort``); nichts davon steht im Protokoll oder in einer Sicherung.

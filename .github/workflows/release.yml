@@ -62,7 +62,7 @@ jobs:
         if: matrix.teil == 'eigene'
         run: python -m pytest -q -p no:cacheprovider -n auto -m "not browser and not core" tests
 
-      - name: SMB-Spiegel gegen Samba auf Loopback (D-340)
+      - name: SMB-Spiegel gegen Samba auf Loopback (D-341)
         if: matrix.teil == 'eigene'
         env:
           KONTOR_TESTS_SMB_PFLICHT: "1"

@@ -401,7 +401,7 @@ Geprüft: `tests/core/test_demodaten.py`, `tests/test_demodaten_eigen.py`,
 - Aufbewahrung über `KONTOR_SICHERUNG_STUNDEN`, `_TAGE`, `_WOCHEN`, `_MONATE`, `KONTOR_PROTOKOLL_STUNDEN`
   (0–720, `sicherungspunkte.md` 8).
 
-## 13. Share für die Sicherungspunkte (Feature `sicherung-smb`, D-340)
+## 13. Share für die Sicherungspunkte (Feature `sicherung-smb`, D-341)
 
 - Neue Abhängigkeit `smbprotocol` (reines Python); das Update installiert sie mit dem Wheel.
 - Art `smb`: keine Änderung an systemd nötig (`RestrictAddressFamilies` erlaubt AF_INET/AF_INET6). Kontor verbindet

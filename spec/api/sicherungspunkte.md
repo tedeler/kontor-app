@@ -183,7 +183,7 @@ Antwort 200:
 - Aufbewahrung: `KONTOR_SICHERUNG_STUNDEN` (48), `_TAGE` (30), `_WOCHEN` (26), `_MONATE` (24);
   `KONTOR_PROTOKOLL_STUNDEN` (1, 0 = nicht kürzen).
 
-## 9. Share (Feature `sicherung-smb`, D-340)
+## 9. Share (Feature `sicherung-smb`, D-341)
 
 Ersetzt „Nur auf dem Server“ (Konzept 1.11, 7): Auf Wunsch liegt jeder Punkt zusätzlich auf einem Share.
 

@@ -4,6 +4,7 @@ import { betragEl, betragText, datumText, h, oberflaeche } from "./kern.js";
 import { centAchse, plotlyLayout } from "./seiten.js";
 import { einnahmenSeite, kontostandSeite } from "./einnahmen.js";
 import { karteTopBuchungen, monatsberichtSeite } from "./monatsbericht.js";
+import { musterSeite, preiseSeite, prognoseSeite, trendsSeite } from "./analysen.js";
 import { empfaengerSeite, geldflussSeite, kategorienSeite, qualitaetSeite, tagsSeite } from "./berichte2.js";
 import {
   MONATE, MONATE_KURZ, RHYTHMUS, abweichung, balken, berichtAdresse, berichtRahmen, diagrammEl, empfName, euroKurz, freieAchse, funke,
@@ -311,6 +312,10 @@ export const BERICHTSARTEN = [
   ["geldfluss", "Geldfluss", "Woher das Geld kommt und wohin es geht", geldflussSeite],
   ["kontostand", "Kontostand", "Verlauf der Kontostände für einen freien Zeitraum", kontostandSeite],
   ["vorschau", "Vorschau", "Erwarteter Kontostand der nächsten Wochen", vorschauSeite],
+  ["prognose", "Prognose", "Kontostand als Fächer mit Risiko und Hochrechnung des Jahres", prognoseSeite],
+  ["trends", "Trends", "Trends, Strukturbrüche und auffällige Monate je Kategorie", trendsSeite],
+  ["muster", "Muster", "Konsumquote, Sparquote, Zahltag-Effekt und Konzentration der Ausgaben", musterSeite],
+  ["preise", "Preise und Laufzeiten", "Persönliche Teuerung der Verträge und wie lange sie laufen", preiseSeite],
   ["vermoegen", "Vermögen", "Guthaben, Schulden und Sparquote über die Zeit", vermoegenSeite],
   ["qualitaet", "Datenqualität", "Wie vollständig Kategorien, Empfänger und Abstimmungen sind", qualitaetSeite],
 ];

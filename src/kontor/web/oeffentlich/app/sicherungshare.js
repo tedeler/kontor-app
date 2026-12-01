@@ -1,4 +1,4 @@
-// Share für die Sicherungspunkte (D-340, sicherungspunkte.md 9, oberflaeche.md 53): Kachel auf /sicherung, Fenster
+// Share für die Sicherungspunkte (D-341, sicherungspunkte.md 9, oberflaeche.md 53): Kachel auf /sicherung, Fenster
 // zum Einrichten (SMB oder eingehängtes Verzeichnis, Verbindung prüfen) und Fenster zum Wiederherstellen aus dem
 // Share (Ablagen dieser und früherer Installationen, Punkte, Probelauf, Einspielen). Das Passwort wird nur gesendet,
 // nie angezeigt. Alle Texte über h()/textContent.

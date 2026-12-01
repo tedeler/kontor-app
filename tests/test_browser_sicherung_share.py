@@ -1,4 +1,4 @@
-"""Browser-Rauchtest des Shares auf der Seite Sicherungspunkte (Feature ``sicherung-smb``, D-340): einrichten
+"""Browser-Rauchtest des Shares auf der Seite Sicherungspunkte (Feature ``sicherung-smb``, D-341): einrichten
 (Art ``verzeichnis``, Verbindung prüfen, speichern), Stand in der Kachel, Marke je Punkt, Wiederherstellen aus dem
 Share mit Probelauf und Einspielen; dazu das SMB-Formular ohne Passwortanzeige. Desktop und Handy."""
 

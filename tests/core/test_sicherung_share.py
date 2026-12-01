@@ -1,4 +1,4 @@
-"""Core-Tests zum Feature „sicherung-smb“ (spec/api/sicherungspunkte.md 9, D-340).
+"""Core-Tests zum Feature „sicherung-smb“ (spec/api/sicherungspunkte.md 9, D-341).
 
 - Ein Share (SMB oder eingehängtes Verzeichnis) wird als Betriebszustand eingerichtet; das Passwort liegt nur im
   Geheimnisspeicher und erscheint in keiner Antwort.
@@ -120,21 +120,24 @@ def test_smb_einrichten_passwort_nur_im_geheimnisspeicher(tmp_path):
     assert "share-passwort" not in [e["name"] for e in c.get("/api/geheimnisse").json()["eintraege"]]
 
 
-@pytest.mark.parametrize("koerper", [
+UNGUELTIG = [
     {"art": "smb", "server": "nas/x", "freigabe": "S"},
     {"art": "smb", "server": "nas", "freigabe": ""},
     {"art": "smb", "server": "nas", "freigabe": "S", "pfad": "a/../b"},
     {"art": "smb", "server": "nas", "freigabe": "S", "port": 0},
     {"art": "verzeichnis", "verzeichnis": "relativ/pfad"},
     {"art": "ftp", "server": "nas"},
-])
-def test_ungueltige_einstellungen(tmp_path, koerper):
+]
+
+
+def test_ungueltige_einstellungen(tmp_path):
     _, c = _instanz(tmp_path, "x")
-    koerper = dict(koerper, passwort="Pw-nur-Test-17") if koerper.get("art") == "smb" else koerper
-    r = c.put("/api/sicherung/share", json=koerper)
-    assert r.status_code == 422, r.text
-    assert "Pw-nur-Test-17" not in r.text
-    assert c.get("/api/sicherung/share").json()["eingerichtet"] is False
+    for koerper in UNGUELTIG:
+        koerper = dict(koerper, passwort="Pw-nur-Test-17") if koerper.get("art") == "smb" else koerper
+        r = c.put("/api/sicherung/share", json=koerper)
+        assert r.status_code == 422, (koerper, r.text)
+        assert "Pw-nur-Test-17" not in r.text
+        assert c.get("/api/sicherung/share").json()["eingerichtet"] is False
 
 
 # --------------------------------------------------------------------------------------------------- Spiegeln

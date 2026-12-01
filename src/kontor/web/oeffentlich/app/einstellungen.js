@@ -102,7 +102,7 @@ export async function einstellungen(seite, _p, suche, kontext) {
     else if (!punkte.zuletzt_geprueft) stand("daten", "Stündliche Sicherung noch nicht gelaufen", "offen");
     else if (new Date(punkte.jetzt) - new Date(punkte.zuletzt_geprueft) > 2 * 3600000)
       stand("daten", `Stündliche Sicherung läuft nicht · zuletzt ${zeitText(punkte.zuletzt_geprueft)}`, "fehler");
-    else if (punkte.share && punkte.share.fehler)   // D-340: Share nicht erreichbar
+    else if (punkte.share && punkte.share.fehler)   // D-341: Share nicht erreichbar
       stand("daten", `Zuletzt gesichert ${zeitText(punkte.zuletzt_geprueft)} · Share: ${punkte.share.fehler.text}`, "fehler");
     else stand("daten", `Zuletzt gesichert ${zeitText(punkte.zuletzt_geprueft)}`
       + (punkte.unveraendert ? " · keine Änderung" : "") + (punkte.share && punkte.share.eingerichtet ? " · auch auf dem Share" : ""), "ok");

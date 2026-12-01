@@ -1,4 +1,4 @@
-"""SMB-Spiegel der Sicherungspunkte gegen einen echten Samba-Server auf Loopback (Feature ``sicherung-smb``, D-340).
+"""SMB-Spiegel der Sicherungspunkte gegen einen echten Samba-Server auf Loopback (Feature ``sicherung-smb``, D-341).
 
 Braucht ``smbd`` und ``smbpasswd`` und Root-Rechte (Samba startet sonst nicht); fehlt etwas, wird übersprungen. Die
 CI führt die Datei im Job „eigene“ mit ``sudo`` und ``KONTOR_TESTS_SMB_PFLICHT=1`` aus, damit ein Überspringen dort

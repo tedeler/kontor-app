@@ -36,7 +36,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import sicherung_share, sicherungspunkte, sonderposten, umbuchung
+from . import analysen, sicherung_share, sicherungspunkte, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -275,7 +275,7 @@ WIEDERKEHREND_FILTER = {"modus": S("enum", pflicht=True, werte=wiederkehrend.MOD
                         "toleranz_prozent": S("int", nullbar=True), "mindestbetrag": S("int", nullbar=True)}
 PUNKT_ANLEGEN = {"name": S("str", nullbar=True, strip=True, max_len=100)}
 PUNKT_AENDERN = {"name": S("str", nullbar=True, strip=True, max_len=100), "angeheftet": S("bool")}
-SHARE = {"art": S("enum", pflicht=True, werte=("smb", "verzeichnis")),   # D-340, fachlich in sicherung_share.pruefen
+SHARE = {"art": S("enum", pflicht=True, werte=("smb", "verzeichnis")),   # D-341, fachlich in sicherung_share.pruefen
          "server": S("str", nullbar=True, max_len=253), "port": S("int", nullbar=True),
          "freigabe": S("str", nullbar=True, max_len=80), "pfad": S("str", nullbar=True, max_len=400),
          "benutzer": S("str", nullbar=True, max_len=80), "domaene": S("str", nullbar=True, max_len=80),
@@ -1727,7 +1727,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         return await lesen(monatsbericht.bericht, monat, konto_ids, heute, modus)
 
     def _auswertung(name: str):
-        funktion, erlaubt, lesen_argumente = auswertungen.BERICHTE[name]
+        funktion, erlaubt, lesen_argumente = {**auswertungen.BERICHTE, **analysen.BERICHTE}[name]
 
         @endpunkt("GET", f"/api/berichte/{name}")
         async def bericht(request: Request):
@@ -1739,7 +1739,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             q.pruefen()
             return await lesen(funktion, *argumente)
 
-    for _name in auswertungen.BERICHTE:
+    for _name in (*auswertungen.BERICHTE, *analysen.BERICHTE):   # analysen: Feature statistik (D-340)
         _auswertung(_name)
 
     def _exportname(endung: str) -> str:
@@ -2134,7 +2134,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         def f():
             pw = sicherungspunkte.aktueller_pruefwert(config)
             aus = sicherungspunkte.liste(sicherungspunkte.Ablage(config), sync.jetzt(), pw)
-            eingerichtet = sicherung_share.eingerichtet(config)   # D-340
+            eingerichtet = sicherung_share.eingerichtet(config)   # D-341
             aus["share"] = sicherung_share.stand(config, eingerichtet)
             gespiegelt = sicherung_share.auf_share(config) if eingerichtet else set()
             for m in aus["punkte"]:
@@ -2217,7 +2217,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
                 return sicherungspunkte.einspielen(config, s, sync.jetzt(), sync.jetzt_text(), ziel=ziel)
         return await run_in_threadpool(f)
 
-    # ------------------------------------------------- Share für die Sicherungspunkte (D-340, sicherungspunkte.md 9)
+    # ------------------------------------------------- Share für die Sicherungspunkte (D-341, sicherungspunkte.md 9)
     def share_sicht(con) -> dict:
         e = sicherung_share.einstellungen(con)
         if e is None:

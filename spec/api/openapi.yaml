@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.32.0
+  version: 2.33.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -2787,7 +2787,7 @@ paths:
     get:
       tags: [sicherung]
       operationId: shareLesen
-      summary: "D-340: Einstellungen und Stand des Shares (ohne Passwort)"
+      summary: "D-341: Einstellungen und Stand des Shares (ohne Passwort)"
       responses:
         "200":
           description: Einstellungen
@@ -2797,7 +2797,7 @@ paths:
     put:
       tags: [sicherung]
       operationId: shareSetzen
-      summary: "D-340: Share einrichten oder ändern (Betriebszustand; Passwort in den Geheimnisspeicher)"
+      summary: "D-341: Share einrichten oder ändern (Betriebszustand; Passwort in den Geheimnisspeicher)"
       requestBody:
         required: true
         content:
@@ -2818,7 +2818,7 @@ paths:
     delete:
       tags: [sicherung]
       operationId: shareEntfernen
-      summary: "D-340: Einstellungen und Passwort entfernen; Dateien auf dem Share bleiben"
+      summary: "D-341: Einstellungen und Passwort entfernen; Dateien auf dem Share bleiben"
       responses:
         "204": {description: entfernt}
 
@@ -2854,7 +2854,7 @@ paths:
     post:
       tags: [sicherung]
       operationId: shareSpiegeln
-      summary: "D-340: jetzt spiegeln; ein nicht erreichbarer Share ist kein HTTP-Fehler, sondern steht in `fehler`"
+      summary: "D-341: jetzt spiegeln; ein nicht erreichbarer Share ist kein HTTP-Fehler, sondern steht in `fehler`"
       responses:
         "200":
           description: Stand nach dem Lauf
@@ -2871,7 +2871,7 @@ paths:
     get:
       tags: [sicherung]
       operationId: shareAblagen
-      summary: "D-340: Ablagen auf dem Share (diese und frühere Installationen)"
+      summary: "D-341: Ablagen auf dem Share (diese und frühere Installationen)"
       responses:
         "200":
           description: Ablagen, diese zuerst, sonst neueste zuerst
@@ -2896,7 +2896,7 @@ paths:
     get:
       tags: [sicherung]
       operationId: shareAblagePunkte
-      summary: "D-340: Punkte einer Ablage auf dem Share, neueste zuerst"
+      summary: "D-341: Punkte einer Ablage auf dem Share, neueste zuerst"
       parameters:
         - {name: ablage, in: path, required: true, schema: {type: string}}
       responses:
@@ -2921,7 +2921,7 @@ paths:
     get:
       tags: [sicherung]
       operationId: shareAblagePunktDatei
-      summary: "D-340: eigenständige Sicherungsdatei eines Punkts auf dem Share"
+      summary: "D-341: eigenständige Sicherungsdatei eines Punkts auf dem Share"
       parameters:
         - {name: ablage, in: path, required: true, schema: {type: string}}
         - {name: kennung, in: path, required: true, schema: {type: string}}
@@ -2934,7 +2934,7 @@ paths:
     post:
       tags: [sicherung]
       operationId: shareAblagePunktEinspielen
-      summary: "D-340: Punkt vom Share einspielen (Ablauf 5.1, neuer Anker mit Marke `aus_share`)"
+      summary: "D-341: Punkt vom Share einspielen (Ablauf 5.1, neuer Anker mit Marke `aus_share`)"
       parameters:
         - {name: ablage, in: path, required: true, schema: {type: string}}
         - {name: kennung, in: path, required: true, schema: {type: string}}
@@ -3565,6 +3565,58 @@ paths:
       tags: [berichte]
       operationId: berichtEmpfaenger
       summary: "Bericht `empfaenger` (berichte.md 6.3, M31); nur lesend, Aufbau der Antwort frei (E-282)"
+      responses:
+        "200":
+          description: Bericht
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BerichtFrei"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/berichte/trends:
+    get:
+      tags: [berichte]
+      operationId: berichtTrends
+      summary: "Bericht `trends` (berichte.md 6.4, D-340); nur lesend, Aufbau der Antwort frei"
+      responses:
+        "200":
+          description: Bericht
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BerichtFrei"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/berichte/prognose:
+    get:
+      tags: [berichte]
+      operationId: berichtPrognose
+      summary: "Bericht `prognose` (berichte.md 6.4, D-340); nur lesend, Aufbau der Antwort frei"
+      responses:
+        "200":
+          description: Bericht
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BerichtFrei"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/berichte/muster:
+    get:
+      tags: [berichte]
+      operationId: berichtMuster
+      summary: "Bericht `muster` (berichte.md 6.4, D-340); nur lesend, Aufbau der Antwort frei"
+      responses:
+        "200":
+          description: Bericht
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/BerichtFrei"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/berichte/preise:
+    get:
+      tags: [berichte]
+      operationId: berichtPreise
+      summary: "Bericht `preise` (berichte.md 6.4, D-340); nur lesend, Aufbau der Antwort frei"
       responses:
         "200":
           description: Bericht
@@ -8144,7 +8196,7 @@ components:
         vorwaerts: {type: boolean}
         verlassen: {type: boolean}
         neu: {type: boolean}
-        auf_share: {type: boolean, description: "D-340: Datei liegt bestätigt auf dem Share"}
+        auf_share: {type: boolean, description: "D-341: Datei liegt bestätigt auf dem Share"}
 
     Sicherungspunkte:
       type: object
