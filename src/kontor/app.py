@@ -31,6 +31,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.staticfiles import StaticFiles
+from starlette.routing import Route
 
 from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, kategorienuebersicht, kredite, lernerklaerung, lernmodell, lernregeln, mock_lerndaten, mail, monatsbericht, nachweis, pflege, protokoll, regeln,
                sicherung, verschieben, vorlagen, wiederkehrend)
@@ -515,7 +516,12 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
                 if status == 204:
                     return Response(status_code=204)
                 return JSONResponse(ergebnis, status_code=status)
-            app.add_api_route(pfad_vorlage, wrapper, methods=[methode], include_in_schema=False)
+            # D-342: einfache Starlette-Route statt ``add_api_route``. Die Endpunkte nehmen nur den Request und liefern
+            # selbst eine Response; FastAPIs Aufbereitung je Route (Abhängigkeiten, Signaturen) kostete beim Anlegen
+            # jeder App rund 0,06 s. ``methods`` ohne das automatische HEAD, wie bisher.
+            route = Route(pfad_vorlage, wrapper, methods=[methode])
+            route.methods = {methode}
+            app.router.routes.append(route)
             return wrapper
         return deko
 
