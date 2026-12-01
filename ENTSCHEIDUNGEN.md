@@ -5350,3 +5350,35 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Tests:** `tests/core/test_sicherung_share.py` (Art `verzeichnis`), `tests/test_sicherung_share_smb.py` gegen
   Samba auf Loopback (in der CI im Job „eigene“ mit `sudo`, Pflicht über `KONTOR_TESTS_SMB_PFLICHT=1`),
   `tests/test_browser_sicherung_share.py`. `openapi.yaml` 2.33.0.
+
+## D-342 Endpunkte als einfache Starlette-Routen (2026-12-01)
+
+- **Anlass:** Die Core-Tests lagen nach D-341 in der CI bei 29,7 von 30 Sekunden. Gut 60 % der Zeit beim Anlegen einer
+  App ging in FastAPIs `add_api_route` (Abhängigkeiten und Signaturen je Route, rund 240 Routen); fast jeder
+  Core-Test legt eine App an.
+- **Jetzt:** `endpunkt` in `app.py` hängt eine `starlette.routing.Route` an (Methoden ohne das automatische HEAD, wie
+  bisher). Die Endpunkte nahmen schon nur den Request und lieferten selbst eine Response; OpenAPI und Dokumentation
+  waren abgeschaltet. Kein anderes Verhalten; Maßstab sind die Gesamttests.
+- **Gemessen:** App anlegen 0,11 s → 0,08 s; Summe der Core-Tests lokal 32 s → 27 s.
+- Die übrigen Routen mit `@app.get`/`add_api_route` (Oberfläche, Symbole, OAuth-Rückruf) bleiben; es sind wenige.
+
+## D-343 Skript `kontor-herstellen.py` in den Ordnern der Sicherungspunkte (Feature `herstellen-skript`, 2026-12-01)
+
+- **Anlass (Auftraggeber):** „Kontor liefert eine Pythondatei in den Sicherungsordner, die es ermöglicht, eine
+  SQLite-Datei aus den Sicherungspunkten zu erzeugen.“ Auf Rückfrage: „Es muss eine gültige
+  Wiederherstellungsdatei erzeugt werden“; keine CSV-Ausgabe.
+- **Die SQLite-Datei selbst ist die Wiederherstellungsdatei** (`sicherung.md` 17), statt einer ZIP-Datei aus dem
+  Skript: Für das Manifest der ZIP-Datei (Anzahl und Inhaltsprüfsumme über die Protokollformen) bräuchte das Skript
+  die Fachlogik von Kontor. Der Prüfwert der Sicherungspunkte lässt sich dagegen mit der Standardbibliothek bilden;
+  Kontor bildet ihn beim Einspielen aus dem Inhalt neu. So bleibt eine Datei: lesbar mit jedem SQLite-Werkzeug und
+  einspielbar.
+- **Nur Standardbibliothek** (lzma, json, sqlite3, hashlib), Python ab 3.8: Das Skript soll gerade dann laufen, wenn
+  Kontor fehlt (Neuinstallation, anderer Rechner, NAS). Geprüft in einem Interpreter mit `-I -S`.
+- **Schema eingesetzt beim Ablegen** statt einer festen Kopie: Die Vorlage `herstellen_vorlage.py` bekommt Tabellen,
+  Spalten und Schlüssel aus `sicherung.SPALTEN` der laufenden Version; ändert sich das Schema, ersetzt Kontor das
+  Skript beim nächsten Speichern. Punkte mit anderer Spaltenzahl lehnt das Skript klar ab.
+- **Ablage:** lokal bei jedem Speichern von `punkte.json` (nur wenn der Text abweicht), auf dem Share durch den
+  Spiegel (D-341). Rechte 0600 wie die übrigen Dateien der Ablage.
+- **Tests:** `tests/core/test_herstellen_skript.py` (im selben Prozess, Ausgangslage einmal je Modul),
+  `tests/test_herstellen_skript_eigen.py` (eigener Interpreter ohne site-packages, andere Spaltenzahl, Ersetzen).
+  `openapi.yaml` 2.34.0 (nur Beschreibung).

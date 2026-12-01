@@ -16,6 +16,7 @@ import datetime as dt
 import io
 import json
 import runpy
+import shutil
 import sqlite3
 import zipfile
 
@@ -54,10 +55,11 @@ def einspielen(c, daten: bytes, **params):
                   files={"datei": ("kontor.sqlite", daten, "application/vnd.sqlite3")})
 
 
-@pytest.fixture
-def a(tmp_path, share):
-    """Instanz A mit Share, Anker um 10:00 (mit Beleg) und Differenzpunkt um 11:00."""
-    config, c = _instanz(tmp_path, "a")
+@pytest.fixture(scope="module")
+def a(tmp_path_factory, share):
+    """Instanz A mit Share, Anker um 10:00 (mit Beleg) und Differenzpunkt um 11:00 (einmal je Modul; die Tests
+    ändern Instanz und Punkte nicht)."""
+    config, c = _instanz(tmp_path_factory.mktemp("a"), "a")
     assert c.put("/api/sicherung/share", json={"art": "verzeichnis", "verzeichnis": str(share)}).status_code == 200
     giro = c.post("/api/konten", json={"name": "Giro", "art": "girokonto"}).json()["id"]
     kat = c.post("/api/konten", json={"name": "Miete", "art": "aufwand"}).json()["id"]
@@ -80,11 +82,9 @@ def a(tmp_path, share):
     return {"config": config, "c": c, "k1": k1, "k2": k2, "soll1": soll1, "soll2": soll2}
 
 
-@pytest.fixture
-def share(tmp_path):
-    p = tmp_path / "share"
-    p.mkdir()
-    return p
+@pytest.fixture(scope="module")
+def share(tmp_path_factory):
+    return tmp_path_factory.mktemp("share")
 
 
 def test_skript_liegt_lokal_und_auf_dem_share_und_listet_punkte(a, share, capsys):
@@ -123,8 +123,8 @@ def test_sqlite_ist_gueltige_wiederherstellungsdatei(tmp_path, a):
 
 
 def test_beschaedigter_punkt_keine_datei(tmp_path, a, capsys):
-    ordner = a["config"].sicherungspunkte_verzeichnis
-    datei = sp.datei_pfad(a["config"], a["k1"])                    # der Anker: auch k2 baut darauf auf
+    ordner = shutil.copytree(a["config"].sicherungspunkte_verzeichnis, tmp_path / "kopie")
+    datei = ordner / sp.datei_pfad(a["config"], a["k1"]).name      # der Anker: auch k2 baut darauf auf
     datei.write_bytes(datei.read_bytes()[:-10] + b"x" * 10)
     ziel = tmp_path / "x.sqlite"
     assert skript(ordner / SKRIPT)([a["k2"], "-o", str(ziel)]) != 0

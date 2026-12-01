@@ -274,12 +274,14 @@ function speicherKachel(st) {
     h("p", { class: "klein" }, st.share && st.share.eingerichtet
       ? "Die Sicherungen liegen auf diesem Server und zusätzlich auf dem Share."
       : "Alle Sicherungen liegen auf diesem Server. Fällt sein Datenträger aus, sind sie mit "
-        + "betroffen – richten Sie einen Share ein oder laden Sie gelegentlich einen Punkt herunter."));
+        + "betroffen – richten Sie einen Share ein oder laden Sie gelegentlich einen Punkt herunter."),
+    h("p", { class: "klein", tid: "sp-herstellen-hinweis" }, "Neben den Punkten liegt kontor-herstellen.py: Damit "
+      + "lässt sich jeder Punkt auch ohne Kontor, nur mit Python, als SQLite-Datei herstellen und hier wieder einspielen."));
 }
 
 function einspielenDialog(ausloeser, neuLaden) {
   return dialog("einspielen-dialog", "Sicherung einspielen", (inhalt, d) => {
-    const datei = h("input", { type: "file", tid: "sp-datei", accept: ".zip,application/zip" });
+    const datei = h("input", { type: "file", tid: "sp-datei", accept: ".zip,.sqlite,application/zip,application/vnd.sqlite3" });
     const ausgabe = h("div", { "aria-live": "polite" });
     const senden = (params) => {
       const fd = new FormData();
@@ -303,7 +305,7 @@ function einspielenDialog(ausloeser, neuLaden) {
         ok.disabled = !r.geaendert;
       } catch (f) { ausgabe.replaceChildren(h("p", { class: "fehler", role: "alert" }, f.message)); }
     });
-    inhalt.append(feld("Sicherungsdatei", datei), ausgabe, knopfLeiste(ok, knopf("Abbrechen", { onclick: () => d.schliessen(null) })));
+    inhalt.append(feld("Sicherungsdatei", datei, "ZIP-Datei aus Kontor oder SQLite-Datei aus kontor-herstellen.py"), ausgabe, knopfLeiste(ok, knopf("Abbrechen", { onclick: () => d.schliessen(null) })));
   }, { ausloeser });
 }
 

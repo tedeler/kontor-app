@@ -244,3 +244,21 @@ Ersetzt „Nur auf dem Server“ (Konzept 1.11, 7): Auf Wunsch liegt jeder Punkt
   vorher gesichert, alles ersetzt, geprüft); der neue Anker trägt die Marke `aus_share`. Fehlt eine Datei der Kette
   oder stimmt eine Prüfsumme nicht: 409 `punkt_nicht_herstellbar`, nichts geändert. Geht auch in einer frisch
   installierten Instanz und wenn die lokale Datei fehlt.
+
+## 10. Skript `kontor-herstellen.py` (Feature `herstellen-skript`, D-343)
+
+- Kontor legt `kontor-herstellen.py` in den Ordner der Sicherungspunkte (bei jedem Speichern von `punkte.json`, wenn
+  die Datei fehlt oder sich ihr Text unterscheidet) und der Spiegel in den Ordner der Ablage auf dem Share (9.2).
+  Das Skript wird nie ausgedünnt; es trägt das Schema der Kontor-Version, die es abgelegt hat (Tabellen und Spalten
+  der Sicherungsdatei, Schlüssel, Begleitzustand, Modus).
+- Es braucht nur Python 3.8 oder neuer (Standardbibliothek), kein Kontor und kein Netz.
+- Aufruf: `python3 kontor-herstellen.py --liste` zeigt die Punkte; ohne Argument wird der neueste Punkt hergestellt,
+  mit Kennung genau dieser, mit Zeitpunkt (`JJJJ-MM-TT` oder `JJJJ-MM-TTTHH:MM`, UTC) der letzte bis dahin.
+  `-o` wählt die Zieldatei (Vorgabe `kontor-<JJJJ-MM-TT>-<HHMM>.sqlite` im aktuellen Ordner), `--verzeichnis` einen
+  anderen Ordner mit `punkte.json`.
+- Prüfungen: SHA-256 jeder Datei der Kette, Prüfwert nach jedem Glied, SHA-256 jedes Beleginhalts, zum Schluss der
+  Prüfwert der geschriebenen Datei. Ein Punkt mit unbekannter Tabelle oder anderer Spaltenzahl (andere Kontor-Version)
+  ist nicht herstellbar. Bei jedem Fehler entsteht keine Datei; Rückgabewert 1, Meldung „Der Punkt ist nicht
+  herstellbar: …“ auf stderr.
+- Ergebnis: SQLite-Datei nach `sicherung.md` 17 – lesbar mit jedem SQLite-Werkzeug (Beträge in Cent) und in Kontor
+  einspielbar.

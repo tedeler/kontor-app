@@ -507,6 +507,18 @@ def _hochladen(config: KontorConfig, ziel: _Ziel, rel: list[str], noetig: dict[s
         hoch[datei] = sha
 
 
+def _skript_spiegeln(config: KontorConfig, ziel: _Ziel, rel: list[str], vorhanden: dict[str, int], z: dict) -> None:
+    """D-343: ``kontor-herstellen.py`` neben die Punkte auf dem Share legen (bei neuem Text oder fehlender Datei)."""
+    from . import herstellen_skript
+
+    daten = herstellen_skript.text(config)
+    sha = hashlib.sha256(daten).hexdigest()
+    if z.get("skript_sha256") == sha and vorhanden.get(herstellen_skript.NAME) == len(daten):
+        return
+    ziel.schreiben(rel + [herstellen_skript.NAME], daten)
+    z["skript_sha256"] = sha
+
+
 def _ablage_info(config: KontorConfig, ablage: str, jetzt_text: str) -> bytes:
     return json.dumps({"format": "kontor-ablage", "ablage": ablage, "modus": _modus(config),
                        "rechner": socket.gethostname(), "angelegt": jetzt_text, "kontor_version": __version__},
@@ -536,6 +548,7 @@ def spiegeln(config: KontorConfig, ziel: _Ziel, jetzt: dt.datetime) -> dict:
                 noetig = {m["datei"]: m["datei_sha256"] for m in idx["punkte"].values()}
                 hoch = {d: s for d, s in hoch.items() if noetig.get(d) == s and vorhanden.get(d) is not None}
                 _hochladen(config, ziel, rel, noetig, hoch)
+                _skript_spiegeln(config, ziel, rel, vorhanden, z)
                 if roh:
                     ziel.schreiben(rel + ["punkte.json"], roh)
                 for name in vorhanden:

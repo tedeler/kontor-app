@@ -278,6 +278,13 @@ class Ablage:
 
     def speichern(self) -> None:
         self._schreiben("punkte.json", json.dumps(self.stand, ensure_ascii=False, indent=1).encode("utf-8"))
+        if self.pfad == self.config.sicherungspunkte_verzeichnis:   # D-343: Skript zum Herstellen daneben
+            from . import herstellen_skript
+
+            try:
+                herstellen_skript.ablegen(self.config, self.pfad)
+            except OSError:
+                log.exception("kontor-herstellen.py ließ sich nicht ablegen")
 
     @property
     def punkte(self) -> dict[str, dict]:

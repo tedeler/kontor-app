@@ -4005,3 +4005,9 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   (Ergebnis in `share-wirkung`), dann die Rückfrage, dann Ablauf 5.1.
 - Einstellungen › Daten und Sicherung: Eintrag `share` (Suche: smb, nas, netzlaufwerk, freigabe …) mit Verweis auf
   die Seite; der Stand des Bereichs nennt einen Fehler des Shares.
+
+## 63. SQLite-Datei einspielen, Hinweis auf `kontor-herstellen.py` (Feature `herstellen-skript`, D-343, ergänzt 49)
+
+- Die Dateiauswahl in „Sicherung einspielen“ (`sp-datei`, `sicherung-datei`) nimmt `.zip` und `.sqlite`; der Hinweis
+  am Feld nennt beide.
+- Die Speicherkachel nennt `kontor-herstellen.py` (`sp-herstellen-hinweis`).

@@ -25,6 +25,7 @@ def test_share_einrichten_und_wiederherstellen(tmp_path, browser):
         bereit(page, "sicherung")
         kachel = tid(page, "sicherung-share")
         expect(kachel).to_contain_text("Kein Share eingerichtet")
+        expect(tid(page, "sp-herstellen-hinweis")).to_contain_text("kontor-herstellen.py")   # D-343
         tid(page, "share-einrichten").click()
         dlg = tid(page, "share-dialog")
         expect(tid(dlg, "share-server")).to_be_visible()                  # SMB ist die Vorgabe
