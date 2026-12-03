@@ -24,6 +24,7 @@ import binascii
 import os
 import pathlib
 import hashlib
+import hmac
 import secrets
 import sqlite3
 import threading
@@ -53,6 +54,18 @@ def geschuetzt(name: str) -> bool:
     return name not in UNGESCHUETZT
 
 
+def sitzungen_vergessen(con: sqlite3.Connection) -> None:
+    """D-344: alle verpackten Datenschlüssel der Sitzungen löschen (in der Transaktion des Aufrufers)."""
+    con.execute("PRAGMA secure_delete = ON")
+    con.execute("DELETE FROM sitzung_schluessel")
+
+
+def sitzungen_aufraeumen(con: sqlite3.Connection) -> None:
+    """D-344: Schlüssel beendeter oder abgelaufener Sitzungen entfernen."""
+    con.execute("PRAGMA secure_delete = ON")
+    con.execute("DELETE FROM sitzung_schluessel WHERE token_hash NOT IN (SELECT token_hash FROM sitzung)")
+
+
 @dataclass(frozen=True)
 class _Quelle:
     art: str                  # "systemd-creds" | "datei"
@@ -80,6 +93,7 @@ class Geheimnisspeicher:
         self._jetzt_text = jetzt_text
         self._datenschluessel: bytes | None = None
         self._sperre = threading.Lock()
+        self._sitzungen_bekannt: set[str] = set()   # D-344: Sitzungen, die den Datenschlüssel schon verpackt haben
 
     def __repr__(self) -> str:
         return "Geheimnisspeicher()"
@@ -243,6 +257,60 @@ class Geheimnisspeicher:
     def sperren(self) -> None:
         with self._sperre:
             self._datenschluessel = None
+            self._sitzungen_bekannt.clear()
+
+    # ----------------------------------------------- D-344: Entsperren über eine Sitzung
+    @staticmethod
+    def _sitzungsschluessel(token: str) -> bytes:
+        """Aus dem Sitzungstoken (nur im Cookie des Geräts), nicht aus dem gespeicherten SHA-256 ableitbar."""
+        return hmac.new(token.encode("utf-8"), b"kontor-geheimnisse-sitzung", hashlib.sha256).digest()
+
+    def sitzung_bekannt(self, token_hash: str) -> bool:
+        """Schneller Weg ohne Datenbank: entsperrt und diese Sitzung hat ihren Schlüssel schon."""
+        return self._datenschluessel is not None and token_hash in self._sitzungen_bekannt
+
+    def sitzung_beachten(self, con: sqlite3.Connection, token: str, token_hash: str) -> None:
+        """Nach jeder gültigen Sitzungsprüfung: gesperrt → mit dem Schlüssel der Sitzung entsperren (falls sie einen
+        hat); entsperrt → der Sitzung den Datenschlüssel einmal verpackt mitgeben (auch nachträglich)."""
+        if token_hash in self._sitzungen_bekannt and self._datenschluessel is not None:
+            return
+        if not self.schutz_aktiv(con):
+            return
+        from cryptography.exceptions import InvalidTag
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        aead = AESGCM(self._sitzungsschluessel(token))
+        if self._datenschluessel is None:
+            r = con.execute("SELECT nonce, chiffre FROM sitzung_schluessel WHERE token_hash = ?",
+                            (token_hash,)).fetchone()
+            if r is None:
+                return
+            try:
+                ds = aead.decrypt(bytes(r["nonce"]), bytes(r["chiffre"]), b"kontor-sitzung:" + token_hash.encode())
+            except InvalidTag:
+                return
+            with self._sperre:
+                if self._datenschluessel is None:
+                    self._datenschluessel = ds
+                self._sitzungen_bekannt.add(token_hash)
+            return
+        ds = self._datenschluessel
+        nonce = secrets.token_bytes(12)
+        chiffre = aead.encrypt(nonce, ds, b"kontor-sitzung:" + token_hash.encode())
+        try:
+            con.execute("INSERT INTO sitzung_schluessel (token_hash, nonce, chiffre) VALUES (?, ?, ?)"
+                        " ON CONFLICT(token_hash) DO UPDATE SET nonce = excluded.nonce, chiffre = excluded.chiffre",
+                        (token_hash, nonce, chiffre))
+        except sqlite3.OperationalError:   # Datenbank gerade gesperrt: bei der nächsten Anfrage
+            return
+        with self._sperre:
+            if self._datenschluessel is ds:
+                self._sitzungen_bekannt.add(token_hash)
+
+    def sitzungen_vergessen(self, con: sqlite3.Connection) -> None:
+        """Ausdrücklich gesperrt, Schutz aus oder Hülle verworfen: keine Sitzung entsperrt mehr von selbst."""
+        sitzungen_vergessen(con)
+        with self._sperre:
+            self._sitzungen_bekannt.clear()
 
     def _alle(self, con: sqlite3.Connection) -> list[str]:
         return [r[0] for r in con.execute("SELECT name FROM geheimnis ORDER BY name")]
@@ -272,6 +340,7 @@ class Geheimnisspeicher:
             raise ApiFehler(409, "geheimnisse_gesperrt", "Zum Ausschalten des Schutzes bitte zuerst entsperren.")
         werte = {n: self.lesen(con, n) for n in self._alle(con) if geschuetzt(n)}
         con.execute("DELETE FROM geheimnis_huelle")
+        sitzungen_vergessen(con)   # D-344
         self.sperren()
         for n, w in werte.items():
             if w is None or n == "bank_pin":   # die gemerkte PIN gibt es nur mit Schutz (D-140)
@@ -292,6 +361,7 @@ class Geheimnisspeicher:
         for n in weg:
             self.loeschen(con, n)
         con.execute("DELETE FROM geheimnis_huelle")
+        sitzungen_vergessen(con)   # D-344
         self.sperren()
         return len(weg)
 

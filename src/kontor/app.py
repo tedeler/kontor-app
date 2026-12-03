@@ -468,7 +468,26 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     app.state.sync = sync
     app.state.updates = updates
     app.add_middleware(ModusHeader, modus=modus)
-    app.add_middleware(Schutz, config=config, modus=modus)  # M7: äußerste Hülle (sicherheit.md 3, 4.6, 6, 8, 10)
+    def nach_sitzung(token: str) -> None:
+        """D-344: Eine gültige Anmeldung entsperrt den Schutz der Geheimnisse nach einem Neustart selbst."""
+        h = anm.token_hash(token)
+        if sync.geheimnisse.sitzung_bekannt(h):
+            return
+        con = db.verbinde(pfad)
+        try:
+            sync.geheimnisse.sitzung_beachten(con, token, h)
+        finally:
+            con.close()
+
+    app.add_middleware(Schutz, config=config, modus=modus, nach_sitzung=nach_sitzung)
+
+    def sitzung_mitgeben(con, token: str | None) -> None:
+        """D-344: Nach dem Entsperren (Login, Dialog, Einschalten) bekommt die eigene Sitzung den Schlüssel sofort."""
+        if token:
+            sync.geheimnisse.sitzung_beachten(con, token, anm.token_hash(token))
+
+    def eigene_sitzung(request: Request) -> str | None:
+        return request.scope.get("state", {}).get("kontor_sitzung")  # M7: äußerste Hülle (sicherheit.md 3, 4.6, 6, 8, 10)
     anmeldedienst = anm.Anmeldedienst(config)
     app.state.anmeldung = anmeldedienst
 
@@ -1143,6 +1162,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         def nach(con, pw):
             with db.transaktion(con):
                 sync.geheimnisse.schutz_einschalten(con, pw)
+            sitzung_mitgeben(con, eigene_sitzung(request))
             return sync.geheimnisse.schutz_status(con)
         return await _mit_passwort(request, nach)
 
@@ -1164,13 +1184,18 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             if not sync.geheimnisse.entsperren(con, pw):
                 raise ApiFehler(409, "huelle_unlesbar", "Das Passwort stimmt, öffnet die Geheimnisse aber nicht "
                                 "(z. B. nach einem Zurücksetzen). Bitte den Schutz neu einschalten.")
+            sitzung_mitgeben(con, eigene_sitzung(request))
             return sync.geheimnisse.schutz_status(con)
         return await _mit_passwort(request, nach)
 
     @endpunkt("POST", "/api/geheimnisse/sperren")
     async def geheimnisse_sperren(request: Request):
-        sync.geheimnisse.sperren()
-        return await lesen(sync.geheimnisse.schutz_status)
+        def sperren(con):
+            sync.geheimnisse.sperren()
+            with db.transaktion(con):
+                sync.geheimnisse.sitzungen_vergessen(con)   # D-344: gesperrt bleibt gesperrt, auch nach Neustart
+            return sync.geheimnisse.schutz_status(con)
+        return await lesen(sperren)
 
     @endpunkt("PUT", "/api/sync/pin/gemerkt", 204)
     async def pin_merken(request: Request):
@@ -2427,6 +2452,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
                 ergebnis = _neue_sitzung(con, jetzt)
             if sync.geheimnisse.gesperrt(con):
                 sync.geheimnisse.entsperren(con, d["passwort"])  # D-129: Login entsperrt die Geheimnisse
+            sitzung_mitgeben(con, ergebnis[0])
             return ergebnis
 
         ergebnis = await _mit_antwort(ausfuehren)

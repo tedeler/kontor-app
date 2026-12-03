@@ -35,7 +35,8 @@ ihren eigenen Sperrzustand.
 - Zustände (`GET /api/geheimnisse/schutz`, 2.1):
   - **aus**: `aktiv=false, entsperrt=false, gesperrt=false, geschuetzt=0, pin_gemerkt=false`.
   - **ein, entsperrt**: `aktiv=true, entsperrt=true, gesperrt=false`.
-  - **ein, gesperrt**: `aktiv=true, entsperrt=false, gesperrt=true` – nach jedem Neustart und nach „Sperren“.
+  - **ein, gesperrt**: `aktiv=true, entsperrt=false, gesperrt=true` – nach einem Neustart, bis eine Anmeldung
+    entsperrt (2.4, 12), und nach „Sperren“.
 - Geschützt sind alle Geheimnisse außer `ntfy_token` (bleibt nur mit dem Systemschlüssel verschlüsselt, damit
   Benachrichtigungen auch gesperrt zugestellt werden). `geschuetzt` = Anzahl der gespeicherten geschützten
   Geheimnisse (alle Namen außer `ntfy_token`, einschließlich `bank_pin` und `mail_passwort:…`); bei `aktiv=false`
@@ -207,7 +208,8 @@ unverändert). Geprüft wird außerdem: kein `SELECT`, kein schreibender Befehl,
 Steht als Abschnitt 33 in `oberflaeche.md` (Browsertests, keine `kern`).
 
 ## 9. Was nicht gilt / Abgrenzung
-- Kein automatisches Entsperren, keine Leerlaufsperre, keine Benachrichtigung „Bitte entsperren“.
+- Kein automatisches Entsperren außer über eine gültige Anmeldung (12), keine Leerlaufsperre, keine
+  Benachrichtigung „Bitte entsperren“.
 - Kein Schutz für `ntfy_token`.
 - Sicherheitsregeln aus `geheimnisse.md` 6 und `sicherheit.md` 9 gelten für Login-Passwort, PIN und App-Passwort:
   nie in Antworten, `details`, Fehlermeldungen, Logs (jede Stufe), `repr()`, Sicherung, Kommandozeilen.
@@ -239,3 +241,29 @@ Steht als Abschnitt 33 in `oberflaeche.md` (Browsertests, keine `kern`).
 - **Bremse (2.2 Schritt 3/4):** Fehlversuche der drei Endpunkte zählen in denselben
   Zähler wie `POST /api/anmeldung` (`sicherheit.md` 4.5); Sperrdauer, `details` und
   `Retry-After` wie dort.
+
+## 12. Entsperren über eine gültige Anmeldung (D-344)
+
+Anlass: Nach einem Update (= Neustart) war Kontor gesperrt, bis sich jemand neu anmeldet. Ein Gerät, das über das
+Update angemeldet blieb, bekam deshalb die gemerkte PIN nicht und fragte sie erneut ab; ein Gerät, das sich neu
+anmelden musste, nicht.
+
+- Jede Sitzung (`sicherheit.md` 3.2), die bei entsperrter Instanz eine geschützte Anfrage stellt, sich anmeldet,
+  entsperrt oder den Schutz einschaltet, bekommt den Datenschlüssel verpackt in `sitzung_schluessel` (je Sitzung
+  eine Zeile: SHA-256 des Tokens wie in `sitzung`, Nonce, Chiffretext; AES-256-GCM). Der Schlüssel dafür entsteht
+  per HMAC-SHA256 aus dem Sitzungstoken selbst, das nur im Cookie des Geräts steht; aus der Datenbank allein ist er
+  nicht ableitbar.
+- Ist die Instanz gesperrt und stellt eine Sitzung mit einer solchen Zeile eine geschützte Anfrage, ist die Instanz
+  danach entsperrt – schon für diese Anfrage. Die gemerkte PIN steht damit nach einem Neustart ohne Eingabe bereit.
+- „Sperren“ (2.3), Ausschalten des Schutzes (2.2) und Zurücksetzen des Passworts (2.4) löschen alle Zeilen: Wer
+  ausdrücklich sperrt, bleibt auch über einen Neustart gesperrt, bis jemand mit dem Passwort entsperrt oder sich
+  anmeldet. Abmelden, Ablauf einer Sitzung und das Beenden anderer Sitzungen beim Passwortwechsel löschen die
+  Zeilen der betroffenen Sitzungen.
+- Ohne Anmeldung (`anmeldung = false`) gibt es keine Sitzungen; dort bleibt es beim Entsperren mit dem Passwort.
+- Betriebszustand wie 3: kein Protokoll, nicht in der Sicherung oder den Sicherungspunkten.
+- Abwägung: Wer eine Kopie der Datenbank **und** ein gültiges Sitzungscookie hat, kann die geschützten Geheimnisse
+  öffnen. Das Cookie allein erlaubt ohnehin die Bedienung der Anwendung (aber kein Auslesen der Geheimnisse über
+  REST); eine Kopie der Festplatte allein reicht weiterhin nicht.
+- Oberfläche: Scheitert ein Abruf mit `bank_pin_fehlt`, während die Instanz gesperrt ist und eine PIN gemerkt ist,
+  erscheint statt des PIN-Dialogs der Dialog „Kontor entsperren“ (`entsperren-dialog`); nach dem Entsperren läuft
+  der Abruf erneut.

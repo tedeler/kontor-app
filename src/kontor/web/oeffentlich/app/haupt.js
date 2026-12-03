@@ -698,8 +698,17 @@ const PIN_SYSTEMD = {
 async function pinFehlerZeigen(code) {
   let quelle = "eingabe";
   try { quelle = (await api("GET", "/api/sync/status")).pin_quelle || "eingabe"; } catch (e) { /* wie bisher */ }
-  if (quelle === "systemd-creds") melde("fehler", PIN_SYSTEMD[code]);
-  else pinDialog(code === "bank_pin_falsch");
+  if (quelle === "systemd-creds") { melde("fehler", PIN_SYSTEMD[code]); return; }
+  if (code === "bank_pin_fehlt") {
+    // D-344: Die PIN ist gemerkt, aber Kontor ist gesperrt – dann fehlt das Entsperren, nicht die PIN.
+    let st = null;
+    try { st = await api("GET", "/api/geheimnisse/schutz"); } catch (e) { /* wie bisher */ }
+    if (st && st.gesperrt && st.pin_gemerkt) {
+      if (await entsperrDialog(tid("sync-starten"))) await synchronisieren();
+      return;
+    }
+  }
+  pinDialog(code === "bank_pin_falsch");
 }
 
 function syncErgebnis(lauf, pinDialogOffen) {
@@ -1445,7 +1454,7 @@ export async function sperrStatusPruefen() {
   sperrLeiste.hidden = false;
 }
 export function entsperrDialog(ausloeser) {
-  dialog("entsperren-dialog", "Kontor entsperren", (inhalt, d) => {
+  return dialog("entsperren-dialog", "Kontor entsperren", (inhalt, d) => {
     const pw = h("input", { type: "password", tid: "entsperren-passwort", autocomplete: "current-password" });
     const ok = knopf("Entsperren", { tid: "entsperren-ok", class: "knopf knopf-haupt" });
     const los = async () => {
@@ -1460,9 +1469,9 @@ export function entsperrDialog(ausloeser) {
     };
     ok.addEventListener("click", los);
     pw.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); los(); } });
-    inhalt.append(h("p", null, "Nach einem Neustart liegen Bank-PIN und Mail-Zugänge verschlüsselt vor. Das Login-Passwort öffnet sie bis zum nächsten Neustart."),
+    inhalt.append(h("p", null, "Bank-PIN und Mail-Zugänge liegen verschlüsselt vor. Das Login-Passwort öffnet sie; danach öffnet jedes angemeldete Gerät sie auch nach einem Neustart oder Update wieder selbst."),
       feld("Login-Passwort", pw), knopfLeiste(ok, knopf("Abbrechen", { onclick: () => d.schliessen(null) })));
-  }, { ausloeser, fokus: (box) => box.querySelector("[data-testid=entsperren-passwort]") });   // M26 36.5 (D-172)
+  }, { ausloeser, fokus: (box) => box.querySelector("[data-testid=entsperren-passwort]") }).ergebnis;   // M26 36.5 (D-172)
 }
 
 async function start() {

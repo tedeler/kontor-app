@@ -383,7 +383,7 @@ function schutzAbschnitt(st) {
     catch (e) { melde("fehler", e.message); }
   };
   const text = !st.aktiv
-    ? "Aus: Geheimnisse sind nur mit dem Systemschlüssel verschlüsselt. Eingeschaltet schützt das Login-Passwort Bank-PIN und Mail-Zugänge zusätzlich – auch in Snapshots der Festplatte. Nach jedem Neustart muss Kontor dann einmal entsperrt werden (beim Login automatisch)."
+    ? "Aus: Geheimnisse sind nur mit dem Systemschlüssel verschlüsselt. Eingeschaltet schützt das Login-Passwort Bank-PIN und Mail-Zugänge zusätzlich – auch in Snapshots der Festplatte. Nach einem Neustart (z. B. Update) entsperrt ein noch angemeldetes Gerät Kontor selbst; sonst genügt das Anmelden. „Sperren“ gilt, bis jemand mit dem Passwort entsperrt."
     : st.entsperrt ? `Ein und entsperrt: ${st.geschuetzt} Geheimnis(se) mit dem Login-Passwort geschützt${st.pin_gemerkt ? ", Bank-PIN gemerkt" : ""}.`
       : "Ein, aber gesperrt: Bankabruf und Mail-Abgleich warten auf das Entsperren.";
   const knoepfe = !st.aktiv
