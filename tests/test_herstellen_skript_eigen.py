@@ -63,11 +63,10 @@ def test_ohne_kontor_und_ohne_fremdpakete(tmp_path):
 def test_punkt_mit_anderen_spalten_wird_abgelehnt(tmp_path):
     config, _, k = _instanz(tmp_path)
     ordner = config.sicherungspunkte_verzeichnis
-    datei = ordner / sp.datei_pfad(config, k).name
-    obj = json.loads(lzma.decompress(datei.read_bytes()))
+    obj = json.loads(lzma.decompress(sp.punkt_daten(config, k)))
     obj["neu"]["konto"] = [z + [None] for z in obj["neu"]["konto"]]  # eine Spalte mehr (andere Version)
     neu = lzma.compress(json.dumps(obj).encode())
-    datei.write_bytes(neu)
+    sp.punkt_ersetzen(config, k, neu)                                # Eintrag im Monatsarchiv (D-345)
     idx = json.loads((ordner / "punkte.json").read_text())
     idx["punkte"][k]["datei_sha256"] = hashlib.sha256(neu).hexdigest()
     (ordner / "punkte.json").write_text(json.dumps(idx))

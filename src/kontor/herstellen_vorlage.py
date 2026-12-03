@@ -34,6 +34,7 @@ import pathlib
 import sqlite3
 import sys
 import tempfile
+import zipfile
 
 # Schema der Kontor-Version, die diese Datei abgelegt hat (wird beim Ablegen eingesetzt).
 SCHEMA: dict = {}
@@ -138,12 +139,19 @@ def herstellen(ordner: pathlib.Path, punkte: dict, kennung: str) -> dict:
     for k in reversed(kette(punkte, kennung)):
         m = punkte[k]
         datei = m.get("datei", "")
-        if not datei or "/" in datei or "\\" in datei or datei.startswith("."):
-            raise NichtHerstellbar("ungültiger Dateiname im Verzeichnis")
+        archiv = m.get("archiv")   # seit D-345 ein Eintrag im Monatsarchiv punkte-JJJJ-MM.zip
+        for name in (datei, archiv or "x"):
+            if not name or "/" in name or "\\" in name or name.startswith("."):
+                raise NichtHerstellbar("ungültiger Dateiname im Verzeichnis")
         try:
-            daten = (ordner / datei).read_bytes()
-        except OSError:
-            raise NichtHerstellbar(f"Datei {datei} fehlt") from None
+            if archiv:
+                with zipfile.ZipFile(ordner / archiv) as z:
+                    daten = z.read(datei)
+            else:
+                daten = (ordner / datei).read_bytes()
+        except (OSError, KeyError, zipfile.BadZipFile, EOFError):
+            raise NichtHerstellbar(f"Datei {archiv or datei} fehlt oder ist beschädigt"
+                                   + (f" (Eintrag {datei})" if archiv else "")) from None
         if hashlib.sha256(daten).hexdigest() != m.get("datei_sha256"):
             raise NichtHerstellbar(f"Prüfsumme von {datei} stimmt nicht")
         zustand = _anwenden(zustand, _entpacken(daten))

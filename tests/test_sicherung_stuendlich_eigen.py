@@ -83,7 +83,7 @@ def test_prueflauf_meldet_beschaedigte_punkte(umgebung):  # noqa: F811 - Fixture
     buchen(2)
     b = sp.stunde(config, jetzt=dt.datetime(2026, 11, 2, 11, tzinfo=UTC))["punkt"]["kennung"]
     assert punkte(c)["prueflauf"]["fehler"] == []
-    sp.datei_pfad(config, a).write_bytes(b"kaputt")
+    sp.punkt_ersetzen(config, a, b"kaputt")
     with sp.Ablage(config).gesperrt() as ab:
         assert sp.prueflauf(ab, dt.datetime(2026, 11, 3, 0, 5, tzinfo=UTC)) == sorted([a, b])
     assert punkte(c)["prueflauf"]["fehler"] == sorted([a, b])

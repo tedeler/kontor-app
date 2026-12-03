@@ -409,3 +409,13 @@ Geprüft: `tests/core/test_demodaten.py`, `tests/test_demodaten_eigen.py`,
 - Art `verzeichnis`: Der Pfad liegt wegen `ProtectSystem=strict` außerhalb der schreibbaren Pfade des Dienstes; er
   braucht ein Drop-in mit `ReadWritePaths=<pfad>` und das Einhängen durch das System (fstab oder `.mount`-Unit).
 - Gespiegelt wird vom Dienst (Stundenlauf, `betrieb.md` 12 und D-307), nicht vom systemd-Timer.
+
+## 14. Alter Sicherungsaufruf ohne volle ZIP-Datei (Feature `punkte-zip`, D-345, ändert 8)
+
+- `python -m kontor.sicherung --verzeichnis <pfad> [--behalten N]` (Unit vor D-302, die ein Update nicht ersetzt)
+  schreibt keine volle ZIP-Datei mehr. Er legt wie `stunde` einen Sicherungspunkt in `<pfad>/punkte-<modus>/` an und
+  gibt diesen Ordner aus. `--behalten` bleibt erlaubt und ist ohne Wirkung.
+- Hat der Punkt die Sofortprüfung bestanden, löscht der Aufruf die vollen Dateien
+  `kontor-sicherung-<modus>-<JJJJMMTT>T<HHMMSS>Z.zip` dieses Modus in `<pfad>`; andere Dateien und der andere Modus
+  bleiben. Fehler wie bisher: 2 bei unbrauchbarer Konfiguration, 1 sonst, nie ein Stacktrace.
+- `sichere_in_verzeichnis` (Python-Schnittstelle, 8) bleibt unverändert.

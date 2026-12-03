@@ -208,7 +208,9 @@ def test_kommandozeile_sicherung(tmp_path):
                         "--behalten", "2"], env=env, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr
     zeilen = r.stdout.strip().splitlines()
-    assert len(zeilen) == 1 and Path(zeilen[0]).exists() and NAME.match(Path(zeilen[0]).name)
+    # D-345: der alte Aufruf legt nur einen Sicherungspunkt an (Ausgabe: Ordner der Punkte), keine volle ZIP-Datei
+    assert len(zeilen) == 1 and (Path(zeilen[0]) / "punkte.json").is_file() and Path(zeilen[0]).name == "punkte-echt"
+    assert not [p for p in (tmp_path / "s").iterdir() if NAME.match(p.name)]
     ohne = {k: v for k, v in env.items() if k != "KONTOR_DATENBANK"}
     r = subprocess.run([sys.executable, "-m", "kontor.sicherung", "--verzeichnis", str(tmp_path / "s")], env=ohne,
                        capture_output=True, text=True, timeout=120)

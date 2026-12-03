@@ -26,10 +26,12 @@ import logging
 import lzma
 import os
 import pathlib
+import re
 import secrets
 import shutil
 import sqlite3
 import tempfile
+import zipfile
 import zlib
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -40,6 +42,27 @@ from .validierung import ApiFehler
 
 UTC = dt.timezone.utc
 log = logging.getLogger("kontor.sicherungspunkte")
+
+# D-345: Punkte liegen als Einträge in einem ZIP-Archiv je Monat (UTC) des Punkts; ``meta["datei"]`` ist der Name des
+# Eintrags, ``meta["archiv"]`` der des Archivs. Punkte ohne ``archiv`` (vor D-345) sind Einzeldateien.
+ARCHIV = re.compile(r"^punkte-[0-9]{4}-[0-9]{2}\.zip$")
+
+
+def archiv_name(zeitpunkt: str) -> str:
+    return f"punkte-{zeitpunkt[:7]}.zip"
+
+
+def archiv_bauen(eintraege: dict[str, bytes]) -> bytes:
+    """Archiv ohne Kompression (die Einträge sind schon mit LZMA gepackt), Einträge sortiert, feste Zeitstempel."""
+    import io
+
+    puffer = io.BytesIO()
+    with zipfile.ZipFile(puffer, "w", zipfile.ZIP_STORED) as z:
+        for name in sorted(eintraege):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.external_attr = 0o600 << 16
+            z.writestr(info, eintraege[name])
+    return puffer.getvalue()
 FORMAT = "kontor-punkt"
 FORMATVERSION = 1
 BEGLEIT = ("id_zaehler", "sync_konto_zustand")   # nicht im Prüfwert, vollständig in jedem Punkt (2.3)
@@ -291,7 +314,74 @@ class Ablage:
         return self.stand["punkte"]
 
     def datei(self, kennung: str) -> pathlib.Path:
-        return self.pfad / self.punkte[kennung]["datei"]
+        """Datei, die den Punkt enthält: sein Monatsarchiv bzw. (vor D-345) die Einzeldatei."""
+        m = self.punkte[kennung]
+        return self.pfad / (m.get("archiv") or m["datei"])
+
+    def rohdaten(self, kennung: str) -> bytes:
+        """Gepackte Bytes des Punkts; ``OSError``, wenn Datei, Archiv oder Eintrag fehlt oder unlesbar ist."""
+        m = self.punkte[kennung]
+        if not m.get("archiv"):
+            return (self.pfad / m["datei"]).read_bytes()
+        try:
+            with zipfile.ZipFile(self.pfad / m["archiv"]) as z:
+                return z.read(m["datei"])
+        except (KeyError, zipfile.BadZipFile, EOFError):
+            raise OSError("Eintrag fehlt oder Archiv beschädigt") from None
+
+    # ---------------------------------------------------------------- Archive (D-345)
+    def archiv_lesen(self, name: str) -> dict[str, bytes]:
+        """Alle Einträge eines Archivs; fehlt es: leer. Ein unlesbares Archiv wird beiseitegelegt (nicht gelöscht),
+        damit neue Punkte nicht daran scheitern; seine Punkte sind ohnehin nicht herstellbar."""
+        pfad = self.pfad / name
+        try:
+            with zipfile.ZipFile(pfad) as z:
+                return {n: z.read(n) for n in z.namelist()}
+        except FileNotFoundError:
+            return {}
+        except (zipfile.BadZipFile, EOFError, OSError):
+            beiseite = pfad.with_name(f"{name}.beschaedigt-{secrets.token_hex(3)}")
+            log.error("Archiv %s ist beschädigt und wird als %s beiseitegelegt", name, beiseite.name)
+            os.replace(pfad, beiseite)
+            self.stand.setdefault("archive", {}).pop(name, None)
+            return {}
+
+    def archiv_schreiben(self, name: str, eintraege: dict[str, bytes]) -> None:
+        """Archiv atomar ersetzen (leer: entfernen) und seine Prüfsumme im Verzeichnis vermerken."""
+        archive = self.stand.setdefault("archive", {})
+        if not eintraege:
+            with contextlib.suppress(FileNotFoundError):
+                (self.pfad / name).unlink()
+            archive.pop(name, None)
+            return
+        daten = archiv_bauen(eintraege)
+        self._schreiben(name, daten)
+        archive[name] = hashlib.sha256(daten).hexdigest()
+
+    def einpacken(self) -> None:
+        """Einzeldateien vor D-345 geprüft in die Monatsarchive übernehmen, dann löschen (nach ``speichern``).
+        Beschädigte oder fehlende Einzeldateien bleiben, wie sie sind (ihre Punkte sind nicht herstellbar)."""
+        je_archiv: dict[str, list[tuple[str, bytes]]] = {}
+        for k, m in self.punkte.items():
+            if m.get("archiv"):
+                continue
+            try:
+                daten = (self.pfad / m["datei"]).read_bytes()
+            except OSError:
+                continue
+            if hashlib.sha256(daten).hexdigest() == m["datei_sha256"]:
+                je_archiv.setdefault(archiv_name(m["zeitpunkt"]), []).append((k, daten))
+        if not je_archiv:
+            return
+        for name, liste in je_archiv.items():
+            eintraege = self.archiv_lesen(name)
+            for k, daten in liste:
+                eintraege[self.punkte[k]["datei"]] = daten
+            self.archiv_schreiben(name, eintraege)
+            for k, _ in liste:
+                self.punkte[k]["archiv"] = name
+        self.speichern()
+        self.aufraeumen()
 
     def zustandsliste(self) -> tuple[str | None, Hashes | None]:
         p = self.pfad / "zustand.json.gz"
@@ -319,7 +409,7 @@ class Ablage:
 
     def pruefsumme_ok(self, kennung: str) -> bool:
         try:
-            return hashlib.sha256(self.datei(kennung).read_bytes()).hexdigest() == self.punkte[kennung]["datei_sha256"]
+            return hashlib.sha256(self.rohdaten(kennung)).hexdigest() == self.punkte[kennung]["datei_sha256"]
         except OSError:
             return False
 
@@ -328,7 +418,7 @@ class Ablage:
         if m is None:
             raise NichtHerstellbar("unbekannt")
         try:
-            daten = self.datei(kennung).read_bytes()
+            daten = self.rohdaten(kennung)
         except OSError:
             raise NichtHerstellbar("Datei fehlt") from None
         if hashlib.sha256(daten).hexdigest() != m["datei_sha256"]:
@@ -386,17 +476,41 @@ class Ablage:
         """Datei schreiben und Angaben setzen (noch nicht ``punkte.json``)."""
         daten = _packen(inhalt)
         name = f"{meta['kennung']}.{secrets.token_hex(2)}.kpunkt"
-        self._schreiben(name, daten)
-        meta.update(datei=name, groesse=len(daten), datei_sha256=hashlib.sha256(daten).hexdigest())
+        archiv = archiv_name(meta["zeitpunkt"])
+        eintraege = self.archiv_lesen(archiv)
+        eintraege[name] = daten
+        self.archiv_schreiben(archiv, eintraege)   # D-345: Eintrag im Monatsarchiv statt eigener Datei
+        meta.update(datei=name, archiv=archiv, groesse=len(daten), datei_sha256=hashlib.sha256(daten).hexdigest())
         self.punkte[meta["kennung"]] = meta
 
     def aufraeumen(self) -> None:
-        """Dateien ersetzter oder entfernter Punkte löschen (erst nach ``speichern``)."""
-        bekannt = {m["datei"] for m in self.punkte.values()} | {"punkte.json", "zustand.json.gz", ".sperre"}
+        """Einträge und Dateien ersetzter oder entfernter Punkte löschen (erst nach ``speichern``, damit das
+        gespeicherte Verzeichnis nie auf etwas Gelöschtes verweist)."""
+        in_archiv: dict[str, set[str]] = {}
+        lose = set()
+        for m in self.punkte.values():
+            if m.get("archiv"):
+                in_archiv.setdefault(m["archiv"], set()).add(m["datei"])
+            else:
+                lose.add(m["datei"])
+        geaendert = False
         for p in self.pfad.iterdir():
-            if p.name not in bekannt and p.suffix == ".kpunkt":
+            if p.suffix == ".kpunkt" and p.name not in lose:
                 with contextlib.suppress(OSError):
                     p.unlink()
+            elif ARCHIV.match(p.name):
+                try:
+                    with zipfile.ZipFile(p) as z:
+                        namen = set(z.namelist())
+                except (zipfile.BadZipFile, EOFError, OSError):
+                    continue
+                behalten = in_archiv.get(p.name, set())
+                if namen - behalten:
+                    eintraege = self.archiv_lesen(p.name)
+                    self.archiv_schreiben(p.name, {n: b for n, b in eintraege.items() if n in behalten})
+                    geaendert = True
+        if geaendert:
+            self.speichern()   # neue Prüfsummen der Archive
 
 
 # ======================================================================== Punkt anlegen
@@ -872,6 +986,7 @@ def stunde(config: KontorConfig, *, jetzt: dt.datetime | None = None, marke: str
     jetzt = jetzt or jetzt_von(config)
     sicherung._schema_sicherstellen(config.aktive_datenbank)
     with Ablage(config).gesperrt() as ab:
+        ab.einpacken()   # D-345: Einzeldateien früherer Versionen in die Monatsarchive
         con = db.verbinde(config.aktive_datenbank)
         try:
             con.execute("BEGIN")
@@ -902,6 +1017,12 @@ def prueflauf(ab: Ablage, jetzt: dt.datetime) -> list[str]:
     ab._cache = {}
     fehler = sorted(k for k in ab.punkte if not ab.herstellbar(k))
     ab._cache = {}
+    # D-345: Prüfsummen der Archive im Verzeichnis mit den Dateien abgleichen (nach einem Abbruch zwischen Archiv und
+    # Verzeichnis); die Einträge selbst hat das Herstellen eben geprüft.
+    archive = ab.stand.setdefault("archive", {})
+    for name in {m["archiv"] for m in ab.punkte.values() if m.get("archiv")}:
+        with contextlib.suppress(OSError):
+            archive[name] = hashlib.sha256((ab.pfad / name).read_bytes()).hexdigest()
     ab.stand["prueflauf"] = {"tag": jetzt.date().isoformat(), "zeitpunkt": zeit_text(jetzt), "fehler": fehler}
     ab.speichern()
     return fehler
@@ -976,6 +1097,7 @@ class Stundenlauf:
 
 def ausduennen(config: KontorConfig, *, jetzt: dt.datetime | None = None) -> None:
     with Ablage(config).gesperrt() as ab:
+        ab.einpacken()   # D-345
         _ausduennen(ab, jetzt or jetzt_von(config))
 
 
@@ -1008,6 +1130,28 @@ def aktueller_pruefwert(config: KontorConfig) -> str:
 # Hilfen für Tests und Kommandozeile
 def datei_pfad(config: KontorConfig, kennung: str) -> pathlib.Path:
     return Ablage(config).datei(kennung)
+
+
+def punkt_daten(config: KontorConfig, kennung: str) -> bytes:
+    return Ablage(config).rohdaten(kennung)
+
+
+def punkt_ersetzen(config: KontorConfig, kennung: str, daten: bytes | None) -> None:
+    """Gepackte Bytes eines Punkts ersetzen bzw. (``None``) entfernen, ohne das Verzeichnis anzupassen – für Prüfungen
+    beschädigter oder verlorener Punkte."""
+    with Ablage(config).gesperrt() as ab:
+        m = ab.punkte[kennung]
+        if not m.get("archiv"):
+            p = ab.pfad / m["datei"]
+            p.unlink() if daten is None else p.write_bytes(daten)
+            return
+        eintraege = ab.archiv_lesen(m["archiv"])
+        if daten is None:
+            eintraege.pop(m["datei"], None)
+        else:
+            eintraege[m["datei"]] = daten
+        ab.archiv_schreiben(m["archiv"], eintraege)
+        ab.speichern()
 
 
 def herstellen_pruefen(config: KontorConfig, kennung: str) -> bool:

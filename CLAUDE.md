@@ -342,6 +342,9 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 - `herstellen_vorlage.py` nur mit der Standardbibliothek (Python 3.8) schreiben; sie läuft ohne Kontor (D-343). Neue
   Felder im Punktformat dort nachziehen.
 - REST-Endpunkte über `endpunkt` sind einfache Starlette-Routen (D-342): nur `request`, Rückgabe als Dict oder Response.
+- Punkte sind Einträge in Monatsarchiven `punkte-JJJJ-MM.zip` (D-345): Bytes eines Punkts nur über `Ablage.rohdaten`,
+  Archive nur über `archiv_lesen`/`archiv_schreiben`; Einträge erst nach `speichern` entfernen (`aufraeumen`). Tests
+  beschädigen Punkte mit `punkt_ersetzen`, nicht durch Überschreiben einer Datei.
 
 ## Hinweise zu den Regelgruppen (Feature `regelgruppen`, D-295)
 
