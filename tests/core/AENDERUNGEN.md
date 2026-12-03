@@ -52,3 +52,8 @@ Ein Eintrag je Änderung eines schon eingecheckten Core-Tests während der Entwi
 - 2026-12-03, `test_entsperren_sitzung.py` (alle): Einrichten (Passwort, Anmeldung, Schutz, gemerkte PIN) einmal je
   Modul als Vorlage, jeder Test arbeitet auf einer Kopie (= Neustart mit Cookie); „mehrere Neustarts“ zwei statt drei.
   Erwartungen unverändert. Grund: Zeitbudget der Core-Tests in der CI überschritten (33,2 s).
+- 2026-12-03, `test_entsperren_sitzung.py`: Zeitbudget weiter überschritten (32,0 s; die Suite lag schon vorher
+  knapp darunter). In den Core-Tests bleibt ein Test (angemeldetes Gerät nach Neustart ohne PIN); die übrigen Fälle
+  stehen unverändert in `tests/test_entsperren_sitzung_eigen.py`.
+- 2026-12-03, `test_regelpruefung.py::test_fenster_der_letzten_zwoelf_monate`: 20 statt 40 alte Buchungen
+  (gesamt 23 von 24 = 95,8 %, weiterhin ≥ 95 %, im Fenster 3 von 4). Erwartung unverändert; Grund: Zeitbudget.

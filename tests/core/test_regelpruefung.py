@@ -89,12 +89,12 @@ def test_anteil_unter_95_prozent(auto):
 
 def test_fenster_der_letzten_zwoelf_monate(auto):
     c, buchen, _u, _kat, _emp = auto
-    for i in range(40):
+    for i in range(20):
         buchen("Frischekorb", "Lebensmittel", 800 + i)   # alt, außerhalb des Fensters
     (r,) = automatische(c)
     for i in range(3):
         buchen("Frischekorb", "Lebensmittel", 10 + i)
-    buchen("Frischekorb", "Drogerie", 5)                 # gesamt 43 von 44, im Fenster 3 von 4
+    buchen("Frischekorb", "Drogerie", 5)                 # gesamt 23 von 24 (≥ 95 %), im Fenster 3 von 4
     p = pruefung(c)[r["id"]]
     assert p["grund"] == "fenster" and "75 %" in p["hinweis"]
 
