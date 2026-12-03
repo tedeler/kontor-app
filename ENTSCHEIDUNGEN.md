@@ -5431,3 +5431,13 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   `tests/test_geraete_pin_eigen.py`, `tests/test_browser_geraete_pin.py`; `gesamt-tests` Spec-Test der Operationen
   ergänzt.
 
+## D-346 Eigenes Ziffernfeld auf der Sperrseite (Feature `sperre-ziffernfeld`, 2026-12-03)
+
+- **Anlass (Auftraggeber):** Auf dem Handy klappt die Tastatur erst aus, wenn man ins PIN-Feld tippt.
+- **Ursache:** Mobile Browser öffnen die Bildschirmtastatur bei `focus()` nur innerhalb einer Berührung. Die
+  Sperrseite (D-345) erscheint beim Start oder bei der Rückkehr aus dem Hintergrund ohne Berührung.
+- **Lösung:** Ziffernfeld 1–9, 0 und Löschen auf der Sperrseite; das PIN-Feld bekommt `inputmode="none"`, damit
+  beim Antippen keine Tastatur das Ziffernfeld verdeckt. Vier Ziffern senden wie bisher sofort. Am Rechner tippt
+  die echte Tastatur weiter ins Feld. „PIN vergessen“ (Passwort) nutzt weiter die Bildschirmtastatur.
+- **Verworfen:** Fokus erzwingen (Browser lassen es nicht zu); verstecktes Feld mit Tipp-Aufforderung (ein Tipp mehr).
+

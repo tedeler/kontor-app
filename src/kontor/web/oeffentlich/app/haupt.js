@@ -1497,7 +1497,9 @@ function geraetSperrseite() {
   appEl.setAttribute("aria-hidden", "true");
   const fehler = h("p", { class: "fehler", role: "alert", tid: "geraet-sperre-fehler", hidden: true });
   const zeigeFehler = (text) => { fehler.textContent = text; fehler.hidden = !text; };
-  const pin = h("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4", autocomplete: "off",
+  // inputmode "none": Handys öffnen die Tastatur ohne Berührung nicht; das eigene Ziffernfeld ersetzt sie (D-346).
+  // Eine echte Tastatur (Rechner) tippt weiter direkt ins Feld.
+  const pin = h("input", { type: "password", inputmode: "none", pattern: "[0-9]{4}", maxlength: "4", autocomplete: "off",
     tid: "geraet-sperre-pin", class: "pin-feld pin-gross", "aria-label": "Sperr-PIN" });
   const pw = h("input", { type: "password", autocomplete: "current-password", tid: "geraet-sperre-passwort" });
   const neuPin = h("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4", autocomplete: "off",
@@ -1527,8 +1529,20 @@ function geraetSperrseite() {
       pin.focus();
     } finally { laeuft = false; }
   };
-  pin.addEventListener("input", () => { pin.value = pin.value.replace(/[^0-9]/g, "").slice(0, 4); if (pin.value.length === 4) senden(); });
-  const pinForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-form" }, pin);
+  const eingabe = () => { pin.value = pin.value.replace(/[^0-9]/g, "").slice(0, 4); if (pin.value.length === 4) senden(); };
+  pin.addEventListener("input", eingabe);
+  const taste = (text, tidName, tun, label) => {
+    const b = h("button", { type: "button", class: "ziffer", tid: tidName, "aria-label": label || text }, text);
+    b.addEventListener("click", () => { if (!laeuft) tun(); });
+    return b;
+  };
+  const ziffer = (z) => taste(String(z), `geraet-sperre-taste-${z}`, () => { zeigeFehler(""); pin.value += String(z); eingabe(); });
+  const ziffernfeld = h("div", { class: "ziffernfeld", tid: "geraet-sperre-ziffernfeld" },
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(ziffer),
+    h("span", { "aria-hidden": "true" }),
+    ziffer(0),
+    taste("⌫", "geraet-sperre-loeschen", () => { pin.value = pin.value.slice(0, -1); }, "Letzte Ziffer löschen"));
+  const pinForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-form" }, pin, ziffernfeld);
   pinForm.addEventListener("submit", (e) => { e.preventDefault(); senden(); });
   const vergessenForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-vergessen-form", hidden: true },
     h("p", null, "Mit dem Haushaltspasswort öffnen und eine neue PIN für dieses Gerät festlegen."),

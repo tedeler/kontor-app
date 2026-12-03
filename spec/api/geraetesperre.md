@@ -67,6 +67,9 @@ Rückkehr.
   verbleibenden Versuchen, `geraet-sperre-vergessen` öffnet `geraet-sperre-vergessen-form` (Haushaltspasswort
   `geraet-sperre-passwort`, neue PIN `geraet-sperre-neue-pin`, `geraet-sperre-vergessen-ok`),
   `geraet-sperre-abmelden`.
+- Eigenes Ziffernfeld `geraet-sperre-ziffernfeld` mit `geraet-sperre-taste-0` … `-9` und `geraet-sperre-loeschen`
+  (D-346): Handys öffnen die Bildschirmtastatur nur nach einer Berührung des Felds, die Sperrseite erscheint aber
+  ohne Berührung. Das Feld `geraet-sperre-pin` hat `inputmode="none"`; eine echte Tastatur tippt weiter direkt.
 - Die Sperrseite erscheint beim Start, wenn das Gerät gesperrt ist (vor dem Laden der Seite), bei der Rückkehr in den
   Vordergrund (sofort, wenn die Seite länger als die Frist verborgen war; sonst nach der Antwort des Servers) und bei
   jeder Antwort 423 `geraet_gesperrt`. Danach lädt die aktuelle Seite neu.
