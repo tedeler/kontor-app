@@ -573,6 +573,17 @@ td.aktionen { width: 2.5rem; text-align: right; }
   background: var(--gefahr); color: #fff; }
 .pin-merken { display: block; margin: .4rem 0; }
 
+/* Sperr-PIN je Gerät (D-345): deckt die Anwendung ganz ab, damit gesperrt nichts zu sehen ist */
+.geraet-sperre { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center;
+  background: var(--hg); padding: 1rem; }
+.geraet-sperre-box { width: min(22rem, 100%); text-align: center; }
+.geraet-sperre-box h1 { font-size: 1.4rem; margin: 0 0 .5rem; }
+.geraet-sperre-form { margin: 1rem 0; text-align: left; }
+.geraet-sperre-form .knopf-leiste { justify-content: flex-end; }
+.geraet-sperre-links { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.pin-feld { width: 6em; letter-spacing: .4em; font-variant-numeric: tabular-nums; }
+.pin-gross { display: block; margin: 0 auto; width: 8em; font-size: 1.6rem; text-align: center; padding: .4rem; }
+
 /* Dokumente (D-123) */
 .zelle.mit-marke { display: flex; align-items: center; min-width: 0; }
 .zelle.mit-marke > .zelle-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

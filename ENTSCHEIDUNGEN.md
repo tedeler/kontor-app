@@ -5409,3 +5409,25 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   `gesamt-tests` M23 `test_login_entsperrt` angepasst. Zeitbudget der Core-Tests: Die Suite lag in der CI schon bei
   etwa 30 s; `test_kategorien_ordnen.py` und `test_regelgruppen.py` laufen deshalb unverändert als
   `tests/test_*_eigen.py` (`tests/core/AENDERUNGEN.md`).
+
+## D-345 Sperr-PIN je Gerät (Feature `geraete-pin`, 2026-12-03)
+
+- **Anlass (Auftraggeber):** Neben dem Haushaltspasswort soll jeder für sein Handy eine vierstellige Sperr-PIN
+  festlegen können, die gilt, wenn das Handy gesperrt war oder Kontor im Hintergrund lief; einfach am Gerät zu
+  verwalten. Auf Rückfrage: **vom Server geprüft** (nicht umgehbar), **fünf Minuten** Frist, „PIN vergessen“ mit dem
+  Haushaltspasswort.
+- **Gerät = Cookie, Sperre = Sitzung:** Die PIN gehört zu einem Gerät (Cookie `kontor_geraet`, 400 Tage), damit sie
+  das Ende einer Sitzung überdauert; geprüft wird sie über die Bindung der Sitzung an das Gerät, damit Löschen des
+  Cookies nichts öffnet.
+- **Frist:** Der Browser meldet Verlassen und Rückkehr (`visibilitychange`); der Server zählt ab der Meldung
+  „Hintergrund“, auch wenn gedrosselte Abfragen im Hintergrund weiterlaufen. Ersatzweise sperrt eine Sitzung ohne
+  Anfrage seit fünf Minuten (Meldung verloren, App beendet). Der Browser kann eine Sperre nur auslösen, nicht
+  aufheben.
+- **Fünf Fehlversuche** beenden die Sitzung, nicht das Gerät: Die PIN bleibt, das Haushaltspasswort öffnet. Vier
+  Ziffern sind ohne Grenze in Sekunden durchprobiert; scrypt mit kleinen Parametern genügt, weil die Grenze schützt.
+- **Verworfen:** PIN nur im Browser (umgehbar); Sperre bei jedem Wechsel ohne Frist (Auftraggeber wollte fünf
+  Minuten); PIN je Person statt je Gerät (die Personen der Bestätigung sind keine Anmeldung).
+- **Spezifikation:** `spec/api/geraetesperre.md`, `openapi.yaml` 2.35.0. **Tests:** `tests/core/test_geraete_pin.py`,
+  `tests/test_geraete_pin_eigen.py`, `tests/test_browser_geraete_pin.py`; `gesamt-tests` Spec-Test der Operationen
+  ergänzt.
+

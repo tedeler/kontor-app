@@ -374,6 +374,15 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   sperrt, ausschaltet oder die Hülle verwirft, löscht alle (`sitzungen_vergessen`). Betriebszustand: nie
   Protokoll, Sicherung oder Sicherungspunkte.
 
+## Hinweise zur Sperr-PIN je Gerät (Feature `geraete-pin`, D-345)
+
+- `geraetesperre.py`; die Hülle (`Schutz`, Parameter `geraet_gesperrt`) antwortet gesperrt mit 423 außer für
+  `geraetesperre.FREI`. Ein neuer Endpunkt, der auch gesperrt erreichbar sein muss, gehört dorthin.
+- Zeiten über `geraetesperre.jetzt()` (Systemuhr; Tests verstellen sie per monkeypatch). Tabellen `geraet` und
+  `sitzung_geraet` sind Betriebszustand; die Bindung endet in `anmeldung._sitzungsschluessel_loeschen`.
+- Oberfläche: Sperrseite und `visibilitychange` in `haupt.js` (`geraet…`), 423 meldet `api()` als Ereignis
+  `kontor-geraet-gesperrt`.
+
 ## Codequalität vor jedem Meilenstein
 
 - **Vor Beginn jedes neuen Meilensteins** die Codequalitätsanalyse nach
