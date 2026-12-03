@@ -10,7 +10,14 @@ import shutil
 
 import pytest
 
-from .test_browser import HANDY, bereit, browser, seite, server, tid  # noqa: F401 (Fixture)
+from .test_browser import (  # noqa: F401 (Fixture)
+    HANDY,
+    bereit,
+    browser,
+    seite,
+    server,
+    tid,
+)
 
 playwright = pytest.importorskip("playwright.sync_api")
 expect = playwright.expect

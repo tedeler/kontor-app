@@ -78,7 +78,7 @@ def test_zweites_geraet_und_nachruesten(eingerichtet):
 
 
 def test_ohne_cookie_und_fremdes_cookie_entsperren_nicht(eingerichtet):
-    pfad, a, _ = eingerichtet
+    pfad, _, _ = eingerichtet
     c = TestClient(_app(pfad)[0])
     assert c.get("/api/sync/status").status_code == 401
     c.cookies.set("kontor_sitzung", "erfunden-" + "x" * 30)
