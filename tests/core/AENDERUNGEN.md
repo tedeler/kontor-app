@@ -48,12 +48,6 @@ Ein Eintrag je Änderung eines schon eingecheckten Core-Tests während der Entwi
 | 2026-11-30 | sicherung-smb | `test_sicherung_share.py::test_frische_instanz_stellt_aus_dem_share_wieder_her` | Marke `aus_share` am ersten Punkt der Liste | ein Anker mit Marke `aus_share` in der Liste | Test war falsch: „vor Wiederherstellung“ und der neue Anker haben denselben Zeitpunkt, ihre Reihenfolge in der Liste ist nicht festgelegt. Erwartung unverändert |
 | 2026-12-01 | sicherung-smb | `test_sicherung_share.py::test_ungueltige_einstellungen` | sechs parametrisierte Fälle mit je einer App | dieselben sechs Fälle nacheinander in einer App | Zeitbudget der Core-Tests nach dem Merge mit `statistik`; Erwartungen unverändert |
 | 2026-12-01 | herstellen-skript | `test_herstellen_skript.py` (Fixtures) | Ausgangslage je Test, beschädigter Punkt im Ordner der Instanz | Ausgangslage einmal je Modul, beschädigter Punkt in einer Kopie des Ordners | Zeitbudget der Core-Tests; Erwartungen unverändert |
-
-- 2026-12-03, `test_entsperren_sitzung.py` (alle): Einrichten (Passwort, Anmeldung, Schutz, gemerkte PIN) einmal je
-  Modul als Vorlage, jeder Test arbeitet auf einer Kopie (= Neustart mit Cookie); „mehrere Neustarts“ zwei statt drei.
-  Erwartungen unverändert. Grund: Zeitbudget der Core-Tests in der CI überschritten (33,2 s).
-- 2026-12-03, `test_entsperren_sitzung.py`: Zeitbudget weiter überschritten (32,0 s; die Suite lag schon vorher
-  knapp darunter). In den Core-Tests bleibt ein Test (angemeldetes Gerät nach Neustart ohne PIN); die übrigen Fälle
-  stehen unverändert in `tests/test_entsperren_sitzung_eigen.py`.
-- 2026-12-03, `test_regelpruefung.py::test_fenster_der_letzten_zwoelf_monate`: 20 statt 40 alte Buchungen
-  (gesamt 23 von 24 = 95,8 %, weiterhin ≥ 95 %, im Fenster 3 von 4). Erwartung unverändert; Grund: Zeitbudget.
+| 2026-12-03 | entsperren-sitzung | `test_entsperren_sitzung.py` | neun Fälle mit eigener Einrichtung je Test | ein Fall (angemeldetes Gerät nach Neustart ohne PIN); die übrigen acht unverändert in `tests/test_entsperren_sitzung_eigen.py` | Zeitbudget der Core-Tests in der CI überschritten (33,2 s); Erwartungen unverändert |
+| 2026-12-03 | entsperren-sitzung | `test_regelpruefung.py::test_fenster_der_letzten_zwoelf_monate` | 40 alte Buchungen (gesamt 43 von 44) | 20 alte Buchungen (gesamt 23 von 24 = 95,8 %, weiterhin ≥ 95 %; im Fenster 3 von 4) | Zeitbudget; Erwartung unverändert |
+| 2026-12-03 | entsperren-sitzung | `test_kategorien_ordnen.py`, `test_regelgruppen.py` | in `tests/core` | unverändert nach `tests/test_kategorien_ordnen_eigen.py` bzw. `tests/test_regelgruppen_eigen.py` (laufen weiter in der CI, Job „eigene“) | Die Suite lag schon vor dem Feature in der CI bei etwa 30 s und schwankt um ±2 s; ohne Puffer scheitert jeder neue Core-Test |

@@ -5404,4 +5404,8 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - „Sperren“ löscht alle Sitzungsschlüssel und wirkt damit auch über einen Neustart.
 - Oberfläche: Bei `bank_pin_fehlt` mit gesperrter Instanz und gemerkter PIN erscheint der Entsperren-Dialog statt
   des PIN-Dialogs, danach wird erneut abgerufen. Texte in Dialog und Einstellungen angepasst.
-
+- **Tests:** `tests/core/test_entsperren_sitzung.py` (Kernfall), `tests/test_entsperren_sitzung_eigen.py`,
+  `tests/test_browser_entsperren_sitzung.py` (Neustart mit Cookie ohne PIN-Dialog; gesperrt → Entsperren-Dialog);
+  `gesamt-tests` M23 `test_login_entsperrt` angepasst. Zeitbudget der Core-Tests: Die Suite lag in der CI schon bei
+  etwa 30 s; `test_kategorien_ordnen.py` und `test_regelgruppen.py` laufen deshalb unverändert als
+  `tests/test_*_eigen.py` (`tests/core/AENDERUNGEN.md`).
