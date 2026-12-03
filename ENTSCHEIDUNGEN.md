@@ -5441,3 +5441,16 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   die echte Tastatur weiter ins Feld. „PIN vergessen“ (Passwort) nutzt weiter die Bildschirmtastatur.
 - **Verworfen:** Fokus erzwingen (Browser lassen es nicht zu); verstecktes Feld mit Tipp-Aufforderung (ein Tipp mehr).
 
+## D-347 „Sperren“ ohne Wettlauf mit dem Entsperren über die Sitzung (Fehler in D-344, 2026-12-03)
+
+- **Befund (CI, `tests/test_browser_entsperren_sitzung.py`):** „Sperren“ sperrte zuerst im Arbeitsspeicher und
+  löschte danach die Sitzungsschlüssel. Kam dazwischen eine andere Anfrage derselben Sitzung (z. B. die Abfrage der
+  Benachrichtigungen), fand sie ihren Schlüssel noch und entsperrte sofort wieder; die Antwort meldete
+  `gesperrt=false`.
+- **Lösung:** Entsperren bzw. Mitgeben über eine Sitzung (`sitzung_beachten`) und „Sperren“
+  (`Geheimnisspeicher.sperren_dauerhaft`: erst Schlüssel löschen, dann sperren) laufen unter einer gemeinsamen
+  Sperre nacheinander. Schutz einschalten löscht zusätzlich alle Sitzungsschlüssel, damit keiner eines früheren
+  Datenschlüssels übrig bleibt.
+- **Test:** `tests/test_entsperren_sitzung_eigen.py::test_sperren_gewinnt_gegen_gleichzeitige_anfragen` (Löschen
+  künstlich verlangsamt; schlug vor der Änderung fehl).
+

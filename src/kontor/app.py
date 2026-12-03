@@ -1199,9 +1199,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     @endpunkt("POST", "/api/geheimnisse/sperren")
     async def geheimnisse_sperren(request: Request):
         def sperren(con):
-            sync.geheimnisse.sperren()
-            with db.transaktion(con):
-                sync.geheimnisse.sitzungen_vergessen(con)   # D-344: gesperrt bleibt gesperrt, auch nach Neustart
+            sync.geheimnisse.sperren_dauerhaft(con)   # D-344/D-347: gesperrt bleibt gesperrt, auch nach Neustart
             return sync.geheimnisse.schutz_status(con)
         return await lesen(sperren)
 

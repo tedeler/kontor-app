@@ -94,6 +94,8 @@ class Geheimnisspeicher:
         self._datenschluessel: bytes | None = None
         self._sperre = threading.Lock()
         self._sitzungen_bekannt: set[str] = set()   # D-344: Sitzungen, die den Datenschlüssel schon verpackt haben
+        # D-347: Entsperren/Mitgeben über eine Sitzung und „Sperren“ laufen nacheinander, nie verschränkt
+        self._sitzung_sperre = threading.RLock()
 
     def __repr__(self) -> str:
         return "Geheimnisspeicher()"
@@ -274,6 +276,10 @@ class Geheimnisspeicher:
         hat); entsperrt → der Sitzung den Datenschlüssel einmal verpackt mitgeben (auch nachträglich)."""
         if token_hash in self._sitzungen_bekannt and self._datenschluessel is not None:
             return
+        with self._sitzung_sperre:
+            self._sitzung_beachten(con, token, token_hash)
+
+    def _sitzung_beachten(self, con: sqlite3.Connection, token: str, token_hash: str) -> None:
         if not self.schutz_aktiv(con):
             return
         from cryptography.exceptions import InvalidTag
@@ -312,6 +318,19 @@ class Geheimnisspeicher:
         with self._sperre:
             self._sitzungen_bekannt.clear()
 
+    def sperren_dauerhaft(self, con: sqlite3.Connection) -> None:
+        """„Sperren“ (D-344, D-347): Schlüssel aller Sitzungen löschen und sperren, ohne dass eine gleichzeitige
+        Anfrage dazwischen mit ihrem Sitzungsschlüssel wieder entsperrt oder einen neuen ablegt."""
+        with self._sitzung_sperre:
+            con.execute("BEGIN IMMEDIATE")
+            try:
+                self.sitzungen_vergessen(con)
+                con.execute("COMMIT")
+            except BaseException:
+                con.execute("ROLLBACK")
+                raise
+            self.sperren()
+
     def _alle(self, con: sqlite3.Connection) -> list[str]:
         return [r[0] for r in con.execute("SELECT name FROM geheimnis ORDER BY name")]
 
@@ -321,6 +340,7 @@ class Geheimnisspeicher:
         if self.schutz_aktiv(con):
             raise ApiFehler(409, "schutz_bereits_aktiv", "Der Schutz der Geheimnisse ist bereits eingeschaltet.")
         werte = {n: self.lesen(con, n) for n in self._alle(con) if geschuetzt(n)}
+        sitzungen_vergessen(con)   # D-347: keine Sitzungsschlüssel eines früheren Datenschlüssels
         ds = secrets.token_bytes(32)
         self._verpacken(con, ds, passwort, self._jetzt_text())
         with self._sperre:

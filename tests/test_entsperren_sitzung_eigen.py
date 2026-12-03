@@ -171,3 +171,38 @@ def test_passwort_zuruecksetzen_beendet_alles(eingerichtet):
     anmeldung.passwort_setzen(_app(pfad)[1], "ein-ganz-neues-passwort-2")
     a2 = _neustart(pfad, a)
     assert a2.get("/api/sync/status").status_code == 401
+
+
+def test_sperren_gewinnt_gegen_gleichzeitige_anfragen(eingerichtet, monkeypatch):
+    """D-347: Kommt „Sperren“ gleichzeitig mit anderen Anfragen derselben Sitzung, entsperrt keine davon wieder.
+    Das Löschen der Sitzungsschlüssel wird künstlich verlangsamt, damit die Anfragen sicher dazwischenkommen."""
+    import threading
+    import time
+
+    from kontor import geheimnisse
+
+    langsam_vergessen = geheimnisse.sitzungen_vergessen
+
+    def langsam(con):
+        time.sleep(0.15)
+        langsam_vergessen(con)
+    monkeypatch.setattr(geheimnisse, "sitzungen_vergessen", langsam)
+    pfad, a, k = eingerichtet
+    for _ in range(4):
+        a.post("/api/geheimnisse/entsperren", headers=k, json={"passwort": PW})
+        halt = threading.Event()
+
+        def abfragen():
+            while not halt.is_set():
+                a.get("/api/sync/status")
+
+        laeufer = [threading.Thread(target=abfragen) for _ in range(3)]
+        for t in laeufer:
+            t.start()
+        try:
+            assert a.post("/api/geheimnisse/sperren", headers=k).json()["gesperrt"] is True
+        finally:
+            halt.set()
+            for t in laeufer:
+                t.join()
+        assert a.get("/api/geheimnisse/schutz").json()["gesperrt"] is True
