@@ -5410,7 +5410,51 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   etwa 30 s; `test_kategorien_ordnen.py` und `test_regelgruppen.py` laufen deshalb unverändert als
   `tests/test_*_eigen.py` (`tests/core/AENDERUNGEN.md`).
 
-## D-345 Sicherungspunkte in Monatsarchiven; alter Aufruf ohne volle ZIP-Datei (Feature `punkte-zip`, 2026-12-03)
+## D-345 Sperr-PIN je Gerät (Feature `geraete-pin`, 2026-12-03)
+
+- **Anlass (Auftraggeber):** Neben dem Haushaltspasswort soll jeder für sein Handy eine vierstellige Sperr-PIN
+  festlegen können, die gilt, wenn das Handy gesperrt war oder Kontor im Hintergrund lief; einfach am Gerät zu
+  verwalten. Auf Rückfrage: **vom Server geprüft** (nicht umgehbar), **fünf Minuten** Frist, „PIN vergessen“ mit dem
+  Haushaltspasswort.
+- **Gerät = Cookie, Sperre = Sitzung:** Die PIN gehört zu einem Gerät (Cookie `kontor_geraet`, 400 Tage), damit sie
+  das Ende einer Sitzung überdauert; geprüft wird sie über die Bindung der Sitzung an das Gerät, damit Löschen des
+  Cookies nichts öffnet.
+- **Frist:** Der Browser meldet Verlassen und Rückkehr (`visibilitychange`); der Server zählt ab der Meldung
+  „Hintergrund“, auch wenn gedrosselte Abfragen im Hintergrund weiterlaufen. Ersatzweise sperrt eine Sitzung ohne
+  Anfrage seit fünf Minuten (Meldung verloren, App beendet). Der Browser kann eine Sperre nur auslösen, nicht
+  aufheben.
+- **Fünf Fehlversuche** beenden die Sitzung, nicht das Gerät: Die PIN bleibt, das Haushaltspasswort öffnet. Vier
+  Ziffern sind ohne Grenze in Sekunden durchprobiert; scrypt mit kleinen Parametern genügt, weil die Grenze schützt.
+- **Verworfen:** PIN nur im Browser (umgehbar); Sperre bei jedem Wechsel ohne Frist (Auftraggeber wollte fünf
+  Minuten); PIN je Person statt je Gerät (die Personen der Bestätigung sind keine Anmeldung).
+- **Spezifikation:** `spec/api/geraetesperre.md`, `openapi.yaml` 2.35.0. **Tests:** `tests/core/test_geraete_pin.py`,
+  `tests/test_geraete_pin_eigen.py`, `tests/test_browser_geraete_pin.py`; `gesamt-tests` Spec-Test der Operationen
+  ergänzt.
+
+## D-346 Eigenes Ziffernfeld auf der Sperrseite (Feature `sperre-ziffernfeld`, 2026-12-03)
+
+- **Anlass (Auftraggeber):** Auf dem Handy klappt die Tastatur erst aus, wenn man ins PIN-Feld tippt.
+- **Ursache:** Mobile Browser öffnen die Bildschirmtastatur bei `focus()` nur innerhalb einer Berührung. Die
+  Sperrseite (D-345) erscheint beim Start oder bei der Rückkehr aus dem Hintergrund ohne Berührung.
+- **Lösung:** Ziffernfeld 1–9, 0 und Löschen auf der Sperrseite; das PIN-Feld bekommt `inputmode="none"`, damit
+  beim Antippen keine Tastatur das Ziffernfeld verdeckt. Vier Ziffern senden wie bisher sofort. Am Rechner tippt
+  die echte Tastatur weiter ins Feld. „PIN vergessen“ (Passwort) nutzt weiter die Bildschirmtastatur.
+- **Verworfen:** Fokus erzwingen (Browser lassen es nicht zu); verstecktes Feld mit Tipp-Aufforderung (ein Tipp mehr).
+
+## D-347 „Sperren“ ohne Wettlauf mit dem Entsperren über die Sitzung (Fehler in D-344, 2026-12-03)
+
+- **Befund (CI, `tests/test_browser_entsperren_sitzung.py`):** „Sperren“ sperrte zuerst im Arbeitsspeicher und
+  löschte danach die Sitzungsschlüssel. Kam dazwischen eine andere Anfrage derselben Sitzung (z. B. die Abfrage der
+  Benachrichtigungen), fand sie ihren Schlüssel noch und entsperrte sofort wieder; die Antwort meldete
+  `gesperrt=false`.
+- **Lösung:** Entsperren bzw. Mitgeben über eine Sitzung (`sitzung_beachten`) und „Sperren“
+  (`Geheimnisspeicher.sperren_dauerhaft`: erst Schlüssel löschen, dann sperren) laufen unter einer gemeinsamen
+  Sperre nacheinander. Schutz einschalten löscht zusätzlich alle Sitzungsschlüssel, damit keiner eines früheren
+  Datenschlüssels übrig bleibt.
+- **Test:** `tests/test_entsperren_sitzung_eigen.py::test_sperren_gewinnt_gegen_gleichzeitige_anfragen` (Löschen
+  künstlich verlangsamt; schlug vor der Änderung fehl).
+
+## D-348 Sicherungspunkte in Monatsarchiven; alter Aufruf ohne volle ZIP-Datei (Feature `punkte-zip`, 2026-12-03)
 
 - **Anlass (Auftraggeber):** „Es liegen jetzt sehr viele kleine Dateien auf dem Server. Könnte man das zippen?“ Auf
   Rückfrage: ein ZIP je Monat; die alten täglichen vollen ZIP-Dateien sollen nicht mehr entstehen.

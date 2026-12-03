@@ -342,7 +342,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 - `herstellen_vorlage.py` nur mit der Standardbibliothek (Python 3.8) schreiben; sie läuft ohne Kontor (D-343). Neue
   Felder im Punktformat dort nachziehen.
 - REST-Endpunkte über `endpunkt` sind einfache Starlette-Routen (D-342): nur `request`, Rückgabe als Dict oder Response.
-- Punkte sind Einträge in Monatsarchiven `punkte-JJJJ-MM.zip` (D-345): Bytes eines Punkts nur über `Ablage.rohdaten`,
+- Punkte sind Einträge in Monatsarchiven `punkte-JJJJ-MM.zip` (D-348): Bytes eines Punkts nur über `Ablage.rohdaten`,
   Archive nur über `archiv_lesen`/`archiv_schreiben`; Einträge erst nach `speichern` entfernen (`aufraeumen`). Tests
   beschädigen Punkte mit `punkt_ersetzen`, nicht durch Überschreiben einer Datei.
 
@@ -376,6 +376,15 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   Wer Sitzungen löscht, entfernt auch deren Zeilen (`anmeldung._sitzungsschluessel_loeschen`); wer den Schutz
   sperrt, ausschaltet oder die Hülle verwirft, löscht alle (`sitzungen_vergessen`). Betriebszustand: nie
   Protokoll, Sicherung oder Sicherungspunkte.
+
+## Hinweise zur Sperr-PIN je Gerät (Feature `geraete-pin`, D-345)
+
+- `geraetesperre.py`; die Hülle (`Schutz`, Parameter `geraet_gesperrt`) antwortet gesperrt mit 423 außer für
+  `geraetesperre.FREI`. Ein neuer Endpunkt, der auch gesperrt erreichbar sein muss, gehört dorthin.
+- Zeiten über `geraetesperre.jetzt()` (Systemuhr; Tests verstellen sie per monkeypatch). Tabellen `geraet` und
+  `sitzung_geraet` sind Betriebszustand; die Bindung endet in `anmeldung._sitzungsschluessel_loeschen`.
+- Oberfläche: Sperrseite und `visibilitychange` in `haupt.js` (`geraet…`), 423 meldet `api()` als Ereignis
+  `kontor-geraet-gesperrt`.
 
 ## Codequalität vor jedem Meilenstein
 

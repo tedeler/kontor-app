@@ -74,7 +74,11 @@ OPERATIONEN_M9 = {("get", "/api/sicherung"), ("post", "/api/sicherung/einspielen
                   ("post", "/api/sicherung/share/pruefen"), ("post", "/api/sicherung/share/spiegeln"),
                   ("get", "/api/sicherung/share/ablagen"), ("get", "/api/sicherung/share/ablagen/{ablage}/punkte"),
                   ("get", "/api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/datei"),
-                  ("post", "/api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/einspielen")}
+                  ("post", "/api/sicherung/share/ablagen/{ablage}/punkte/{kennung}/einspielen"),
+                  # D-345: Sperr-PIN je Gerät (geraetesperre.md)
+                  ("get", "/api/geraet"), ("put", "/api/geraet/pin"), ("delete", "/api/geraet/pin"),
+                  ("post", "/api/geraet/entsperren"), ("post", "/api/geraet/pin/vergessen"),
+                  ("post", "/api/geraet/hintergrund"), ("post", "/api/geraet/vordergrund")}
 
 OPERATIONEN_M5 = {
     ("get", "/api/kredite"), ("post", "/api/kredite"), ("post", "/api/kredite/tilgungsplan"),

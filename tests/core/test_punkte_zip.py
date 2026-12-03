@@ -1,4 +1,4 @@
-"""Core-Tests zum Feature „punkte-zip“ (sicherungspunkte.md 11, D-345).
+"""Core-Tests zum Feature „punkte-zip“ (sicherungspunkte.md 11, D-348).
 
 - Die Sicherungspunkte liegen in einem ZIP-Archiv je Monat (``punkte-JJJJ-MM.zip``, Monat des Zeitpunkts, UTC),
   nicht mehr als einzelne Dateien. Jeder Punkt ist ein Eintrag mit eigener Prüfsumme.
@@ -98,7 +98,7 @@ def test_einzeldateien_einer_frueheren_version_werden_uebernommen(umgebung):
     buchen(2)
     k2 = sp.stunde(config, jetzt=T0 + dt.timedelta(hours=1), ausduennen=False)["punkt"]["kennung"]
     ordner = config.sicherungspunkte_verzeichnis
-    # Zustand wie vor D-345 herstellen: Einträge als Einzeldateien, ohne „archiv“ im Verzeichnis
+    # Zustand wie vor D-348 herstellen: Einträge als Einzeldateien, ohne „archiv“ im Verzeichnis
     idx = json.loads((ordner / "punkte.json").read_text())
     for archiv in list(ordner.glob("punkte-*.zip")):
         with zipfile.ZipFile(archiv) as z:

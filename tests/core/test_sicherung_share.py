@@ -189,7 +189,7 @@ def test_ausduennen_entfernt_auch_auf_dem_share_fremde_ablagen_bleiben(a, share)
         sp.stunde(config, jetzt=T0 + dt.timedelta(hours=i), ausduennen=False)
     spiegeln(c)
 
-    def eintraege(ordner):                                       # D-345: Punkte als Einträge der Monatsarchive
+    def eintraege(ordner):                                       # D-348: Punkte als Einträge der Monatsarchive
         aus = set()
         for archiv in ordner.glob("punkte-*.zip"):
             with zipfile.ZipFile(archiv) as z:

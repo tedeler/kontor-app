@@ -43,8 +43,8 @@ from .validierung import ApiFehler
 UTC = dt.timezone.utc
 log = logging.getLogger("kontor.sicherungspunkte")
 
-# D-345: Punkte liegen als Einträge in einem ZIP-Archiv je Monat (UTC) des Punkts; ``meta["datei"]`` ist der Name des
-# Eintrags, ``meta["archiv"]`` der des Archivs. Punkte ohne ``archiv`` (vor D-345) sind Einzeldateien.
+# D-348: Punkte liegen als Einträge in einem ZIP-Archiv je Monat (UTC) des Punkts; ``meta["datei"]`` ist der Name des
+# Eintrags, ``meta["archiv"]`` der des Archivs. Punkte ohne ``archiv`` (vor D-348) sind Einzeldateien.
 ARCHIV = re.compile(r"^punkte-[0-9]{4}-[0-9]{2}\.zip$")
 
 
@@ -314,7 +314,7 @@ class Ablage:
         return self.stand["punkte"]
 
     def datei(self, kennung: str) -> pathlib.Path:
-        """Datei, die den Punkt enthält: sein Monatsarchiv bzw. (vor D-345) die Einzeldatei."""
+        """Datei, die den Punkt enthält: sein Monatsarchiv bzw. (vor D-348) die Einzeldatei."""
         m = self.punkte[kennung]
         return self.pfad / (m.get("archiv") or m["datei"])
 
@@ -329,7 +329,7 @@ class Ablage:
         except (KeyError, zipfile.BadZipFile, EOFError):
             raise OSError("Eintrag fehlt oder Archiv beschädigt") from None
 
-    # ---------------------------------------------------------------- Archive (D-345)
+    # ---------------------------------------------------------------- Archive (D-348)
     def archiv_lesen(self, name: str) -> dict[str, bytes]:
         """Alle Einträge eines Archivs; fehlt es: leer. Ein unlesbares Archiv wird beiseitegelegt (nicht gelöscht),
         damit neue Punkte nicht daran scheitern; seine Punkte sind ohnehin nicht herstellbar."""
@@ -359,7 +359,7 @@ class Ablage:
         archive[name] = hashlib.sha256(daten).hexdigest()
 
     def einpacken(self) -> None:
-        """Einzeldateien vor D-345 geprüft in die Monatsarchive übernehmen, dann löschen (nach ``speichern``).
+        """Einzeldateien vor D-348 geprüft in die Monatsarchive übernehmen, dann löschen (nach ``speichern``).
         Beschädigte oder fehlende Einzeldateien bleiben, wie sie sind (ihre Punkte sind nicht herstellbar)."""
         je_archiv: dict[str, list[tuple[str, bytes]]] = {}
         for k, m in self.punkte.items():
@@ -479,7 +479,7 @@ class Ablage:
         archiv = archiv_name(meta["zeitpunkt"])
         eintraege = self.archiv_lesen(archiv)
         eintraege[name] = daten
-        self.archiv_schreiben(archiv, eintraege)   # D-345: Eintrag im Monatsarchiv statt eigener Datei
+        self.archiv_schreiben(archiv, eintraege)   # D-348: Eintrag im Monatsarchiv statt eigener Datei
         meta.update(datei=name, archiv=archiv, groesse=len(daten), datei_sha256=hashlib.sha256(daten).hexdigest())
         self.punkte[meta["kennung"]] = meta
 
@@ -986,7 +986,7 @@ def stunde(config: KontorConfig, *, jetzt: dt.datetime | None = None, marke: str
     jetzt = jetzt or jetzt_von(config)
     sicherung._schema_sicherstellen(config.aktive_datenbank)
     with Ablage(config).gesperrt() as ab:
-        ab.einpacken()   # D-345: Einzeldateien früherer Versionen in die Monatsarchive
+        ab.einpacken()   # D-348: Einzeldateien früherer Versionen in die Monatsarchive
         con = db.verbinde(config.aktive_datenbank)
         try:
             con.execute("BEGIN")
@@ -1017,7 +1017,7 @@ def prueflauf(ab: Ablage, jetzt: dt.datetime) -> list[str]:
     ab._cache = {}
     fehler = sorted(k for k in ab.punkte if not ab.herstellbar(k))
     ab._cache = {}
-    # D-345: Prüfsummen der Archive im Verzeichnis mit den Dateien abgleichen (nach einem Abbruch zwischen Archiv und
+    # D-348: Prüfsummen der Archive im Verzeichnis mit den Dateien abgleichen (nach einem Abbruch zwischen Archiv und
     # Verzeichnis); die Einträge selbst hat das Herstellen eben geprüft.
     archive = ab.stand.setdefault("archive", {})
     for name in {m["archiv"] for m in ab.punkte.values() if m.get("archiv")}:
@@ -1097,7 +1097,7 @@ class Stundenlauf:
 
 def ausduennen(config: KontorConfig, *, jetzt: dt.datetime | None = None) -> None:
     with Ablage(config).gesperrt() as ab:
-        ab.einpacken()   # D-345
+        ab.einpacken()   # D-348
         _ausduennen(ab, jetzt or jetzt_von(config))
 
 

@@ -1,4 +1,4 @@
-"""Übergang zu den Monatsarchiven (Feature ``punkte-zip``, D-345) mit dem Share (D-341) und dem Skript (D-343).
+"""Übergang zu den Monatsarchiven (Feature ``punkte-zip``, D-348) mit dem Share (D-341) und dem Skript (D-343).
 
 - Eine Ablage aus Einzeldateien (wie sie Version 1.04 gespiegelt hat) bleibt auf dem Share lesbar: Kontor spielt
   ihre Punkte ein, das Skript stellt sie her.
@@ -46,7 +46,7 @@ def _inhalt(c):
 
 
 def _als_einzeldateien(ordner):
-    """Ablage in die Form vor D-345 bringen (Einzeldateien, kein ``archiv``)."""
+    """Ablage in die Form vor D-348 bringen (Einzeldateien, kein ``archiv``)."""
     idx = json.loads((ordner / "punkte.json").read_text())
     for archiv in list(ordner.glob("punkte-*.zip")):
         with zipfile.ZipFile(archiv) as z:

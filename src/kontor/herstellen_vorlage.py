@@ -139,7 +139,7 @@ def herstellen(ordner: pathlib.Path, punkte: dict, kennung: str) -> dict:
     for k in reversed(kette(punkte, kennung)):
         m = punkte[k]
         datei = m.get("datei", "")
-        archiv = m.get("archiv")   # seit D-345 ein Eintrag im Monatsarchiv punkte-JJJJ-MM.zip
+        archiv = m.get("archiv")   # seit D-348 ein Eintrag im Monatsarchiv punkte-JJJJ-MM.zip
         for name in (datei, archiv or "x"):
             if not name or "/" in name or "\\" in name or name.startswith("."):
                 raise NichtHerstellbar("ungültiger Dateiname im Verzeichnis")

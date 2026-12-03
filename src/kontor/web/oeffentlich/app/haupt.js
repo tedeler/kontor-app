@@ -1474,10 +1474,148 @@ export function entsperrDialog(ausloeser) {
   }, { ausloeser, fokus: (box) => box.querySelector("[data-testid=entsperren-passwort]") }).ergebnis;   // M26 36.5 (D-172)
 }
 
+// ------------------------------------------------------------------ Sperr-PIN je Gerät (D-345, geraetesperre.md)
+// Der Server entscheidet, ob das Gerät gesperrt ist (fünf Minuten im Hintergrund oder ohne Anfrage) und beantwortet
+// dann jede Datenanfrage mit 423. Die Oberfläche meldet nur das Verlassen und die Rückkehr und zeigt die Sperrseite.
+const geraet = { pin: false, sperreNach: 300, versteckt: null, seite: null, warten: null };
+
+async function geraetStatus() {
+  try {
+    const st = await api("GET", "/api/geraet");
+    geraet.pin = !!(st.verfuegbar && st.pin_gesetzt);
+    geraet.sperreNach = st.sperre_nach_sekunden || 300;
+    return st;
+  } catch (e) { return null; }
+}
+
+function geraetSperrseite() {
+  if (geraet.seite) return geraet.warten;
+  let fertig;
+  geraet.warten = new Promise((r) => { fertig = r; });
+  const appEl = tid("app");
+  appEl.inert = true;
+  appEl.setAttribute("aria-hidden", "true");
+  const fehler = h("p", { class: "fehler", role: "alert", tid: "geraet-sperre-fehler", hidden: true });
+  const zeigeFehler = (text) => { fehler.textContent = text; fehler.hidden = !text; };
+  // inputmode "none": Handys öffnen die Tastatur ohne Berührung nicht; das eigene Ziffernfeld ersetzt sie (D-346).
+  // Eine echte Tastatur (Rechner) tippt weiter direkt ins Feld.
+  const pin = h("input", { type: "password", inputmode: "none", pattern: "[0-9]{4}", maxlength: "4", autocomplete: "off",
+    tid: "geraet-sperre-pin", class: "pin-feld pin-gross", "aria-label": "Sperr-PIN" });
+  const pw = h("input", { type: "password", autocomplete: "current-password", tid: "geraet-sperre-passwort" });
+  const neuPin = h("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4", autocomplete: "off",
+    tid: "geraet-sperre-neue-pin", class: "pin-feld" });
+  let laeuft = false;
+  const oeffnen = () => {
+    geraet.seite.remove();
+    geraet.seite = null;
+    appEl.inert = false;
+    appEl.removeAttribute("aria-hidden");
+    fertig(true);
+  };
+  const senden = async () => {
+    const wert = pin.value;
+    if (laeuft || !/^[0-9]{4}$/.test(wert)) return;
+    laeuft = true;
+    pin.value = "";
+    try {
+      await api("POST", "/api/geraet/entsperren", { pin: wert });
+      oeffnen();
+    } catch (e) {
+      if (e.code === "pin_falsch") {
+        const rest = e.details && e.details.versuche_uebrig;
+        zeigeFehler(`Falsche PIN. Noch ${rest} ${rest === 1 ? "Versuch" : "Versuche"}, danach wird das Gerät abgemeldet.`);
+      } else if (e.offline) zeigeFehler("Keine Verbindung zum Server.");
+      else zeigeFehler(e.message);
+      pin.focus();
+    } finally { laeuft = false; }
+  };
+  const eingabe = () => { pin.value = pin.value.replace(/[^0-9]/g, "").slice(0, 4); if (pin.value.length === 4) senden(); };
+  pin.addEventListener("input", eingabe);
+  const taste = (text, tidName, tun, label) => {
+    const b = h("button", { type: "button", class: "ziffer", tid: tidName, "aria-label": label || text }, text);
+    b.addEventListener("click", () => { if (!laeuft) tun(); });
+    return b;
+  };
+  const ziffer = (z) => taste(String(z), `geraet-sperre-taste-${z}`, () => { zeigeFehler(""); pin.value += String(z); eingabe(); });
+  const ziffernfeld = h("div", { class: "ziffernfeld", tid: "geraet-sperre-ziffernfeld" },
+    ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(ziffer),
+    h("span", { "aria-hidden": "true" }),
+    ziffer(0),
+    taste("⌫", "geraet-sperre-loeschen", () => { pin.value = pin.value.slice(0, -1); }, "Letzte Ziffer löschen"));
+  const pinForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-form" }, pin, ziffernfeld);
+  pinForm.addEventListener("submit", (e) => { e.preventDefault(); senden(); });
+  const vergessenForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-vergessen-form", hidden: true },
+    h("p", null, "Mit dem Haushaltspasswort öffnen und eine neue PIN für dieses Gerät festlegen."),
+    feld("Haushaltspasswort", pw), feld("Neue PIN (4 Ziffern)", neuPin),
+    h("div", { class: "knopf-leiste" }, h("button", { type: "submit", class: "knopf knopf-haupt", tid: "geraet-sperre-vergessen-ok" }, "Öffnen")));
+  vergessenForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const passwort = pw.value, neu = neuPin.value;
+    if (!/^[0-9]{4}$/.test(neu)) { zeigeFehler("Die neue PIN besteht aus genau vier Ziffern."); return; }
+    pw.value = ""; neuPin.value = "";
+    try { await api("POST", "/api/geraet/pin/vergessen", { passwort, pin: neu }); oeffnen(); melde("erfolg", "Neue Sperr-PIN festgelegt."); }
+    catch (f) { zeigeFehler(f.message); pw.focus(); }
+  });
+  const vergessen = h("button", { type: "button", class: "knopf-link", tid: "geraet-sperre-vergessen" }, "PIN vergessen?");
+  vergessen.addEventListener("click", () => {
+    vergessenForm.hidden = false; pinForm.hidden = true; vergessen.hidden = true; zeigeFehler(""); pw.focus();
+  });
+  const raus = h("button", { type: "button", class: "knopf-link", tid: "geraet-sperre-abmelden" }, "Abmelden");
+  raus.addEventListener("click", () => abmelden());
+  // eigene Seite statt dialog(): kein Schließen mit Esc, die Anwendung dahinter ist inert (D-345)
+  geraet.seite = h("section", { class: "geraet-sperre", tid: "geraet-sperre", "aria-labelledby": "geraet-sperre-titel" },
+  h("div", { class: "geraet-sperre-box" },
+    h("h1", { id: "geraet-sperre-titel" }, "Kontor ist gesperrt"),
+    h("p", null, "Bitte die Sperr-PIN dieses Geräts eingeben."),
+    pinForm, vergessenForm, fehler, h("div", { class: "geraet-sperre-links" }, vergessen, raus)));
+  document.body.append(geraet.seite);
+  pin.focus();
+  return geraet.warten;
+}
+
+// Tasten erreichen gesperrt nur die Sperrseite (keine Kürzel der Anwendung dahinter)
+window.addEventListener("keydown", (e) => {
+  if (geraet.seite) e.stopImmediatePropagation();
+}, true);
+
+async function geraetRueckkehr() {
+  if (!geraet.pin) return;
+  // Länger weg als die Frist: sofort abdecken, der Server bestätigt
+  if (geraet.versteckt !== null && Date.now() - geraet.versteckt >= geraet.sperreNach * 1000) geraetSperrseite();
+  geraet.versteckt = null;
+  let st = null;
+  try { st = await api("POST", "/api/geraet/vordergrund"); } catch (e) { return; }
+  if (st.gesperrt) {
+    if (!geraet.seite) await geraetSperrseite();
+  } else if (geraet.seite) {
+    geraet.seite.remove(); geraet.seite = null;
+    tid("app").inert = false; tid("app").removeAttribute("aria-hidden");
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!geraet.pin) return;
+  if (document.visibilityState === "hidden") {
+    geraet.versteckt = Date.now();
+    api("POST", "/api/geraet/hintergrund", undefined, { keepalive: true }).catch(() => { /* ohne Meldung gilt die Frist ohne Anfrage */ });
+  } else geraetRueckkehr();
+});
+window.addEventListener("pageshow", (e) => { if (e.persisted) geraetRueckkehr(); });
+window.addEventListener("kontor-geraet-gesperrt", async () => {
+  if (geraet.seite) return;
+  await geraetSperrseite();
+  await zeigen({ behalten: true });
+});
+window.addEventListener("kontor-geraet", () => { geraetStatus(); });
+
 async function start() {
   stapelAnzeigen();
   if (!navigator.onLine) offlineSetzen(true);
   try { await anmeldungLaden(); } catch (e) { behandeln(e); }
+  if (anmeldung.aktiv) {   // D-345: gesperrtes Gerät erst öffnen, dann laden
+    const st = await geraetStatus();
+    if (st && st.gesperrt) await geraetSperrseite();
+  }
   try { await personenLaden(); } catch (e) { behandeln(e); }   // D-324: vor der ersten Seite (Bestätigen, Tags)
   await zeigen();
   personEinrichten();

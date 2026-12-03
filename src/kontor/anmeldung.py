@@ -165,6 +165,8 @@ def _sitzungsschluessel_loeschen(con, nur_verwaiste: bool = False) -> None:
         con.execute("PRAGMA secure_delete = ON")
         con.execute("DELETE FROM sitzung_schluessel" + (
             " WHERE token_hash NOT IN (SELECT token_hash FROM sitzung)" if nur_verwaiste else ""))
+        # D-345: Bindung der Sitzungen an ihr Gerät endet mit der Sitzung
+        con.execute("DELETE FROM sitzung_geraet WHERE token_hash NOT IN (SELECT token_hash FROM sitzung)")
     except sqlite3.OperationalError:   # Datenbank noch ohne die Tabelle oder gerade gesperrt
         pass
 

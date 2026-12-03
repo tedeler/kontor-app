@@ -66,7 +66,7 @@ def test_punkt_mit_anderen_spalten_wird_abgelehnt(tmp_path):
     obj = json.loads(lzma.decompress(sp.punkt_daten(config, k)))
     obj["neu"]["konto"] = [z + [None] for z in obj["neu"]["konto"]]  # eine Spalte mehr (andere Version)
     neu = lzma.compress(json.dumps(obj).encode())
-    sp.punkt_ersetzen(config, k, neu)                                # Eintrag im Monatsarchiv (D-345)
+    sp.punkt_ersetzen(config, k, neu)                                # Eintrag im Monatsarchiv (D-348)
     idx = json.loads((ordner / "punkte.json").read_text())
     idx["punkte"][k]["datei_sha256"] = hashlib.sha256(neu).hexdigest()
     (ordner / "punkte.json").write_text(json.dumps(idx))

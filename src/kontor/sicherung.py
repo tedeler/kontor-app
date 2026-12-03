@@ -1009,14 +1009,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m kontor.sicherung",
                                      description="Sicherungspunkt in der Ablage unter einem Verzeichnis anlegen")
     parser.add_argument("--verzeichnis", required=True)
-    parser.add_argument("--behalten", type=int, default=14, help="ohne Wirkung seit D-345")
+    parser.add_argument("--behalten", type=int, default=14, help="ohne Wirkung seit D-348")
     args = parser.parse_args(argv)
     try:
         config = KontorConfig.fuer_werkzeug()   # D-251: ohne Credentials lauffähig
     except KonfigurationsFehler as e:
         print(f"Konfigurationsfehler: {e}", file=sys.stderr)
         return 2
-    # D-345: Ein Server mit der Unit vor D-302 (ein Update erneuert die Units nicht) ruft weiter diesen Aufruf auf.
+    # D-348: Ein Server mit der Unit vor D-302 (ein Update erneuert die Units nicht) ruft weiter diesen Aufruf auf.
     # Er schreibt keine volle ZIP-Datei mehr, sondern legt nur einen Sicherungspunkt an (wie ``stunde``); danach
     # entfallen die alten vollen Dateien dieses Modus, die Punkte und Monatsarchive ersetzen.
     import dataclasses
@@ -1042,7 +1042,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def alte_vollsicherungen_entfernen(ziel: pathlib.Path, modus: str) -> list[str]:
-    """D-345: volle ZIP-Dateien des alten Timers (``kontor-sicherung-<modus>-…zip``) dieses Modus löschen; erst
+    """D-348: volle ZIP-Dateien des alten Timers (``kontor-sicherung-<modus>-…zip``) dieses Modus löschen; erst
     aufrufen, wenn ein geprüfter Sicherungspunkt existiert."""
     weg = []
     for p in ziel.iterdir():

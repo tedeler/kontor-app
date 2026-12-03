@@ -577,6 +577,20 @@ CREATE TABLE IF NOT EXISTS sitzung_schluessel (
     nonce BLOB NOT NULL,
     chiffre BLOB NOT NULL
 );
+-- D-345: Sperr-PIN je Gerät. Gerät = SHA-256 der Kennung im Cookie ``kontor_geraet``; Sitzungen sind an ihr
+-- Gerät gebunden. Betriebszustand, nie protokolliert, nie gesichert; die PIN nur als scrypt-Hash.
+CREATE TABLE IF NOT EXISTS geraet (
+    id_hash TEXT PRIMARY KEY,
+    pin_hash TEXT NOT NULL,
+    fehlversuche INTEGER NOT NULL DEFAULT 0,
+    gesperrt INTEGER NOT NULL DEFAULT 0,
+    hintergrund_seit REAL,
+    zuletzt REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sitzung_geraet (
+    token_hash TEXT PRIMARY KEY,
+    geraet TEXT NOT NULL
+);
 """
 
 # Spalten, die frühere Schemaversionen noch nicht haben (Migration ohne Datenverlust).

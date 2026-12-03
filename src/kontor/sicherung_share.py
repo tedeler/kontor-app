@@ -51,8 +51,8 @@ DATEI = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}\.[0-9a-f]{4}\.kpunkt$")
 
 
 def _dateien(idx: dict) -> dict[str, str]:
-    """D-345: Dateien der Ablage mit erwarteter SHA-256 – Monatsarchive (Prüfsumme aus ``archive``) und Einzeldateien
-    von Punkten vor D-345."""
+    """D-348: Dateien der Ablage mit erwarteter SHA-256 – Monatsarchive (Prüfsumme aus ``archive``) und Einzeldateien
+    von Punkten vor D-348."""
     archive = idx.get("archive") or {}
     aus: dict[str, str] = {}
     for m in idx["punkte"].values():
@@ -768,7 +768,7 @@ def sicherungsdatei(config: KontorConfig, ziel: _Ziel, ablage: str, kennung: str
                 geholt = set()
                 for k in ab.kette(kennung):
                     m = idx["punkte"][k]
-                    datei = m.get("archiv") or m["datei"]   # D-345: Monatsarchiv oder Einzeldatei
+                    datei = m.get("archiv") or m["datei"]   # D-348: Monatsarchiv oder Einzeldatei
                     if datei in geholt:
                         continue
                     try:

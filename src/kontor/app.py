@@ -37,11 +37,11 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, sicherung_share, sicherungspunkte, sonderposten, umbuchung
+from . import analysen, geraetesperre, sicherung_share, sicherungspunkte, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
-from .schutz import Schutz, cookie_token, ist_https
+from .schutz import Schutz, cookie_token, cookie_wert, ist_https
 from .sync import SyncDienst
 from .config import KontorConfig
 from .importer.kmymoney import importiere_bytes
@@ -479,7 +479,15 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         finally:
             con.close()
 
-    app.add_middleware(Schutz, config=config, modus=modus, nach_sitzung=nach_sitzung)
+    def geraet_gesperrt(token: str, methode: str, pfad_: str) -> bool:
+        """D-345: Sperr-PIN des Geräts auswerten (True = 423)."""
+        con = db.verbinde(pfad)
+        try:
+            return geraetesperre.anfrage(con, anm.token_hash(token), methode, pfad_)
+        finally:
+            con.close()
+
+    app.add_middleware(Schutz, config=config, modus=modus, nach_sitzung=nach_sitzung, geraet_gesperrt=geraet_gesperrt)
 
     def sitzung_mitgeben(con, token: str | None) -> None:
         """D-344: Nach dem Entsperren (Login, Dialog, Einschalten) bekommt die eigene Sitzung den Schlüssel sofort."""
@@ -1191,9 +1199,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     @endpunkt("POST", "/api/geheimnisse/sperren")
     async def geheimnisse_sperren(request: Request):
         def sperren(con):
-            sync.geheimnisse.sperren()
-            with db.transaktion(con):
-                sync.geheimnisse.sitzungen_vergessen(con)   # D-344: gesperrt bleibt gesperrt, auch nach Neustart
+            sync.geheimnisse.sperren_dauerhaft(con)   # D-344/D-347: gesperrt bleibt gesperrt, auch nach Neustart
             return sync.geheimnisse.schutz_status(con)
         return await lesen(sperren)
 
@@ -2453,6 +2459,9 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             if sync.geheimnisse.gesperrt(con):
                 sync.geheimnisse.entsperren(con, d["passwort"])  # D-129: Login entsperrt die Geheimnisse
             sitzung_mitgeben(con, ergebnis[0])
+            with db.transaktion(con):   # D-345: Sitzung an das Gerät binden, das Passwort öffnet es
+                geraetesperre.nach_anmeldung(con, anm.token_hash(ergebnis[0]),
+                                             cookie_wert(request.scope, geraetesperre.COOKIE))
             return ergebnis
 
         ergebnis = await _mit_antwort(ausfuehren)
@@ -2531,6 +2540,120 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         if ergebnis is None:
             return fehler_antwort(403, "anmeldung_fehlgeschlagen", "Das bisherige Passwort ist falsch.", {})
         return ergebnis
+
+    # ------------------------------------------------ D-345: Sperr-PIN je Gerät (geraetesperre.md)
+    PIN_KOERPER = {"pin": S("str", pflicht=True, min_len=0, max_len=16)}
+
+    def _geraet_cookie(request: Request, kennung: str) -> str:
+        secure = config.sitzung_cookie_secure
+        if secure is None:
+            secure = ist_https(request.scope)
+        return (f"{geraetesperre.COOKIE}={kennung}; HttpOnly; SameSite=Strict; Path=/; "
+                f"Max-Age={geraetesperre.COOKIE_DAUER}" + ("; Secure" if secure else ""))
+
+    def _eigene(request: Request) -> str:
+        return anm.token_hash(request.scope["state"]["kontor_sitzung"])
+
+    @endpunkt("GET", "/api/geraet")
+    async def geraet_status(request: Request):
+        token = request.scope.get("state", {}).get("kontor_sitzung")
+        return await lesen(lambda con: geraetesperre.status(
+            con, anm.token_hash(token) if token else None, verfuegbar=bool(config.anmeldung)))
+
+    @endpunkt("PUT", "/api/geraet/pin")
+    async def geraet_pin_setzen(request: Request):
+        _abgeschaltet()
+        d = await koerper(request, PIN_KOERPER)
+        h = _eigene(request)
+
+        def ausfuehren(con):
+            with db.transaktion(con):
+                neu = geraetesperre.pin_setzen(con, h, d["pin"], cookie_wert(request.scope, geraetesperre.COOKIE))
+            return neu, geraetesperre.status(con, h)
+        neu, st = await lesen(ausfuehren)
+        return JSONResponse(st, headers={"Set-Cookie": _geraet_cookie(request, neu)} if neu else None)
+
+    @endpunkt("DELETE", "/api/geraet/pin")
+    async def geraet_pin_entfernen(request: Request):
+        _abgeschaltet()
+        h = _eigene(request)
+
+        def ausfuehren(con):
+            with db.transaktion(con):
+                geraetesperre.pin_entfernen(con, h)
+            return geraetesperre.status(con, h)
+        return await lesen(ausfuehren)
+
+    @endpunkt("POST", "/api/geraet/entsperren")
+    async def geraet_entsperren(request: Request):
+        _abgeschaltet()
+        d = await koerper(request, PIN_KOERPER)
+        h = _eigene(request)
+
+        def ausfuehren(con):
+            with db.transaktion(con):
+                ergebnis = geraetesperre.entsperren(con, h, d["pin"])
+                if ergebnis == "abgemeldet":
+                    anm._sitzungsschluessel_loeschen(con, nur_verwaiste=True)
+            return ergebnis, geraetesperre.status(con, h)
+        ergebnis, st = await lesen(ausfuehren)
+        if ergebnis == "falsch":
+            return fehler_antwort(403, "pin_falsch", "Die Sperr-PIN ist falsch.",
+                                  {"versuche_uebrig": st["versuche_uebrig"]})
+        if ergebnis == "abgemeldet":
+            antwort = fehler_antwort(401, "geraet_abgemeldet", "Zu viele falsche Sperr-PINs: Dieses Gerät ist "
+                                     "abgemeldet. Bitte mit dem Haushaltspasswort neu anmelden.", {})
+            antwort.headers["Set-Cookie"] = _cookie(request, "", loeschen=True)
+            return antwort
+        return st
+
+    @endpunkt("POST", "/api/geraet/pin/vergessen")
+    async def geraet_pin_vergessen(request: Request):
+        _abgeschaltet()
+        d = await koerper(request, {"passwort": PW, **PIN_KOERPER})
+        geraetesperre.pin_pruefen_format(d["pin"])
+        h = _eigene(request)
+
+        def ausfuehren(con):
+            jetzt = time.time()
+            _gesperrt(con, jetzt)   # Bremse wie bei der Anmeldung (sicherheit.md 4.5)
+            ok = anm.passwort_pruefen(d["passwort"], anmeldedienst.passwort_hash_lesen(con) or "")
+            with db.transaktion(con):
+                if not ok:
+                    anmeldedienst.fehlversuch(con, jetzt, _client(request))
+                    return None
+                anmeldedienst.erfolg(con)
+                geraetesperre.vergessen(con, h, d["pin"])
+            if sync.geheimnisse.gesperrt(con):
+                sync.geheimnisse.entsperren(con, d["passwort"])
+            return geraetesperre.status(con, h)
+
+        ergebnis = await _mit_antwort(ausfuehren)
+        if ergebnis is None:
+            return fehler_antwort(403, "anmeldung_fehlgeschlagen", "Das Haushaltspasswort ist falsch.", {})
+        return ergebnis
+
+    @endpunkt("POST", "/api/geraet/hintergrund", 204)
+    async def geraet_hintergrund(request: Request):
+        _abgeschaltet()
+        h = _eigene(request)
+
+        def ausfuehren(con):
+            with db.transaktion(con):
+                geraetesperre.hintergrund(con, h)
+        await lesen(ausfuehren)
+        return Response(status_code=204)
+
+    @endpunkt("POST", "/api/geraet/vordergrund")
+    async def geraet_vordergrund(request: Request):
+        _abgeschaltet()
+        h = _eigene(request)
+
+        def ausfuehren(con):
+            with db.transaktion(con):
+                geraetesperre.vordergrund(con, h)
+            return geraetesperre.status(con, h)
+        return await lesen(ausfuehren)
 
     async def _mit_antwort(f):
         try:
