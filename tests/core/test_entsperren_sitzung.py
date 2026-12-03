@@ -6,6 +6,8 @@ PIN unlesbar → PIN-Dialog), Gerät B meldet sich neu an (Login entsperrt → k
 
 from __future__ import annotations
 
+import shutil
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -37,14 +39,34 @@ def _neustart(pfad, alt: TestClient) -> TestClient:
     return c
 
 
-@pytest.fixture
-def eingerichtet(tmp_path):
-    app, cfg = _app(tmp_path)
+@pytest.fixture(scope="module")
+def _vorlage(tmp_path_factory):
+    """Einmal je Modul: Passwort, Anmeldung, Schutz ein, PIN gemerkt (scrypt ist teuer, Zeitbudget der Core-Tests)."""
+    pfad = tmp_path_factory.mktemp("vorlage")
+    app, cfg = _app(pfad)
     anmeldung.passwort_setzen(cfg, PW)
     a = TestClient(app)
     k = _anmelden(a)
     assert a.post("/api/geheimnisse/schutz", headers=k, json={"passwort": PW}).status_code == 200
     assert a.put("/api/sync/pin/gemerkt", headers=k, json={"pin": PIN}).status_code == 204
+    con = db.verbinde(pfad / "k.sqlite3")
+    try:
+        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    finally:
+        con.close()
+    return pfad, dict(a.cookies), k
+
+
+@pytest.fixture
+def eingerichtet(tmp_path, _vorlage):
+    """Kopie der Vorlage = Zustand nach einem Neustart; das Gerät hat sein Cookie noch."""
+    vorlage, cookies, k = _vorlage
+    for datei in vorlage.iterdir():
+        if datei.name.startswith("k."):
+            shutil.copy(datei, tmp_path / datei.name)
+    a = TestClient(_app(tmp_path)[0])
+    for n, w in cookies.items():
+        a.cookies.set(n, w)
     return tmp_path, a, k
 
 
@@ -61,7 +83,7 @@ def test_angemeldetes_geraet_nach_neustart_ohne_eingabe(eingerichtet):
 
 def test_mehrere_neustarts_hintereinander(eingerichtet):
     pfad, a, _ = eingerichtet
-    for _ in range(3):
+    for _ in range(2):
         a = _neustart(pfad, a)
         assert _pin(a) is True
 
