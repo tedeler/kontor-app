@@ -570,6 +570,13 @@ CREATE TABLE IF NOT EXISTS sitzung (
     erstellt REAL NOT NULL,
     aktivitaet REAL NOT NULL
 );
+-- D-344: Datenschlüssel des Geheimnisschutzes je Sitzung, verschlüsselt mit einem Schlüssel, der nur aus dem
+-- Sitzungstoken (Cookie des Geräts) entsteht. Betriebszustand, nie protokolliert, nie gesichert.
+CREATE TABLE IF NOT EXISTS sitzung_schluessel (
+    token_hash TEXT PRIMARY KEY,
+    nonce BLOB NOT NULL,
+    chiffre BLOB NOT NULL
+);
 """
 
 # Spalten, die frühere Schemaversionen noch nicht haben (Migration ohne Datenverlust).

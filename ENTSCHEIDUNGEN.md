@@ -5382,3 +5382,26 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Tests:** `tests/core/test_herstellen_skript.py` (im selben Prozess, Ausgangslage einmal je Modul),
   `tests/test_herstellen_skript_eigen.py` (eigener Interpreter ohne site-packages, andere Spaltenzahl, Ersetzen).
   `openapi.yaml` 2.34.0 (nur Beschreibung).
+
+## D-344 Entsperren über eine gültige Anmeldung (Feature `entsperren-sitzung`, 2026-12-03)
+
+- **Anlass (Auftraggeber):** Nach Versionsupdates musste auf einem Handy (Pixel 7 Pro) die Bank-PIN neu eingegeben
+  werden, auf dem anderen (Pixel 7a) nicht. Gewünscht: die PIN nur einmal eingeben.
+- **Ursache (nachgestellt in `tests/core/test_entsperren_sitzung.py`):** Ein Update startet den Dienst neu. Mit
+  eingeschaltetem Schutz der Geheimnisse (D-129) ist Kontor danach gesperrt und die gemerkte PIN unlesbar
+  (`pin_vorhanden=false`); entsperrt wurde nur durch eine Anmeldung oder „Entsperren“. Ein Gerät, das über das
+  Update angemeldet blieb (Sitzung jünger als der Leerlauf von 24 h), meldet sich nicht an, bekommt beim Abruf
+  `bank_pin_fehlt` und damit den PIN-Dialog – dort ist „PIN merken“ im gesperrten Zustand ausgeblendet, die PIN lag
+  also nur im Arbeitsspeicher bis zum nächsten Update. Ein Gerät mit abgelaufener Sitzung meldet sich neu an; das
+  entsperrt, die gemerkte PIN steht bereit. Der Unterschied liegt also nicht am Handy, sondern daran, ob es beim
+  Update noch angemeldet ist.
+- **Lösung:** Jede gültige Sitzung trägt den Datenschlüssel des Schutzes, verpackt mit einem Schlüssel aus ihrem
+  Token (`geheimnisschutz.md` 12, Tabelle `sitzung_schluessel`). Die erste Anfrage eines angemeldeten Geräts nach
+  dem Neustart entsperrt. Bestehende Sitzungen werden nachgerüstet, sobald sie bei entsperrter Instanz eine Anfrage
+  stellen; nach dem Update auf diese Version ist daher noch einmal Entsperren oder Anmelden nötig.
+- **Verworfen:** Schutz einfach ausschalten (dann gibt es keine gemerkte PIN, D-140); Datenschlüssel beim Beenden in
+  eine Datei schreiben (läge ohne Passwort auf der Platte); längere Sitzungen (ändert nichts am Sperren).
+- „Sperren“ löscht alle Sitzungsschlüssel und wirkt damit auch über einen Neustart.
+- Oberfläche: Bei `bank_pin_fehlt` mit gesperrter Instanz und gemerkter PIN erscheint der Entsperren-Dialog statt
+  des PIN-Dialogs, danach wird erneut abgerufen. Texte in Dialog und Einstellungen angepasst.
+

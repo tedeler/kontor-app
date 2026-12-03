@@ -100,8 +100,9 @@ def json_antwort(status: int, code: str, meldung: str, details=None, extra: list
 
 
 class Schutz:
-    def __init__(self, app, config, modus: str) -> None:
+    def __init__(self, app, config, modus: str, nach_sitzung=None) -> None:
         self.app = app
+        self.nach_sitzung = nach_sitzung   # D-344: z. B. Entsperren der Geheimnisse über die Sitzung
         self.config = config
         self.modus = modus.encode("ascii")
         self.dienst = anmeldung.Anmeldedienst(config)
@@ -226,6 +227,8 @@ class Schutz:
                                               b"Weiterleitung zur Anmeldung.")
                 state["kontor_sitzung"] = token
                 state["kontor_sitzung_zeiten"] = sitzung
+                if self.nach_sitzung is not None:
+                    await run_in_threadpool(self.nach_sitzung, token)
             if methode in SCHREIBEND:
                 # 3. Herkunft (4.6 Punkt 1), auch für öffentliche POST-Pfade
                 if not self._herkunft_ok(scope):

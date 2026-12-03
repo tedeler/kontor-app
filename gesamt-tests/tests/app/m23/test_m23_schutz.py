@@ -210,13 +210,19 @@ def test_login_entsperrt(tmp_path, netz_gesperrt):
     b2 = zweiter_client(b)
     anmelden(b2)
     _teil(schutz(b), EIN_OFFEN)
-    # Neustart mit gültiger Sitzung: gesperrt, bis jemand sich anmeldet oder entsperrt
+    # Neustart mit gültiger Sitzung: die Sitzung entsperrt selbst (geheimnisschutz.md 12, D-344)
     c = Api(config)
     c.client.cookies.set(COOKIE, sitzungstoken(b))
     c.csrf = b.csrf
-    _teil(schutz(c), EIN_ZU)
-    entsperren(c)
     _teil(schutz(c), EIN_OFFEN)
+    # Nach „Sperren“ bleibt es auch über einen Neustart gesperrt, bis jemand entsperrt
+    sperren(c)
+    d = Api(config)
+    d.client.cookies.set(COOKIE, sitzungstoken(b))
+    d.csrf = b.csrf
+    _teil(schutz(d), EIN_ZU)
+    entsperren(d)
+    _teil(schutz(d), EIN_OFFEN)
 
 
 def test_endpunkte_geschuetzt(tmp_path, netz_gesperrt):

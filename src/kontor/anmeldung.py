@@ -133,6 +133,7 @@ def huelle_verwerfen(con) -> int:
     con.execute("PRAGMA secure_delete = ON")
     con.executemany("DELETE FROM geheimnis WHERE name = ?", [(n,) for n in weg])
     con.execute("DELETE FROM geheimnis_huelle")
+    _sitzungsschluessel_loeschen(con)
     return len(weg)
 
 
@@ -155,6 +156,17 @@ def _hash_speichern(con, neu: str) -> None:
                 " ON CONFLICT(id) DO UPDATE SET passwort_hash = excluded.passwort_hash, fehlversuche = 0,"
                 " gesperrt_bis = NULL", (neu,))
     con.execute("DELETE FROM sitzung")
+    _sitzungsschluessel_loeschen(con)
+
+
+def _sitzungsschluessel_loeschen(con, nur_verwaiste: bool = False) -> None:
+    """D-344: Schlüssel der Sitzungen (Entsperren nach einem Neustart) mit den Sitzungen entfernen."""
+    try:
+        con.execute("PRAGMA secure_delete = ON")
+        con.execute("DELETE FROM sitzung_schluessel" + (
+            " WHERE token_hash NOT IN (SELECT token_hash FROM sitzung)" if nur_verwaiste else ""))
+    except sqlite3.OperationalError:   # Datenbank noch ohne die Tabelle oder gerade gesperrt
+        pass
 
 
 def ist_eingerichtet(config: KontorConfig) -> bool:
@@ -263,6 +275,7 @@ class Anmeldedienst:
                     con.execute("DELETE FROM sitzung WHERE token_hash = ?", (h,))
                 except sqlite3.OperationalError:
                     pass
+                _sitzungsschluessel_loeschen(con, nur_verwaiste=True)
                 return None
             try:
                 con.execute("PRAGMA busy_timeout = 2000")
@@ -284,12 +297,14 @@ class Anmeldedienst:
         # abgelaufene Sitzungen aufräumen
         con.execute("DELETE FROM sitzung WHERE aktivitaet < ? OR erstellt < ?",
                     (jetzt - self.config.sitzung_leerlauf_sekunden, jetzt - self.config.sitzung_hoechstdauer_sekunden))
+        _sitzungsschluessel_loeschen(con, nur_verwaiste=True)
         return token
 
     def abmelden(self, token: str) -> None:
         con = self._con()
         try:
             con.execute("DELETE FROM sitzung WHERE token_hash = ?", (token_hash(token),))
+            _sitzungsschluessel_loeschen(con, nur_verwaiste=True)
         finally:
             con.close()
 
@@ -321,6 +336,7 @@ class Anmeldedienst:
         con.execute("UPDATE anmeldung_konto SET passwort_hash = ?, fehlversuche = 0, gesperrt_bis = NULL"
                     " WHERE id = 1", (neu_hash,))
         con.execute("DELETE FROM sitzung WHERE token_hash <> ?", (token_hash(behalten),))
+        _sitzungsschluessel_loeschen(con, nur_verwaiste=True)
 
     def einrichten(self, con, neu_hash: str) -> None:
         _hash_speichern(con, neu_hash)

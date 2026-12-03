@@ -366,6 +366,14 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   Was an den Server geht, mit `this.vz` zurückrechnen (Vorbild `betragSplits`).
 - Inhaber in `konto_inhaber` (Objektart `konto`); `konto_dict(r, inhaber)` setzt `inhaber` nur, wenn vorhanden.
 
+## Hinweise zum Entsperren über die Sitzung (Feature `entsperren-sitzung`, D-344)
+
+- Jede gültige Sitzung trägt den Datenschlüssel des Geheimnisschutzes in `sitzung_schluessel` (verpackt mit einem
+  Schlüssel aus dem Token, `Geheimnisspeicher.sitzung_beachten`, aufgerufen aus `Schutz` über `nach_sitzung`).
+  Wer Sitzungen löscht, entfernt auch deren Zeilen (`anmeldung._sitzungsschluessel_loeschen`); wer den Schutz
+  sperrt, ausschaltet oder die Hülle verwirft, löscht alle (`sitzungen_vergessen`). Betriebszustand: nie
+  Protokoll, Sicherung oder Sicherungspunkte.
+
 ## Codequalität vor jedem Meilenstein
 
 - **Vor Beginn jedes neuen Meilensteins** die Codequalitätsanalyse nach
