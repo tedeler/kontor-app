@@ -41,6 +41,7 @@ const VERZEICHNIS = [
   ["benachrichtigungen", "ntfy", "ntfy-Token", "token zugang geheimnis push"],
   ["sicherheit", "passwort", "Passwort ändern", "login kennwort anmeldung"],
   ["sicherheit", "abmelden", "Abmelden", "logout ausloggen sitzung"],
+  ["sicherheit", "geraete-pin", "Sperr-PIN für dieses Gerät", "handy sperre pin vier ziffern bildschirmsperre hintergrund code"],
   ["sicherheit", "schutz", "Schutz der Geheimnisse", "verschluesselung sperren entsperren gemerkte pin login-passwort"],
   ["daten", "sicherungspunkte", "Sicherungspunkte (stündlich, zurück und vorwärts)", "backup wiederherstellen rollback restore stündlich zeitpunkt"],
   ["daten", "share", "Sicherung auf einem Share (SMB, NAS)", "smb nas netzlaufwerk freigabe netzwerk samba fritzbox kopie extern zweites geraet"],
@@ -65,10 +66,10 @@ export function erweitert(schluessel, inhaltsangabe, inhalt, offen) {
 
 export async function einstellungen(seite, _p, suche, kontext) {
   const still = (versprechen) => versprechen.catch(() => null);
-  const [status, sync, geheim, zust, postfaecher, zugang, schutz, punkte] = await Promise.all([api("GET", "/api/status"),
+  const [status, sync, geheim, zust, postfaecher, zugang, schutz, punkte, geraet] = await Promise.all([api("GET", "/api/status"),
     api("GET", "/api/sync/status"), api("GET", "/api/geheimnisse"), api("GET", "/api/benachrichtigungen/zustellung"),
     api("GET", "/api/mail/postfaecher"), api("GET", "/api/bank/zugang"), still(api("GET", "/api/geheimnisse/schutz")),
-    still(api("GET", "/api/sicherung/punkte"))]);
+    still(api("GET", "/api/sicherung/punkte")), still(api("GET", "/api/geraet"))]);
   seite.append(h("div", { class: "seiten-kopf" }, h("h1", null, "Einstellungen")));
 
   // ---------------------------------------------------------------- Stand je Bereich (Navigation)
@@ -114,7 +115,7 @@ export async function einstellungen(seite, _p, suche, kontext) {
     bank: await bank(zugang, sync, pin, bankStand),
     mail: mail(postfaecher, geheim),
     benachrichtigungen: benachrichtigungen(zust, geheim),
-    sicherheit: sicherheit(schutz, kontext),
+    sicherheit: sicherheit(schutz, kontext, geraet),
     daten: daten(),
   };
 
@@ -353,7 +354,7 @@ function benachrichtigungen(zust, geheim) {
 }
 
 // ------------------------------------------------------------------ Sicherheit
-function sicherheit(schutz, kontext) {
+function sicherheit(schutz, kontext, geraet) {
   const teile = [];
   if (anmeldung.aktiv) {
     const alt = h("input", { type: "password", autocomplete: "current-password", tid: "passwort-alt" });
@@ -365,11 +366,42 @@ function sicherheit(schutz, kontext) {
           catch (e) { melde("fehler", e.message); } finally { alt.value = ""; neu.value = ""; }
         } })),
       h("div", { class: "knopf-leiste", "data-einstellung": "abmelden" }, knopf("Abmelden", { tid: "abmelden", onclick: () => kontext.abmelden() }))));
+    if (geraet && geraet.verfuegbar) teile.push(geraetePinAbschnitt(geraet));
   } else {
     teile.push(abschnitt("Anmeldung", h("p", null, "Diese Instanz läuft ohne Anmeldung.")));
   }
   if (schutz) teile.push(schutzAbschnitt(schutz));
   return teile;
+}
+
+/* D-345: Sperr-PIN für dieses Gerät (vier Ziffern, vom Server geprüft) */
+function geraetePinAbschnitt(st) {
+  const minuten = Math.round(st.sperre_nach_sekunden / 60);
+  const ziffern = (tidName) => h("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4",
+    autocomplete: "off", tid: tidName, class: "pin-feld" });
+  const neu = ziffern("geraete-pin-neu");
+  const wieder = ziffern("geraete-pin-wiederholen");
+  const festlegen = knopf(st.pin_gesetzt ? "PIN ändern" : "PIN festlegen", { tid: "geraete-pin-festlegen", class: "knopf knopf-haupt",
+    onclick: async () => {
+      const a = neu.value, b = wieder.value;
+      neu.value = ""; wieder.value = "";
+      if (!/^[0-9]{4}$/.test(a)) { melde("fehler", "Die Sperr-PIN besteht aus genau vier Ziffern."); return; }
+      if (a !== b) { melde("fehler", "Die beiden Eingaben stimmen nicht überein."); return; }
+      try { await api("PUT", "/api/geraet/pin", { pin: a }); melde("erfolg", "Sperr-PIN für dieses Gerät festgelegt."); window.dispatchEvent(new Event("kontor-geraet")); await oberflaeche.neuLaden(); }
+      catch (e) { melde("fehler", e.message); }
+    } });
+  const entfernen = st.pin_gesetzt ? knopf("PIN entfernen", { tid: "geraete-pin-entfernen", class: "knopf knopf-gefahr",
+    onclick: async (e) => {
+      if (!(await bestaetigen("Die Sperr-PIN dieses Geräts entfernen?", { ja: "Entfernen", ausloeser: e.currentTarget }))) return;
+      try { await api("DELETE", "/api/geraet/pin"); melde("erfolg", "Sperr-PIN entfernt."); window.dispatchEvent(new Event("kontor-geraet")); await oberflaeche.neuLaden(); }
+      catch (f) { melde("fehler", f.message); }
+    } }) : null;
+  return h("section", { class: "karte", "data-einstellung": "geraete-pin" }, h("h3", null, "Sperr-PIN für dieses Gerät"),
+    h("p", { tid: "geraete-pin-status", "data-gesetzt": st.pin_gesetzt ? "ja" : "nein" }, st.pin_gesetzt
+      ? `Eingerichtet. War Kontor ${minuten} Minuten im Hintergrund oder unbenutzt, fragt es nach der PIN. Nach ${st.versuche_uebrig} falschen Eingaben wird das Gerät abgemeldet.`
+      : `Aus. Mit einer vierstelligen PIN fragt Kontor auf diesem Gerät nach ${minuten} Minuten im Hintergrund (z. B. Handy gesperrt) danach. Andere Geräte haben ihre eigene PIN.`),
+    h("div", { class: "formular-zeile" }, feld(st.pin_gesetzt ? "Neue PIN" : "PIN (4 Ziffern)", neu), feld("PIN wiederholen", wieder)),
+    h("div", { class: "knopf-leiste" }, festlegen, entfernen));
 }
 
 /* D-129: Schutz der Geheimnisse mit dem Login-Passwort */

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.34.0
+  version: 2.35.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -127,6 +127,12 @@ info:
       Erwartungen mit `wiederholung` und Anbietern aus Beschreibungen;
       Fehlercodes `konto_existiert`, `wiederholung_nur_geplant`,
       `wiederholung_fehlt`.
+    - Feature geraete-pin (D-345, `geraetesperre.md`): Sperr-PIN je Gerät,
+      neue Endpunkte unter `/api/geraet` (Schemas `GeraetStatus`,
+      `GeraetPin`, `GeraetPinVergessen`); jede geschützte REST-Anfrage einer
+      gesperrten Sitzung außer den dort genannten antwortet 423
+      `geraet_gesperrt`; Fehlercodes `pin_falsch`, `geraet_abgemeldet`,
+      `keine_geraete_pin`.
 servers:
   - url: /
 tags:
@@ -156,6 +162,7 @@ tags:
   - name: geheimnisse
   - name: mail
   - name: anmeldung
+  - name: geraet
   - name: betrieb
   - name: dokumente
   - name: erwartungen
@@ -4480,6 +4487,152 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Fehler"}
 
+  /api/geraet:
+    get:
+      tags: [geraet]
+      operationId: geraetStatus
+      summary: Sperr-PIN dieses Geräts (geraetesperre.md 3); auch gesperrt erreichbar
+      responses:
+        "200":
+          description: Stand
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+
+  /api/geraet/pin:
+    put:
+      tags: [geraet]
+      operationId: geraetPinSetzen
+      summary: Sperr-PIN festlegen oder ändern; bindet die Sitzung an das Gerät (Cookie `kontor_geraet`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/GeraetPin"}
+      responses:
+        "200":
+          description: Stand; beim ersten Festlegen `Set-Cookie` mit der Gerätekennung
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+        "409":
+          description: "`anmeldung_abgeschaltet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+    delete:
+      tags: [geraet]
+      operationId: geraetPinEntfernen
+      summary: Sperr-PIN dieses Geräts entfernen
+      responses:
+        "200":
+          description: Stand
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+        "409":
+          description: "`anmeldung_abgeschaltet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/geraet/entsperren:
+    post:
+      tags: [geraet]
+      operationId: geraetEntsperren
+      summary: Gesperrtes Gerät mit der PIN öffnen (geraetesperre.md 4); ohne Sperre ohne Prüfung
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/GeraetPin"}
+      responses:
+        "200":
+          description: Offen
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+        "401":
+          description: "`geraet_abgemeldet` nach der fünften falschen PIN (Sitzung beendet, Cookie gelöscht)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "403":
+          description: "`pin_falsch`, `details.versuche_uebrig`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "409":
+          description: "`anmeldung_abgeschaltet`, `keine_geraete_pin`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/geraet/pin/vergessen:
+    post:
+      tags: [geraet]
+      operationId: geraetPinVergessen
+      summary: Mit dem Haushaltspasswort öffnen und eine neue PIN festlegen (Bremse wie die Anmeldung)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/GeraetPinVergessen"}
+      responses:
+        "200":
+          description: Offen, neue PIN
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+        "403":
+          description: "`anmeldung_fehlgeschlagen`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "409":
+          description: "`anmeldung_abgeschaltet`, `keine_geraete_pin`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+        "429":
+          description: "`anmeldung_gesperrt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/geraet/hintergrund:
+    post:
+      tags: [geraet]
+      operationId: geraetHintergrund
+      summary: Die Oberfläche ist nicht mehr sichtbar; ab jetzt läuft die Frist (geraetesperre.md 2)
+      responses:
+        "204": {description: Vermerkt}
+        "409":
+          description: "`anmeldung_abgeschaltet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/geraet/vordergrund:
+    post:
+      tags: [geraet]
+      operationId: geraetVordergrund
+      summary: Die Oberfläche ist wieder sichtbar; Stand nach Auswertung der Frist
+      responses:
+        "200":
+          description: Stand
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+        "409":
+          description: "`anmeldung_abgeschaltet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
   /api/anmeldung/passwort:
     put:
       tags: [anmeldung]
@@ -7204,6 +7357,33 @@ components:
         gesperrt: {type: boolean}
         geschuetzt: {type: integer, minimum: 0}
         pin_gemerkt: {type: boolean}
+
+    GeraetStatus:
+      type: object
+      additionalProperties: false
+      description: geraetesperre.md 3
+      required: [verfuegbar, pin_gesetzt, gesperrt, versuche_uebrig, sperre_nach_sekunden]
+      properties:
+        verfuegbar: {type: boolean, description: "false ohne Anmeldung"}
+        pin_gesetzt: {type: boolean}
+        gesperrt: {type: boolean}
+        versuche_uebrig: {type: integer, minimum: 1, maximum: 5}
+        sperre_nach_sekunden: {type: integer, minimum: 1}
+
+    GeraetPin:
+      type: object
+      additionalProperties: false
+      required: [pin]
+      properties:
+        pin: {type: string, pattern: "^[0-9]{4}$"}
+
+    GeraetPinVergessen:
+      type: object
+      additionalProperties: false
+      required: [passwort, pin]
+      properties:
+        passwort: {type: string, minLength: 1, maxLength: 4096}
+        pin: {type: string, pattern: "^[0-9]{4}$"}
 
     SchutzPasswort:
       type: object

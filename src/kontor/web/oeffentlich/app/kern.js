@@ -288,6 +288,7 @@ export async function api(methode, pfad, koerper, optionen) {
   const o = optionen || {};
   for (let versuch = 0; ; versuch++) {
     const opt = { method: methode, headers: {}, credentials: "same-origin", cache: "no-store" };
+    if (o.keepalive) opt.keepalive = true;   // D-345: Meldung beim Verlassen der Seite
     if (o.formular) opt.body = o.formular;
     else if (koerper !== undefined) {
       opt.headers["Content-Type"] = "application/json";
@@ -306,6 +307,9 @@ export async function api(methode, pfad, koerper, optionen) {
     if (r.status === 204) return null;
     let daten = null;
     try { daten = await r.json(); } catch (e) { daten = null; }
+    if (r.status === 423 && daten && daten.fehler && daten.fehler.code === "geraet_gesperrt") {
+      window.dispatchEvent(new Event("kontor-geraet-gesperrt"));   // D-345: Sperrseite zeigen
+    }
     if (r.status === 403 && daten && daten.fehler && daten.fehler.code === "csrf_ungueltig" && versuch === 0) {
       await anmeldungLaden();          // 19: Status einmal neu lesen, Anfrage einmal wiederholen
       continue;
@@ -468,6 +472,7 @@ export function melde(art, text, extra) {
 export function fehlerMelden(e) {
   if (e && e.offline) return;           // der Offline-Hinweis genügt (18)
   if (e && e.status === 401) return;    // Weiterleitung zur Anmeldung läuft
+  if (e && e.code === "geraet_gesperrt") return;   // D-345: die Sperrseite erscheint
   melde("fehler", fehlerText(e));
 }
 
