@@ -95,7 +95,7 @@ def test_unbekannt_und_beschaedigte_kette(umgebung):
     b = sp.stunde(config, jetzt=T0 + dt.timedelta(hours=1))["punkt"]["kennung"]
     buchen(3)
     neu = sp.stunde(config, jetzt=T0 + dt.timedelta(hours=2))["punkt"]["kennung"]
-    sp.datei_pfad(config, b).write_bytes(b"kaputt")   # mittleres Glied der Kette von „neu“
+    sp.punkt_ersetzen(config, b, b"kaputt")   # mittleres Glied der Kette von „neu“
     for k in (b, neu):
         r = c.get(f"/api/sicherung/punkte/{k}/vergleich")
         assert r.status_code == 409 and r.json()["fehler"]["code"] == "punkt_nicht_herstellbar", k

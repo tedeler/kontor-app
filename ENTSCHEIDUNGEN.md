@@ -5454,3 +5454,23 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Test:** `tests/test_entsperren_sitzung_eigen.py::test_sperren_gewinnt_gegen_gleichzeitige_anfragen` (Löschen
   künstlich verlangsamt; schlug vor der Änderung fehl).
 
+## D-348 Sicherungspunkte in Monatsarchiven; alter Aufruf ohne volle ZIP-Datei (Feature `punkte-zip`, 2026-12-03)
+
+- **Anlass (Auftraggeber):** „Es liegen jetzt sehr viele kleine Dateien auf dem Server. Könnte man das zippen?“ Auf
+  Rückfrage: ein ZIP je Monat; die alten täglichen vollen ZIP-Dateien sollen nicht mehr entstehen.
+- **Ein Archiv je Monat**, jeder Punkt ein Eintrag mit eigener Prüfsumme: Bei der Aufbewahrung 48 h / 30 Tage /
+  26 Wochen / 24 Monate waren es bis zu rund 130 Dateien, jetzt höchstens rund 25. Preis: Das Archiv des laufenden
+  Monats wird nach jedem neuen Punkt ganz neu geschrieben und gespiegelt (meist einige 100 KB bis wenige MB);
+  ältere Monate ändern sich nur beim Ausdünnen.
+- **Kein Anhängen an ein bestehendes ZIP:** Ein Abbruch mitten im Anhängen kann das ganze Archiv unlesbar machen.
+  Neu schreiben und atomar ersetzen hält jeden Zwischenstand vollständig; Einträge fallen erst heraus, nachdem das
+  Verzeichnis ohne sie gespeichert ist.
+- **Beide Formen lesbar** (Einzeldatei ohne `archiv`): Ablagen früherer Versionen auf dem Share bleiben einspielbar;
+  der Übergang geschieht ohne eigenen Schritt im nächsten Stundenlauf.
+- **Alter Aufruf** (`python -m kontor.sicherung --verzeichnis`, betrieb.md 14): Die Unit vor D-302 bleibt auf Servern
+  stehen, weil das Update `/etc` nicht schreibt (D-307). Statt der vollen Datei legt er nur noch einen Punkt an und
+  räumt die alten vollen Dateien weg, sobald ein geprüfter Punkt existiert. Jede volle Datei lässt sich weiter aus
+  jedem Punkt herunterladen.
+- **Tests:** `tests/core/test_punkte_zip.py`, `tests/test_punkte_zip_eigen.py` (alte Ablage auf dem Share, Übergang);
+  angepasst: Beschädigen eines Punkts über `punkt_ersetzen` (tests/core/AENDERUNGEN.md), M7 Kommandozeile
+  (gesamt-tests/AENDERUNGEN.md).

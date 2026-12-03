@@ -27,4 +27,5 @@ def test_sicherung_ohne_credentials(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("KONTOR_DATENBANK", str(tmp_path / "k.sqlite3"))
     monkeypatch.setenv("KONTOR_BANK_PIN_QUELLE", "systemd-creds")
     assert sicherung.main(["--verzeichnis", str(tmp_path / "s")]) == 0
-    assert list((tmp_path / "s").glob("kontor-sicherung-echt-*.zip"))
+    assert (tmp_path / "s" / "punkte-echt" / "punkte.json").is_file()   # D-345: ein Punkt statt voller ZIP-Datei
+    assert not list((tmp_path / "s").glob("kontor-sicherung-echt-*.zip"))

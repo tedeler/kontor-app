@@ -1007,38 +1007,51 @@ def main(argv: list[str] | None = None) -> int:
     from .fehler import KonfigurationsFehler
 
     parser = argparse.ArgumentParser(prog="python -m kontor.sicherung",
-                                     description="Kontor-Sicherung in ein Verzeichnis schreiben")
+                                     description="Sicherungspunkt in der Ablage unter einem Verzeichnis anlegen")
     parser.add_argument("--verzeichnis", required=True)
-    parser.add_argument("--behalten", type=int, default=14)
+    parser.add_argument("--behalten", type=int, default=14, help="ohne Wirkung seit D-348")
     args = parser.parse_args(argv)
     try:
         config = KontorConfig.fuer_werkzeug()   # D-251: ohne Credentials lauffähig
     except KonfigurationsFehler as e:
         print(f"Konfigurationsfehler: {e}", file=sys.stderr)
         return 2
+    # D-348: Ein Server mit der Unit vor D-302 (ein Update erneuert die Units nicht) ruft weiter diesen Aufruf auf.
+    # Er schreibt keine volle ZIP-Datei mehr, sondern legt nur einen Sicherungspunkt an (wie ``stunde``); danach
+    # entfallen die alten vollen Dateien dieses Modus, die Punkte und Monatsarchive ersetzen.
+    import dataclasses
+
+    from . import sicherungspunkte
+    ziel = pathlib.Path(args.verzeichnis)
+    punkt_config = dataclasses.replace(config, sicherung_verzeichnis=ziel)
     try:
-        pfad = sichere_in_verzeichnis(config, args.verzeichnis, behalten=args.behalten)
-    except ValueError as e:
-        print(f"Fehler: {e}", file=sys.stderr)
-        return 1
+        if ziel.exists() and not ziel.is_dir():
+            raise NotADirectoryError(20, "Kein Verzeichnis")
+        erg = sicherungspunkte.stunde(punkt_config)
     except OSError as e:
-        print(f"Fehler: Die Sicherung konnte nicht geschrieben werden ({e.strerror or 'Dateisystemfehler'}).",
+        print(f"Fehler: Der Sicherungspunkt konnte nicht geschrieben werden ({e.strerror or 'Dateisystemfehler'}).",
               file=sys.stderr)
         return 1
     except Exception:  # noqa: BLE001 - kein Stacktrace auf der Kommandozeile
         print("Fehler: Die Sicherung ist fehlgeschlagen.", file=sys.stderr)
         return 1
-    print(pfad)
-    # D-307: Ein Server mit der Unit vor D-302 (ein Update erneuert die Units nicht) ruft weiter diesen Aufruf auf;
-    # er legt deshalb zusätzlich einen Sicherungspunkt in derselben Ablage an. Scheitert das, bleibt die ZIP-Datei.
-    try:
-        import dataclasses
-
-        from . import sicherungspunkte
-        sicherungspunkte.stunde(dataclasses.replace(config, sicherung_verzeichnis=pathlib.Path(args.verzeichnis)))
-    except Exception:  # noqa: BLE001 - die volle Sicherung ist geschrieben; der Stand zeigt die fehlende Prüfung
-        print("Hinweis: Der Sicherungspunkt konnte nicht angelegt werden.", file=sys.stderr)
+    if (erg.get("punkt") or {}).get("geprueft_am"):   # Sofortprüfung bestanden
+        alte_vollsicherungen_entfernen(ziel, "mock" if config.mock_modus else "echt")
+    print(punkt_config.sicherungspunkte_verzeichnis)
     return 0
+
+
+def alte_vollsicherungen_entfernen(ziel: pathlib.Path, modus: str) -> list[str]:
+    """D-348: volle ZIP-Dateien des alten Timers (``kontor-sicherung-<modus>-…zip``) dieses Modus löschen; erst
+    aufrufen, wenn ein geprüfter Sicherungspunkt existiert."""
+    weg = []
+    for p in ziel.iterdir():
+        m = _DATEI.match(p.name)
+        if m and m[1] == modus and p.is_file():
+            with contextlib.suppress(FileNotFoundError):
+                p.unlink()
+                weg.append(p.name)
+    return weg
 
 
 if __name__ == "__main__":  # pragma: no cover

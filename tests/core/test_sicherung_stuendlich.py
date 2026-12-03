@@ -100,7 +100,7 @@ def test_beschaedigter_punkt_wird_erkannt_und_neuer_anker(umgebung):
     a = sp.stunde(config, jetzt=T0)["punkt"]
     buchen(2)
     b = sp.stunde(config, jetzt=T0 + dt.timedelta(hours=1))["punkt"]
-    sp.datei_pfad(config, a["kennung"]).write_bytes(b"kaputt")
+    sp.punkt_ersetzen(config, a["kennung"], b"kaputt")
     r = c.post(f"/api/sicherung/punkte/{b['kennung']}/wechseln", params={"bestaetigt": "true"})
     assert r.status_code == 409 and r.json()["fehler"]["code"] == "punkt_nicht_herstellbar"
     assert c.get(f"/api/sicherung/punkte/{b['kennung']}/datei").status_code == 409

@@ -188,13 +188,19 @@ def test_ausduennen_entfernt_auch_auf_dem_share_fremde_ablagen_bleiben(a, share)
         buchen(100 + i)
         sp.stunde(config, jetzt=T0 + dt.timedelta(hours=i), ausduennen=False)
     spiegeln(c)
-    vorher = {p.name for p in ablage_ordner(share, c).glob("*.kpunkt")}
+
+    def eintraege(ordner):                                       # D-348: Punkte als Einträge der Monatsarchive
+        aus = set()
+        for archiv in ordner.glob("punkte-*.zip"):
+            with zipfile.ZipFile(archiv) as z:
+                aus |= set(z.namelist())
+        return aus
+    vorher = eintraege(ablage_ordner(share, c))
     assert len(vorher) == 4
     sp.ausduennen(config, jetzt=T0 + dt.timedelta(days=5))       # nur der letzte Punkt des Tages bleibt
     spiegeln(c)
-    nachher = {p.name for p in ablage_ordner(share, c).glob("*.kpunkt")}
-    lokal = {p.name for p in config.sicherungspunkte_verzeichnis.glob("*.kpunkt")}
-    assert nachher == lokal and len(nachher) < 4
+    nachher = eintraege(ablage_ordner(share, c))
+    assert nachher == eintraege(config.sicherungspunkte_verzeichnis) and len(nachher) < 4
     assert (fremd / "x.kpunkt").read_bytes() == b"fremd"
 
 

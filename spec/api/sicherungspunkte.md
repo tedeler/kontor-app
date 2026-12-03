@@ -262,3 +262,21 @@ Ersetzt „Nur auf dem Server“ (Konzept 1.11, 7): Auf Wunsch liegt jeder Punkt
   herstellbar: …“ auf stderr.
 - Ergebnis: SQLite-Datei nach `sicherung.md` 17 – lesbar mit jedem SQLite-Werkzeug (Beträge in Cent) und in Kontor
   einspielbar.
+
+## 11. Monatsarchive (Feature `punkte-zip`, D-348)
+
+- Die Punktdateien liegen nicht mehr einzeln im Ordner, sondern als Einträge in einem ZIP-Archiv je Monat:
+  `punkte-JJJJ-MM.zip` (Monat des Zeitpunkts in UTC), Einträge ohne Kompression (sie sind schon mit LZMA gepackt),
+  Name des Eintrags wie bisher `<kennung>.<zufall>.kpunkt`. Im Ordner stehen damit höchstens rund 25 Archive,
+  `punkte.json`, `kontor-herstellen.py` und die Zustandsliste.
+- Verzeichnis: je Punkt `datei` (Eintrag) und `archiv`; dazu `archive` mit der SHA-256 jedes Archivs. Ein Punkt ohne
+  `archiv` ist eine Einzeldatei (vor D-348); alle Leser (Kontor, Share, `kontor-herstellen.py`) verstehen beide
+  Formen.
+- Schreiben: Ein Archiv wird immer vollständig neu geschrieben und atomar ersetzt (neuer Punkt, Zusammenfassen beim
+  Ausdünnen). Einträge entfernter Punkte fallen erst heraus, nachdem das neue Verzeichnis gespeichert ist; ein leeres
+  Archiv wird gelöscht. Ein unlesbares Archiv wird als `….beschaedigt-<zufall>` beiseitegelegt, nicht gelöscht.
+- Übergang: Der Stundenlauf und das Ausdünnen übernehmen Einzeldateien früherer Versionen geprüft (SHA-256) in die
+  Archive und löschen sie danach; beschädigte Einzeldateien bleiben liegen.
+- Der tägliche Prüflauf gleicht die Prüfsummen der Archive im Verzeichnis mit den Dateien ab.
+- Share (9): gespiegelt werden die Archive (und Einzeldateien vor D-348); nach dem Übergang entfernt der Spiegel die
+  Einzeldateien auch dort. `ausstehend` und `auf_share` zählen je Punkt die Datei, die ihn enthält.

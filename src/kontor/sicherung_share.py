@@ -48,6 +48,26 @@ WURZEL = "kontor-sicherung"
 WIEDERHOLEN_MINUTEN = 15
 ABLAGE = re.compile(r"^[0-9a-f]{16}$")
 DATEI = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}\.[0-9a-f]{4}\.kpunkt$")
+
+
+def _dateien(idx: dict) -> dict[str, str]:
+    """D-348: Dateien der Ablage mit erwarteter SHA-256 – Monatsarchive (Prüfsumme aus ``archive``) und Einzeldateien
+    von Punkten vor D-348."""
+    archive = idx.get("archive") or {}
+    aus: dict[str, str] = {}
+    for m in idx["punkte"].values():
+        if m.get("archiv"):
+            if m["archiv"] in archive:
+                aus[m["archiv"]] = archive[m["archiv"]]
+        else:
+            aus[m["datei"]] = m["datei_sha256"]
+    return aus
+
+
+def _datei_von(idx: dict, m: dict) -> tuple[str, str | None]:
+    if m.get("archiv"):
+        return m["archiv"], (idx.get("archive") or {}).get(m["archiv"])
+    return m["datei"], m["datei_sha256"]
 _HOST = re.compile(r"^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]{0,62})(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}))*\.?$")
 _TEIL = re.compile(r'^[^\\/:*?"<>|\x00-\x1f]{1,80}$')
 _ARTEN = ("smb", "verzeichnis")
@@ -545,14 +565,14 @@ def spiegeln(config: KontorConfig, ziel: _Ziel, jetzt: dt.datetime) -> dict:
                 vorhanden = ziel.listen(rel)
                 if "ablage.json" not in vorhanden:
                     ziel.schreiben(rel + ["ablage.json"], _ablage_info(config, ablage, jetzt_text))
-                noetig = {m["datei"]: m["datei_sha256"] for m in idx["punkte"].values()}
+                noetig = _dateien(idx)
                 hoch = {d: s for d, s in hoch.items() if noetig.get(d) == s and vorhanden.get(d) is not None}
                 _hochladen(config, ziel, rel, noetig, hoch)
                 _skript_spiegeln(config, ziel, rel, vorhanden, z)
                 if roh:
                     ziel.schreiben(rel + ["punkte.json"], roh)
                 for name in vorhanden:
-                    if (DATEI.match(name) and name not in noetig) or name.startswith(".neu-"):
+                    if ((DATEI.match(name) or sp.ARCHIV.match(name)) and name not in noetig) or name.startswith(".neu-"):
                         ziel.loeschen(rel + [name])
             z.update(index_sha=hashlib.sha256(roh).hexdigest(), zuletzt_gespiegelt=jetzt_text, fehler=None)
         except ShareFehler as f:
@@ -570,7 +590,10 @@ def stand(config: KontorConfig, eingerichtet: bool) -> dict:
     z = _zustand(config)
     hoch = _bestaetigt(z, None)
     _, idx = _verzeichnis_lesen(config)
-    ausstehend = sum(1 for m in idx["punkte"].values() if hoch.get(m["datei"]) != m["datei_sha256"])
+    ausstehend = 0
+    for m in idx["punkte"].values():
+        name, sha = _datei_von(idx, m)
+        ausstehend += sha is None or hoch.get(name) != sha
     return {"eingerichtet": True, "zuletzt_versuch": z.get("zuletzt_versuch"),
             "zuletzt_gespiegelt": z.get("zuletzt_gespiegelt"), "ausstehend": ausstehend, "fehler": z.get("fehler")}
 
@@ -579,7 +602,12 @@ def auf_share(config: KontorConfig) -> set[str]:
     """Kennungen der Punkte, deren Datei bestätigt auf dem Share liegt."""
     hoch = _bestaetigt(_zustand(config), None)
     _, idx = _verzeichnis_lesen(config)
-    return {k for k, m in idx["punkte"].items() if hoch.get(m["datei"]) == m["datei_sha256"]}
+    aus = set()
+    for k, m in idx["punkte"].items():
+        name, sha = _datei_von(idx, m)
+        if sha is not None and hoch.get(name) == sha:
+            aus.add(k)
+    return aus
 
 
 def eingerichtet(config: KontorConfig) -> bool:
@@ -659,6 +687,7 @@ def _index(daten: bytes) -> dict:
             raise ValueError
         for k, m in punkte.items():
             if not (isinstance(m, dict) and isinstance(m.get("datei"), str) and DATEI.match(m["datei"])
+                    and (m.get("archiv") is None or (isinstance(m["archiv"], str) and sp.ARCHIV.match(m["archiv"])))
                     and isinstance(m.get("zeitpunkt"), str) and m.get("kennung") == k):
                 raise ValueError
         return idx
@@ -736,12 +765,17 @@ def sicherungsdatei(config: KontorConfig, ziel: _Ziel, ablage: str, kennung: str
             (pfad / "punkte.json").write_text(json.dumps(idx), "utf-8")
             ab = sp.Ablage(config, pfad=pfad)
             try:
+                geholt = set()
                 for k in ab.kette(kennung):
-                    datei = idx["punkte"][k]["datei"]
+                    m = idx["punkte"][k]
+                    datei = m.get("archiv") or m["datei"]   # D-348: Monatsarchiv oder Einzeldatei
+                    if datei in geholt:
+                        continue
                     try:
                         (pfad / datei).write_bytes(ziel.lesen([WURZEL, _modus(config), ablage, datei]))
                     except FileNotFoundError:
                         raise sp.NichtHerstellbar("Datei fehlt") from None
+                    geholt.add(datei)
                 return sp.sicherungsdatei(ab, kennung)
             except (sp.NichtHerstellbar, KeyError, TypeError, ValueError):
                 raise ApiFehler(409, "punkt_nicht_herstellbar", "Der Sicherungspunkt auf dem Share lässt sich nicht"
