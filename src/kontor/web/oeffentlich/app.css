@@ -583,6 +583,11 @@ td.aktionen { width: 2.5rem; text-align: right; }
 .geraet-sperre-links { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
 .pin-feld { width: 6em; letter-spacing: .4em; font-variant-numeric: tabular-nums; }
 .pin-gross { display: block; margin: 0 auto; width: 8em; font-size: 1.6rem; text-align: center; padding: .4rem; }
+/* eigenes Ziffernfeld der Sperrseite (D-346): große Tasten für den Daumen */
+.ziffernfeld { display: grid; grid-template-columns: repeat(3, 4.5rem); gap: .75rem; justify-content: center; margin: 1.25rem 0 .5rem; }
+.ziffernfeld .ziffer { height: 4.5rem; border-radius: 50%; border: 1px solid var(--rand); background: var(--hg-2);
+  color: inherit; font-size: 1.6rem; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; }
+.ziffernfeld .ziffer:active { background: var(--akzent); color: #fff; }
 
 /* Dokumente (D-123) */
 .zelle.mit-marke { display: flex; align-items: center; min-width: 0; }

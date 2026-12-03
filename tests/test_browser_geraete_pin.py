@@ -49,9 +49,16 @@ def test_sperr_pin_auf_dem_handy(tmp_path, browser, monkeypatch):  # noqa: F811
         page.evaluate(SICHTBARKEIT, "visible")
         expect(tid(page, "geraet-sperre")).to_be_visible()
         assert page.evaluate("() => document.querySelector('[data-testid=app]').inert") is True
-        tid(page, "geraet-sperre-pin").fill("1111")
+        # Handy: keine Bildschirmtastatur nötig, das eigene Ziffernfeld tippt (D-346)
+        assert tid(page, "geraet-sperre-pin").get_attribute("inputmode") == "none"
+        for z in "1112":
+            tid(page, f"geraet-sperre-taste-{z}").click()
         expect(tid(page, "geraet-sperre-fehler")).to_contain_text("Noch 4 Versuche")
-        tid(page, "geraet-sperre-pin").fill("4711")
+        for z in "479":
+            tid(page, f"geraet-sperre-taste-{z}").click()
+        tid(page, "geraet-sperre-loeschen").click()
+        for z in "11":
+            tid(page, f"geraet-sperre-taste-{z}").click()
         expect(tid(page, "geraet-sperre")).to_have_count(0)
         bereit(page, "einstellungen")
 
