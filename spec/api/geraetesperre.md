@@ -69,7 +69,9 @@ Rückkehr.
   `geraet-sperre-abmelden`.
 - Eigenes Ziffernfeld `geraet-sperre-ziffernfeld` mit `geraet-sperre-taste-0` … `-9` und `geraet-sperre-loeschen`
   (D-346): Handys öffnen die Bildschirmtastatur nur nach einer Berührung des Felds, die Sperrseite erscheint aber
-  ohne Berührung. Das Feld `geraet-sperre-pin` hat `inputmode="none"`; eine echte Tastatur tippt weiter direkt.
+  ohne Berührung. Seit D-349 gibt es dort kein Eingabefeld mehr: `geraet-sperre-pin` zeigt vier Punkte
+  (`data-laenge` 0–4, `role="status"`), den Fokus bekommt die Überschrift. So blendet kein Handy die
+  Systemtastatur ein. Eine echte Tastatur tippt Ziffern und Rücktaste, solange „PIN vergessen“ nicht offen ist.
 - Die Sperrseite erscheint beim Start, wenn das Gerät gesperrt ist (vor dem Laden der Seite), bei der Rückkehr in den
   Vordergrund (sofort, wenn die Seite länger als die Frist verborgen war; sonst nach der Antwort des Servers) und bei
   jeder Antwort 423 `geraet_gesperrt`. Danach lädt die aktuelle Seite neu.

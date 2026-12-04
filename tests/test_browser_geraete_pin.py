@@ -50,10 +50,13 @@ def test_sperr_pin_auf_dem_handy(tmp_path, browser, monkeypatch):  # noqa: F811
         expect(tid(page, "geraet-sperre")).to_be_visible()
         assert page.evaluate("() => document.querySelector('[data-testid=app]').inert") is True
         # Handy: keine Bildschirmtastatur nötig, das eigene Ziffernfeld tippt (D-346)
-        assert tid(page, "geraet-sperre-pin").get_attribute("inputmode") == "none"
+        # Kein Eingabefeld im Fokus, sonst blendet das Handy die Systemtastatur ein (D-349)
+        assert page.evaluate("() => document.activeElement.tagName") == "H1"
+        assert page.locator("[data-testid=geraet-sperre-form] input").count() == 0
         for z in "1112":
             tid(page, f"geraet-sperre-taste-{z}").click()
         expect(tid(page, "geraet-sperre-fehler")).to_contain_text("Noch 4 Versuche")
+        expect(tid(page, "geraet-sperre-pin")).to_have_attribute("data-laenge", "0")
         for z in "479":
             tid(page, f"geraet-sperre-taste-{z}").click()
         tid(page, "geraet-sperre-loeschen").click()
@@ -82,6 +85,7 @@ def test_sperr_pin_auf_dem_handy(tmp_path, browser, monkeypatch):  # noqa: F811
         bereit(page, "einstellungen")
         uhr["t"] += 400
         page.reload()
-        tid(page, "geraet-sperre-pin").fill("2580")
+        expect(tid(page, "geraet-sperre")).to_be_visible()
+        page.keyboard.type("2580")   # echte Tastatur (Rechner) tippt ohne Eingabefeld
         expect(tid(page, "geraet-sperre")).to_have_count(0)
         bereit(page, "einstellungen")

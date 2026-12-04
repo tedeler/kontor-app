@@ -1477,7 +1477,7 @@ export function entsperrDialog(ausloeser) {
 // ------------------------------------------------------------------ Sperr-PIN je Gerät (D-345, geraetesperre.md)
 // Der Server entscheidet, ob das Gerät gesperrt ist (fünf Minuten im Hintergrund oder ohne Anfrage) und beantwortet
 // dann jede Datenanfrage mit 423. Die Oberfläche meldet nur das Verlassen und die Rückkehr und zeigt die Sperrseite.
-const geraet = { pin: false, sperreNach: 300, versteckt: null, seite: null, warten: null };
+const geraet = { pin: false, sperreNach: 300, versteckt: null, seite: null, warten: null, taste: null };
 
 async function geraetStatus() {
   try {
@@ -1497,10 +1497,17 @@ function geraetSperrseite() {
   appEl.setAttribute("aria-hidden", "true");
   const fehler = h("p", { class: "fehler", role: "alert", tid: "geraet-sperre-fehler", hidden: true });
   const zeigeFehler = (text) => { fehler.textContent = text; fehler.hidden = !text; };
-  // inputmode "none": Handys öffnen die Tastatur ohne Berührung nicht; das eigene Ziffernfeld ersetzt sie (D-346).
-  // Eine echte Tastatur (Rechner) tippt weiter direkt ins Feld.
-  const pin = h("input", { type: "password", inputmode: "none", pattern: "[0-9]{4}", maxlength: "4", autocomplete: "off",
-    tid: "geraet-sperre-pin", class: "pin-feld pin-gross", "aria-label": "Sperr-PIN" });
+  // Kein Eingabefeld (D-349): Ein fokussiertes Feld blendet auf manchen Handys trotz inputmode="none" die
+  // Systemtastatur ein, die beim ersten Tippen wieder verschwindet und das Layout springen lässt. Die PIN entsteht
+  // im Speicher; eingegeben wird über das eigene Ziffernfeld oder eine echte Tastatur (Ziffern, Rücktaste).
+  let wert = "";
+  const punkte = h("div", { class: "pin-punkte", tid: "geraet-sperre-pin", role: "status", "aria-live": "polite",
+    "data-laenge": "0", "aria-label": "Sperr-PIN, 0 von 4 Ziffern" }, ...[0, 1, 2, 3].map(() => h("span", { class: "pin-punkt" })));
+  const anzeigen = () => {
+    punkte.dataset.laenge = String(wert.length);
+    punkte.setAttribute("aria-label", `Sperr-PIN, ${wert.length} von 4 Ziffern`);
+    [...punkte.children].forEach((el, i) => el.classList.toggle("voll", i < wert.length));
+  };
   const pw = h("input", { type: "password", autocomplete: "current-password", tid: "geraet-sperre-passwort" });
   const neuPin = h("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4", autocomplete: "off",
     tid: "geraet-sperre-neue-pin", class: "pin-feld" });
@@ -1508,17 +1515,17 @@ function geraetSperrseite() {
   const oeffnen = () => {
     geraet.seite.remove();
     geraet.seite = null;
+    geraet.taste = null;
     appEl.inert = false;
     appEl.removeAttribute("aria-hidden");
     fertig(true);
   };
   const senden = async () => {
-    const wert = pin.value;
-    if (laeuft || !/^[0-9]{4}$/.test(wert)) return;
+    const versuch = wert;
+    if (laeuft || !/^[0-9]{4}$/.test(versuch)) return;
     laeuft = true;
-    pin.value = "";
     try {
-      await api("POST", "/api/geraet/entsperren", { pin: wert });
+      await api("POST", "/api/geraet/entsperren", { pin: versuch });
       oeffnen();
     } catch (e) {
       if (e.code === "pin_falsch") {
@@ -1526,23 +1533,34 @@ function geraetSperrseite() {
         zeigeFehler(`Falsche PIN. Noch ${rest} ${rest === 1 ? "Versuch" : "Versuche"}, danach wird das Gerät abgemeldet.`);
       } else if (e.offline) zeigeFehler("Keine Verbindung zum Server.");
       else zeigeFehler(e.message);
-      pin.focus();
-    } finally { laeuft = false; }
+    } finally { laeuft = false; wert = ""; anzeigen(); }
   };
-  const eingabe = () => { pin.value = pin.value.replace(/[^0-9]/g, "").slice(0, 4); if (pin.value.length === 4) senden(); };
-  pin.addEventListener("input", eingabe);
+  const tippen = (z) => {
+    if (laeuft || wert.length >= 4) return;
+    zeigeFehler("");
+    wert += z;
+    anzeigen();
+    if (wert.length === 4) senden();
+  };
+  const loeschen = () => { if (!laeuft) { wert = wert.slice(0, -1); anzeigen(); } };
   const taste = (text, tidName, tun, label) => {
     const b = h("button", { type: "button", class: "ziffer", tid: tidName, "aria-label": label || text }, text);
     b.addEventListener("click", () => { if (!laeuft) tun(); });
     return b;
   };
-  const ziffer = (z) => taste(String(z), `geraet-sperre-taste-${z}`, () => { zeigeFehler(""); pin.value += String(z); eingabe(); });
+  const ziffer = (z) => taste(String(z), `geraet-sperre-taste-${z}`, () => tippen(String(z)));
   const ziffernfeld = h("div", { class: "ziffernfeld", tid: "geraet-sperre-ziffernfeld" },
     ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(ziffer),
     h("span", { "aria-hidden": "true" }),
     ziffer(0),
-    taste("⌫", "geraet-sperre-loeschen", () => { pin.value = pin.value.slice(0, -1); }, "Letzte Ziffer löschen"));
-  const pinForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-form" }, pin, ziffernfeld);
+    taste("⌫", "geraet-sperre-loeschen", loeschen, "Letzte Ziffer löschen"));
+  const pinForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-form" }, punkte, ziffernfeld);
+  // echte Tastatur: Ziffern und Rücktaste, solange „PIN vergessen“ nicht offen ist (das Formular dort tippt normal)
+  geraet.taste = (e) => {
+    if (vergessenForm.hidden === false || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^[0-9]$/.test(e.key)) { e.preventDefault(); tippen(e.key); }
+    else if (e.key === "Backspace") { e.preventDefault(); loeschen(); }
+  };
   pinForm.addEventListener("submit", (e) => { e.preventDefault(); senden(); });
   const vergessenForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-vergessen-form", hidden: true },
     h("p", null, "Mit dem Haushaltspasswort öffnen und eine neue PIN für dieses Gerät festlegen."),
@@ -1562,20 +1580,23 @@ function geraetSperrseite() {
   });
   const raus = h("button", { type: "button", class: "knopf-link", tid: "geraet-sperre-abmelden" }, "Abmelden");
   raus.addEventListener("click", () => abmelden());
+  const titel = h("h1", { id: "geraet-sperre-titel", tabindex: "-1" }, "Kontor ist gesperrt");
   // eigene Seite statt dialog(): kein Schließen mit Esc, die Anwendung dahinter ist inert (D-345)
   geraet.seite = h("section", { class: "geraet-sperre", tid: "geraet-sperre", "aria-labelledby": "geraet-sperre-titel" },
   h("div", { class: "geraet-sperre-box" },
-    h("h1", { id: "geraet-sperre-titel" }, "Kontor ist gesperrt"),
+    titel,
     h("p", null, "Bitte die Sperr-PIN dieses Geräts eingeben."),
     pinForm, vergessenForm, fehler, h("div", { class: "geraet-sperre-links" }, vergessen, raus)));
   document.body.append(geraet.seite);
-  pin.focus();
+  titel.focus({ preventScroll: true });   // Fokus ohne Eingabefeld: keine Systemtastatur
   return geraet.warten;
 }
 
 // Tasten erreichen gesperrt nur die Sperrseite (keine Kürzel der Anwendung dahinter)
 window.addEventListener("keydown", (e) => {
-  if (geraet.seite) e.stopImmediatePropagation();
+  if (!geraet.seite) return;
+  e.stopImmediatePropagation();
+  if (geraet.taste) geraet.taste(e);
 }, true);
 
 async function geraetRueckkehr() {
@@ -1588,7 +1609,7 @@ async function geraetRueckkehr() {
   if (st.gesperrt) {
     if (!geraet.seite) await geraetSperrseite();
   } else if (geraet.seite) {
-    geraet.seite.remove(); geraet.seite = null;
+    geraet.seite.remove(); geraet.seite = null; geraet.taste = null;
     tid("app").inert = false; tid("app").removeAttribute("aria-hidden");
   }
 }
