@@ -75,3 +75,10 @@ Rückkehr.
 - Die Sperrseite erscheint beim Start, wenn das Gerät gesperrt ist (vor dem Laden der Seite), bei der Rückkehr in den
   Vordergrund (sofort, wenn die Seite länger als die Frist verborgen war; sonst nach der Antwort des Servers) und bei
   jeder Antwort 423 `geraet_gesperrt`. Danach lädt die aktuelle Seite neu.
+- **Abdeckung (D-350):** Wird die Seite verborgen (`visibilitychange` → `hidden`, `pagehide`, `freeze`) und hat das
+  Gerät eine PIN, deckt sofort eine undurchsichtige Fläche `geraet-abdeckung` die Anwendung ab (Anwendung `inert`).
+  Bei der Rückkehr bleibt sie, bis der Server geantwortet hat: offen → Abdeckung weg; gesperrt → Sperrseite statt
+  Abdeckung. War die Seite länger als die Frist verborgen, erscheint die Sperrseite ohne auf den Server zu warten.
+  Ist der Server nicht erreichbar und die Frist nicht abgelaufen, wird wieder aufgedeckt. Die zuletzt gezeigte
+  Seite ist so vor der PIN-Abfrage nie zu sehen.
+

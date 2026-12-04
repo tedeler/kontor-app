@@ -1477,7 +1477,31 @@ export function entsperrDialog(ausloeser) {
 // ------------------------------------------------------------------ Sperr-PIN je Gerät (D-345, geraetesperre.md)
 // Der Server entscheidet, ob das Gerät gesperrt ist (fünf Minuten im Hintergrund oder ohne Anfrage) und beantwortet
 // dann jede Datenanfrage mit 423. Die Oberfläche meldet nur das Verlassen und die Rückkehr und zeigt die Sperrseite.
-const geraet = { pin: false, sperreNach: 300, versteckt: null, seite: null, warten: null, taste: null };
+const geraet = { pin: false, sperreNach: 300, versteckt: null, seite: null, warten: null, taste: null, abdeckung: null };
+
+// D-350: Abdeckung beim Verlassen. Geht Kontor in den Hintergrund, verschwindet der Inhalt sofort hinter einer
+// deckenden Fläche; erst die Antwort des Servers bei der Rückkehr gibt ihn wieder frei oder zeigt die Sperrseite.
+// So blitzt die zuletzt gezeigte Seite (Kontoblatt …) nie vor der PIN-Abfrage auf.
+function geraetAbdecken() {
+  if (!geraet.pin || geraet.abdeckung || geraet.seite) return;
+  const appEl = tid("app");
+  appEl.inert = true;
+  appEl.setAttribute("aria-hidden", "true");
+  geraet.abdeckung = h("div", { class: "geraet-sperre geraet-abdeckung", tid: "geraet-abdeckung", "aria-hidden": "true" },
+    h("span", { class: "geraet-abdeckung-marke" }, "Kontor"));
+  document.body.append(geraet.abdeckung);
+}
+
+function geraetAufdecken() {
+  if (!geraet.abdeckung) return;
+  geraet.abdeckung.remove();
+  geraet.abdeckung = null;
+  if (!geraet.seite) {
+    const appEl = tid("app");
+    appEl.inert = false;
+    appEl.removeAttribute("aria-hidden");
+  }
+}
 
 async function geraetStatus() {
   try {
@@ -1588,6 +1612,7 @@ function geraetSperrseite() {
     h("p", null, "Bitte die Sperr-PIN dieses Geräts eingeben."),
     pinForm, vergessenForm, fehler, h("div", { class: "geraet-sperre-links" }, vergessen, raus)));
   document.body.append(geraet.seite);
+  if (geraet.abdeckung) { geraet.abdeckung.remove(); geraet.abdeckung = null; }   // Sperrseite ersetzt die Abdeckung
   titel.focus({ preventScroll: true });   // Fokus ohne Eingabefeld: keine Systemtastatur
   return geraet.warten;
 }
@@ -1601,27 +1626,38 @@ window.addEventListener("keydown", (e) => {
 
 async function geraetRueckkehr() {
   if (!geraet.pin) return;
-  // Länger weg als die Frist: sofort abdecken, der Server bestätigt
-  if (geraet.versteckt !== null && Date.now() - geraet.versteckt >= geraet.sperreNach * 1000) geraetSperrseite();
+  geraetAbdecken();   // falls das Verlassen nicht gemeldet wurde: erst abdecken, dann fragen
+  // Länger weg als die Frist: gleich die Sperrseite, der Server bestätigt
+  const lange = geraet.versteckt !== null && Date.now() - geraet.versteckt >= geraet.sperreNach * 1000;
   geraet.versteckt = null;
+  if (lange) geraetSperrseite();
   let st = null;
-  try { st = await api("POST", "/api/geraet/vordergrund"); } catch (e) { return; }
+  try { st = await api("POST", "/api/geraet/vordergrund"); } catch (e) {
+    if (!geraet.seite) geraetAufdecken();   // Server nicht erreichbar, Frist nicht abgelaufen: Inhalt wieder zeigen
+    return;
+  }
   if (st.gesperrt) {
     if (!geraet.seite) await geraetSperrseite();
-  } else if (geraet.seite) {
-    geraet.seite.remove(); geraet.seite = null; geraet.taste = null;
-    tid("app").inert = false; tid("app").removeAttribute("aria-hidden");
+  } else {
+    if (geraet.seite) {
+      geraet.seite.remove(); geraet.seite = null; geraet.taste = null;
+      tid("app").inert = false; tid("app").removeAttribute("aria-hidden");
+    }
+    geraetAufdecken();
   }
 }
 
 document.addEventListener("visibilitychange", () => {
   if (!geraet.pin) return;
   if (document.visibilityState === "hidden") {
+    geraetAbdecken();
     geraet.versteckt = Date.now();
     api("POST", "/api/geraet/hintergrund", undefined, { keepalive: true }).catch(() => { /* ohne Meldung gilt die Frist ohne Anfrage */ });
   } else geraetRueckkehr();
 });
 window.addEventListener("pageshow", (e) => { if (e.persisted) geraetRueckkehr(); });
+window.addEventListener("pagehide", () => geraetAbdecken());
+document.addEventListener("freeze", () => geraetAbdecken());
 window.addEventListener("kontor-geraet-gesperrt", async () => {
   if (geraet.seite) return;
   await geraetSperrseite();

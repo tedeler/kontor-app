@@ -5485,3 +5485,15 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   bekommt die Überschrift. Eine echte Tastatur (Rechner) tippt Ziffern und Rücktaste über den Tastenfänger der
   Sperrseite. „PIN vergessen“ behält seine Eingabefelder (dort ist die Tastatur gewollt, man tippt hinein).
 
+## D-350 Abdeckung beim Verlassen statt Aufblitzen der Seite (Feature `sperre-abdecken`, 2026-12-04)
+
+- **Anlass (Auftraggeber):** Vor der PIN-Abfrage erscheint kurz das Kontoblatt bzw. die zuletzt gezeigte Seite.
+- **Ursache:** Die Seite blieb beim Verlassen unverändert. Bei der Rückkehr zeigte das Handy zuerst ihr letztes
+  Bild, und die Oberfläche wartete auf die Antwort des Servers, bevor sie die Sperrseite zeigte (außer die
+  Abwesenheit war nach der Uhr des Geräts schon länger als die Frist).
+- **Lösung:** Schon beim Verlassen (`visibilitychange` hidden, `pagehide`, `freeze`) deckt eine undurchsichtige
+  Fläche die Anwendung ab; aufgedeckt wird erst nach der Antwort des Servers. Kurz weg heißt also: kurz „Kontor“
+  auf leerer Fläche, dann die Seite.
+- **Grenze:** Das Vorschaubild im App-Umschalter von Android entsteht im Augenblick des Wechsels; ob es die
+  Abdeckung schon zeigt, bestimmt der Browser. Eine Web-App kann es nicht wie eine eigene App sperren.
+

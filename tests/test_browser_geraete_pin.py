@@ -14,6 +14,14 @@ playwright = pytest.importorskip("playwright.sync_api")
 expect = playwright.expect
 PASSWORT = "Synthetisch-Haushalt-2026"
 
+# Rückkehr in den Vordergrund und sofort (ohne auf Antworten zu warten) prüfen, ob die Seite verdeckt ist
+ZURUECK = """() => {
+  Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+  const decke = document.querySelector("[data-testid=geraet-abdeckung], [data-testid=geraet-sperre]");
+  return !!decke && document.querySelector("[data-testid=app]").inert === true;
+}"""
+
 SICHTBARKEIT = """(zustand) => {
   Object.defineProperty(document, "visibilityState", { value: zustand, configurable: true });
   document.dispatchEvent(new Event("visibilitychange"));
@@ -42,11 +50,12 @@ def test_sperr_pin_auf_dem_handy(tmp_path, browser, monkeypatch):  # noqa: F811
         tid(page, "geraete-pin-festlegen").click()
         expect(tid(page, "geraete-pin-status")).to_have_attribute("data-gesetzt", "ja")
 
-        # Handy gesperrt, sechs Minuten später wieder da: Sperrseite deckt alles ab
+        # Handy gesperrt: Inhalt sofort abgedeckt (D-350), sechs Minuten später Sperrseite ohne Blick auf die Seite
         page.evaluate(SICHTBARKEIT, "hidden")
-        page.wait_for_timeout(200)
+        expect(tid(page, "geraet-abdeckung")).to_be_visible()
+        assert page.evaluate("() => document.querySelector('[data-testid=app]').inert") is True
         uhr["t"] += 360
-        page.evaluate(SICHTBARKEIT, "visible")
+        assert page.evaluate(ZURUECK) is True   # im selben Augenblick wie die Rückkehr: nichts von der Seite sichtbar
         expect(tid(page, "geraet-sperre")).to_be_visible()
         assert page.evaluate("() => document.querySelector('[data-testid=app]').inert") is True
         # Handy: keine Bildschirmtastatur nötig, das eigene Ziffernfeld tippt (D-346)
@@ -65,13 +74,14 @@ def test_sperr_pin_auf_dem_handy(tmp_path, browser, monkeypatch):  # noqa: F811
         expect(tid(page, "geraet-sperre")).to_have_count(0)
         bereit(page, "einstellungen")
 
-        # Kurz weg (zwei Minuten): keine Sperrseite
+        # Kurz weg (zwei Minuten): abgedeckt bis zur Antwort des Servers, dann wieder die Seite, keine Sperrseite
         page.evaluate(SICHTBARKEIT, "hidden")
-        page.wait_for_timeout(200)
+        expect(tid(page, "geraet-abdeckung")).to_be_visible()
         uhr["t"] += 120
-        page.evaluate(SICHTBARKEIT, "visible")
-        page.wait_for_timeout(300)
+        assert page.evaluate(ZURUECK) is True
+        expect(tid(page, "geraet-abdeckung")).to_have_count(0)
         expect(tid(page, "geraet-sperre")).to_have_count(0)
+        assert page.evaluate("() => document.querySelector('[data-testid=app]').inert") is False
 
         # Neu laden nach fünf Minuten ohne Anfrage: Sperrseite vor allem anderen; PIN vergessen
         uhr["t"] += 400
