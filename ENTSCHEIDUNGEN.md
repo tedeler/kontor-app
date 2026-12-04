@@ -5474,3 +5474,14 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Tests:** `tests/core/test_punkte_zip.py`, `tests/test_punkte_zip_eigen.py` (alte Ablage auf dem Share, Übergang);
   angepasst: Beschädigen eines Punkts über `punkt_ersetzen` (tests/core/AENDERUNGEN.md), M7 Kommandozeile
   (gesamt-tests/AENDERUNGEN.md).
+
+## D-349 Sperrseite ohne Eingabefeld (Feature `sperre-ohne-tastatur`, 2026-12-04)
+
+- **Anlass (Auftraggeber):** Beim Erscheinen der Sperrseite blendet das Handy trotz Ziffernfeld (D-346) die
+  Systemtastatur ein; sie verschwindet beim ersten Tippen, und das Layout springt.
+- **Ursache:** Die Sperrseite fokussierte ein Kennwortfeld. `inputmode="none"` verhindert die Tastatur nicht auf
+  allen Handys (bei Kennwortfeldern ignorieren es manche Tastaturen).
+- **Lösung:** Kein Eingabefeld mehr. Die PIN entsteht im Speicher der Seite und erscheint als vier Punkte; den Fokus
+  bekommt die Überschrift. Eine echte Tastatur (Rechner) tippt Ziffern und Rücktaste über den Tastenfänger der
+  Sperrseite. „PIN vergessen“ behält seine Eingabefelder (dort ist die Tastatur gewollt, man tippt hinein).
+
