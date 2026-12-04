@@ -586,6 +586,7 @@ td.aktionen { width: 2.5rem; text-align: right; }
 .pin-punkt { width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid var(--text-2); }
 .pin-punkt.voll { background: var(--text); border-color: var(--text); }
 #geraet-sperre-titel:focus { outline: none; }
+.geraet-abdeckung-marke { font-size: 1.6rem; font-weight: 600; color: var(--text-2); }
 /* eigenes Ziffernfeld der Sperrseite (D-346): große Tasten für den Daumen */
 .ziffernfeld { display: grid; grid-template-columns: repeat(3, 4.5rem); gap: .75rem; justify-content: center; margin: 1.25rem 0 .5rem; }
 .ziffernfeld .ziffer { height: 4.5rem; border-radius: 50%; border: 1px solid var(--rand); background: var(--hg-2);
