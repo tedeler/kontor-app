@@ -86,6 +86,8 @@ def test_ohne_server_bleibt_kontor_verdeckt(tmp_path, browser, monkeypatch):  # 
 
         # 3. Neustart: vom ersten Zeichnen an verdeckt, bevor ein Modul läuft oder der Server antwortet
         page.context.add_init_script(ERSTES_BILD)
+        # Stylesheet hält an (lädt noch): verdeckt muss auch ohne app.css gelten
+        page.route("**/oeffentlich/app.css", lambda route: (time.sleep(1.5), route.continue_()))
         uhr["t"] += 400
         page.reload()
         expect(tid(page, "geraet-sperre")).to_be_visible()

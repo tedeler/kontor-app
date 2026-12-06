@@ -93,7 +93,8 @@ Rückkehr.
     ohne Verbindung meldet `geraet-sperre-fehler` das.
   - Merker im Browser: `localStorage` `kontor.geraet` = `{"pin": true, "frist": <Sekunden>}`, geschrieben nach jeder
     Antwort von `GET /api/geraet`, entfernt, sobald das Gerät keine PIN mehr hat. Er enthält nie die PIN. Steht er,
-    setzt das blockierende Skript im Kopf der Hülle (`thema.js`) `data-geraet="verdeckt"` am `html`-Element; die
+    setzt das blockierende Skript im Kopf der Hülle (`thema.js`) `data-geraet="verdeckt"` und `visibility: hidden` als
+    Stil am `html`-Element (wirkt auch, solange `app.css` lädt oder fehlt); die
     Anwendung (`app`) wird dann nicht gezeichnet (`visibility: hidden`), bis der Server bestätigt. So ist auch beim
     Start (Neuladen, Handy hat den Tab verworfen) vom ersten Bild an nichts zu sehen.
   - Nach dem Öffnen lädt eine Seite, die zwischenzeitlich mit 423 abgewiesen wurde, einmal neu.

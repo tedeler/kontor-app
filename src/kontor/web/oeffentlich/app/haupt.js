@@ -1500,14 +1500,18 @@ function geraetMerken() {
 function geraetInhaltFreigeben() {
   if (geraet.abdeckung || geraet.seite) return;
   delete document.documentElement.dataset.geraet;
+  document.documentElement.style.visibility = "";
   const appEl = tid("app");
+  appEl.style.visibility = "";
   appEl.inert = false;
   appEl.removeAttribute("aria-hidden");
 }
 
 function geraetInhaltSperren() {
   document.documentElement.dataset.geraet = "verdeckt";
+  document.documentElement.style.visibility = "";   // vom Kopfskript: ab jetzt verdeckt nur die Anwendung
   const appEl = tid("app");
+  appEl.style.visibility = "hidden";                 // unabhängig vom Stylesheet
   appEl.inert = true;
   appEl.setAttribute("aria-hidden", "true");
 }

@@ -12,5 +12,9 @@
   // bestätigt (app/haupt.js, `geraet…`). Der Merker trägt nur „PIN vorhanden“ und die Frist, nie die PIN.
   var g = null;
   try { g = JSON.parse(localStorage.getItem("kontor.geraet")); } catch (e) { /* ohne Speicher: kein Merker */ }
-  if (g && g.pin === true) document.documentElement.dataset.geraet = "verdeckt";
+  if (g && g.pin === true) {
+    document.documentElement.dataset.geraet = "verdeckt";
+    // ohne Stylesheet wirksam (es kann noch laden oder fehlen): die ganze Seite unsichtbar, bis app/haupt.js abdeckt
+    document.documentElement.style.visibility = "hidden";
+  }
 }());

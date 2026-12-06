@@ -67,6 +67,7 @@ jobs:
         env:
           KONTOR_TESTS_SMB_PFLICHT: "1"
         run: |
+          sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends samba
           sudo -E env "PATH=$PATH" python -m pytest -q -p no:cacheprovider tests/test_sicherung_share_smb.py
 
