@@ -5516,3 +5516,13 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Grenze (unverändert):** Das Vorschaubild im App-Umschalter bestimmt der Browser (D-350).
 - **Tests:** `tests/core/test_sperre_dicht.py` (Kopfskript und Stil), `tests/test_browser_sperre_dicht.py` (Rückkehr
   ohne Netz, Frist ohne Netz, erstes Bild beim Neustart).
+
+## D-352 Verdecken unabhängig vom Stylesheet (Nachtrag zu D-351, 2026-12-06)
+
+- **Befund (CI):** Beim Start verdeckte D-351 die Anwendung über eine Regel in `app.css`. Solange das Stylesheet lädt
+  oder wenn es fehlt (offline ohne Cache), hätte diese Regel nicht gegriffen.
+- **Entscheidung:** Das Kopfskript setzt bei gesetztem Merker zusätzlich `visibility: hidden` direkt am `html`-Element
+  (CSSOM, mit der CSP verträglich). Die Oberfläche verdeckt danach die Anwendung selbst über ihren Stil
+  (`app.style.visibility`); Abdeckung und Sperrseite bleiben sichtbar. Fehlt das Modul ganz, bleibt die Seite leer.
+- **Nebenbei:** Die CI installiert Samba nach `apt-get update` (veralteter Paketindex lieferte 404).
+- **Test:** `tests/test_browser_sperre_dicht.py` hält `app.css` beim Neustart an und prüft das erste Bild.
