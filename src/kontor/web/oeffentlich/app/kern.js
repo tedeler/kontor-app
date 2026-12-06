@@ -253,6 +253,10 @@ export class OfflineFehler extends Error {
 }
 
 export const anmeldung = { aktiv: false, csrf: null, geladen: false };
+// D-351: Zeitpunkt (Date.now) der letzten erfolgreichen Datenantwort des Servers. Der Server sperrt ein Gerät nach
+// der Frist ohne Anfrage; liegt die letzte bestätigte Antwort länger zurück, gilt das Gerät auch hier als gesperrt.
+// Die Antworten unter /api/geraet zählen nicht (sie kommen auch gesperrt); die Gerätesperre setzt `kontakt` selbst.
+export const serverKontakt = { zeit: Date.now() };
 const offlineBeobachter = [];
 export const beiOffline = (f) => offlineBeobachter.push(f);
 
@@ -315,6 +319,7 @@ export async function api(methode, pfad, koerper, optionen) {
       continue;
     }
     if (!r.ok) throw new ApiFehler(r.status, daten && daten.fehler);
+    if (!pfad.startsWith("/api/geraet")) serverKontakt.zeit = Date.now();
     return daten;
   }
 }

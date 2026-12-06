@@ -5497,3 +5497,22 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Grenze:** Das Vorschaubild im App-Umschalter von Android entsteht im Augenblick des Wechsels; ob es die
   Abdeckung schon zeigt, bestimmt der Browser. Eine Web-App kann es nicht wie eine eigene App sperren.
 
+## D-351 Sperr-PIN: im Zweifel verdeckt (Feature `sperre-dicht`, 2026-12-06)
+
+- **Anlass (Auftraggeber):** Die App zeigt zunächst alles; erst wenn die Verbindung zum Server steht, legt sich die
+  PIN-Abfrage darüber. Gewünscht: datenschutzkonform.
+- **Ursache:** D-350 deckte bei der Rückkehr wieder auf, wenn der Server *nicht erreichbar* war und die Frist nach
+  der Uhr des Geräts nicht abgelaufen schien. Genau das ist nach dem Entsperren des Handys die Regel (WLAN/Mobilfunk
+  noch nicht da). Ging die Meldung „verborgen“ verloren (eingefrorene oder verworfene Seite), kannte die Seite die
+  Abwesenheit gar nicht. Beim Start war die Hülle sichtbar, bis `GET /api/geraet` geantwortet hatte (Tab-Titel aus
+  dem Browser-Speicher; offline blieb es so). Erst die nächste Antwort 423 brachte die Sperrseite.
+- **Entscheidung:** Umkehr der Beweislast. Inhalt nur nach ausdrücklicher Bestätigung „offen“ durch den Server.
+  Ohne Antwort verdeckt bleiben und erneut fragen; nach abgelaufener Frist ohne bestätigte Antwort die Sperrseite
+  ohne den Server. Ein Merker im Browser (`kontor.geraet`, nur „PIN vorhanden“ und Frist) verdeckt schon beim ersten
+  Zeichnen über das blockierende Kopfskript. Einzelheiten in `geraetesperre.md` 5.
+- **Abwägung:** Ohne Netz ist Kontor auf einem Gerät mit PIN nicht mehr lesbar, auch nicht die zuletzt geladene
+  Seite. Das ist gewollt: Eine PIN, die nur bei Verbindung wirkt, schützt nicht. Der Merker verrät nur, dass dieses
+  Gerät eine PIN hat. Geräte ohne PIN verhalten sich unverändert (auch offline).
+- **Grenze (unverändert):** Das Vorschaubild im App-Umschalter bestimmt der Browser (D-350).
+- **Tests:** `tests/core/test_sperre_dicht.py` (Kopfskript und Stil), `tests/test_browser_sperre_dicht.py` (Rückkehr
+  ohne Netz, Frist ohne Netz, erstes Bild beim Neustart).
