@@ -385,6 +385,10 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   `sitzung_geraet` sind Betriebszustand; die Bindung endet in `anmeldung._sitzungsschluessel_loeschen`.
 - Oberfläche: Sperrseite und `visibilitychange` in `haupt.js` (`geraet…`), 423 meldet `api()` als Ereignis
   `kontor-geraet-gesperrt`.
+- D-351 „im Zweifel verdeckt“: Aufdecken nur über `geraetAufdecken`/`geraetSperrseiteSchliessen` nach einer
+  Bestätigung des Servers, nie im Fehlerzweig. `serverKontakt.zeit` (`kern.js`) zählt nur erfolgreiche Antworten außer
+  `/api/geraet…`. Der Merker `kontor.geraet` (nur `pin`, `frist`) wird in `haupt.js` geschrieben und in `thema.js`
+  gelesen; beide Stellen zusammen ändern.
 
 ## Codequalität vor jedem Meilenstein
 

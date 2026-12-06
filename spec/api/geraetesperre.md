@@ -79,6 +79,22 @@ Rückkehr.
   Gerät eine PIN, deckt sofort eine undurchsichtige Fläche `geraet-abdeckung` die Anwendung ab (Anwendung `inert`).
   Bei der Rückkehr bleibt sie, bis der Server geantwortet hat: offen → Abdeckung weg; gesperrt → Sperrseite statt
   Abdeckung. War die Seite länger als die Frist verborgen, erscheint die Sperrseite ohne auf den Server zu warten.
-  Ist der Server nicht erreichbar und die Frist nicht abgelaufen, wird wieder aufgedeckt. Die zuletzt gezeigte
-  Seite ist so vor der PIN-Abfrage nie zu sehen.
+  Die zuletzt gezeigte Seite ist so vor der PIN-Abfrage nie zu sehen. (Ohne Antwort des Servers gilt seit D-351
+  der folgende Punkt.)
+- **Im Zweifel verdeckt (D-351):** Inhalt ist nur zu sehen, wenn der Server die Sitzung ausdrücklich als offen
+  bestätigt hat (`POST /api/geraet/vordergrund` bzw. `GET /api/geraet` mit `gesperrt: false`, oder Öffnen mit PIN
+  bzw. Haushaltspasswort).
+  - Antwortet der Server nicht (offline, Netz nach dem Entsperren des Handys noch nicht da, Fehler 5xx), bleibt die
+    Abdeckung stehen und zeigt den Hinweis `geraet-abdeckung-hinweis` („Keine Verbindung zum Server …“). Kontor
+    fragt in wachsenden Abständen (2 s bis 30 s) und sofort beim Ereignis `online` erneut.
+  - Liegt die letzte bestätigte Antwort des Servers länger als die Frist zurück (Uhr des Geräts), erscheint die
+    Sperrseite ohne Rückfrage: bei der Rückkehr, beim Start und alle 15 Sekunden, solange die Seite sichtbar ist
+    (z. B. offline offen liegen gelassen, Rechner aus dem Ruhezustand). Die PIN lässt sich nur mit Server prüfen;
+    ohne Verbindung meldet `geraet-sperre-fehler` das.
+  - Merker im Browser: `localStorage` `kontor.geraet` = `{"pin": true, "frist": <Sekunden>}`, geschrieben nach jeder
+    Antwort von `GET /api/geraet`, entfernt, sobald das Gerät keine PIN mehr hat. Er enthält nie die PIN. Steht er,
+    setzt das blockierende Skript im Kopf der Hülle (`thema.js`) `data-geraet="verdeckt"` am `html`-Element; die
+    Anwendung (`app`) wird dann nicht gezeichnet (`visibility: hidden`), bis der Server bestätigt. So ist auch beim
+    Start (Neuladen, Handy hat den Tab verworfen) vom ersten Bild an nichts zu sehen.
+  - Nach dem Öffnen lädt eine Seite, die zwischenzeitlich mit 423 abgewiesen wurde, einmal neu.
 

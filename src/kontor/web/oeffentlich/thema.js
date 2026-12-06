@@ -8,4 +8,9 @@
     t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dunkel" : "hell";
   }
   document.documentElement.dataset.thema = t;
+  // D-351: Hat dieses Gerät eine Sperr-PIN, bleibt die Anwendung verdeckt, bis der Server die Sitzung als offen
+  // bestätigt (app/haupt.js, `geraet…`). Der Merker trägt nur „PIN vorhanden“ und die Frist, nie die PIN.
+  var g = null;
+  try { g = JSON.parse(localStorage.getItem("kontor.geraet")); } catch (e) { /* ohne Speicher: kein Merker */ }
+  if (g && g.pin === true) document.documentElement.dataset.geraet = "verdeckt";
 }());

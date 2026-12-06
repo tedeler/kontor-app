@@ -4,7 +4,7 @@
 import {
   ApiFehler, BESTAND, aktion, anmeldung, anmeldungLaden, api, beiOffline, betragEl, datumText, dialogOffen, ebeneOeffnen, ebeneSchliessen, ebenen,
   fehlerMelden, h, istTexteingabe, kontoNach, melde, nachName, neueId, oberflaeche, obersteEbene, passt, PERSONEN, personFarbe, personenLaden,
-  personLesen, personLoeschen, personSchreiben, rueckgaengig, stamm,
+  personLesen, personLoeschen, personSchreiben, rueckgaengig, serverKontakt, stamm,
   stammLaden, stapelAnzeigen, tid, wiederholen,
 } from "./kern.js";
 import { bestaetigen, dialog, feld, fokusFalle, imDialog, knopf, knopfLeiste, zuordnungDialog } from "./ui.js";
@@ -1477,30 +1477,73 @@ export function entsperrDialog(ausloeser) {
 // ------------------------------------------------------------------ Sperr-PIN je Gerät (D-345, geraetesperre.md)
 // Der Server entscheidet, ob das Gerät gesperrt ist (fünf Minuten im Hintergrund oder ohne Anfrage) und beantwortet
 // dann jede Datenanfrage mit 423. Die Oberfläche meldet nur das Verlassen und die Rückkehr und zeigt die Sperrseite.
-const geraet = { pin: false, sperreNach: 300, versteckt: null, seite: null, warten: null, taste: null, abdeckung: null };
+// D-351 (Datenschutz, „im Zweifel verdeckt“): Inhalt ist nur zu sehen, wenn der Server die Sitzung ausdrücklich als
+// offen bestätigt hat. Schweigt er (offline, Netz nach dem Entsperren des Handys noch nicht da, Proxy-Fehler), bleibt
+// die Anwendung verdeckt; ist nach der Uhr des Geräts die Frist ohne bestätigte Antwort abgelaufen, erscheint die
+// Sperrseite. Ein Merker im Browser (`kontor.geraet`: nur „PIN vorhanden“ und Frist, nie die PIN) verdeckt schon beim
+// ersten Zeichnen (thema.js), bevor ein Modul läuft oder der Server geantwortet hat.
+const GERAET_SCHLUESSEL = "kontor.geraet";
+const geraetMerker = (() => {
+  try { const m = JSON.parse(localStorage.getItem(GERAET_SCHLUESSEL)); return m && m.pin === true ? m : null; } catch (e) { return null; }
+})();
+const geraet = { pin: !!geraetMerker, sperreNach: (geraetMerker && geraetMerker.frist) || 300, versteckt: null, seite: null,
+  warten: null, fertig: null, nachladen: false, taste: null, abdeckung: null, hinweis: null, wiederTimer: null, wiederWarten: 2000 };
+
+function geraetMerken() {
+  try {
+    if (geraet.pin) localStorage.setItem(GERAET_SCHLUESSEL, JSON.stringify({ pin: true, frist: geraet.sperreNach }));
+    else localStorage.removeItem(GERAET_SCHLUESSEL);
+  } catch (e) { /* ohne Speicher: verdeckt erst ab der Antwort des Servers */ }
+}
+
+// Anwendung zeichnen und bedienbar machen – nur hier, und nur wenn weder Abdeckung noch Sperrseite steht
+function geraetInhaltFreigeben() {
+  if (geraet.abdeckung || geraet.seite) return;
+  delete document.documentElement.dataset.geraet;
+  const appEl = tid("app");
+  appEl.inert = false;
+  appEl.removeAttribute("aria-hidden");
+}
+
+function geraetInhaltSperren() {
+  document.documentElement.dataset.geraet = "verdeckt";
+  const appEl = tid("app");
+  appEl.inert = true;
+  appEl.setAttribute("aria-hidden", "true");
+}
+
+// Frist ohne bestätigte Antwort abgelaufen (nach der Uhr des Geräts): der Server hat dann sicher gesperrt
+const geraetFristAbgelaufen = () => Date.now() - serverKontakt.zeit >= geraet.sperreNach * 1000;
 
 // D-350: Abdeckung beim Verlassen. Geht Kontor in den Hintergrund, verschwindet der Inhalt sofort hinter einer
 // deckenden Fläche; erst die Antwort des Servers bei der Rückkehr gibt ihn wieder frei oder zeigt die Sperrseite.
 // So blitzt die zuletzt gezeigte Seite (Kontoblatt …) nie vor der PIN-Abfrage auf.
 function geraetAbdecken() {
   if (!geraet.pin || geraet.abdeckung || geraet.seite) return;
-  const appEl = tid("app");
-  appEl.inert = true;
-  appEl.setAttribute("aria-hidden", "true");
-  geraet.abdeckung = h("div", { class: "geraet-sperre geraet-abdeckung", tid: "geraet-abdeckung", "aria-hidden": "true" },
-    h("span", { class: "geraet-abdeckung-marke" }, "Kontor"));
+  geraetInhaltSperren();
+  geraet.hinweis = h("p", { class: "geraet-abdeckung-hinweis", tid: "geraet-abdeckung-hinweis", role: "status", hidden: true });
+  geraet.abdeckung = h("div", { class: "geraet-sperre geraet-abdeckung", tid: "geraet-abdeckung" },
+    h("span", { class: "geraet-abdeckung-marke" }, "Kontor"), geraet.hinweis);
   document.body.append(geraet.abdeckung);
 }
 
 function geraetAufdecken() {
-  if (!geraet.abdeckung) return;
-  geraet.abdeckung.remove();
-  geraet.abdeckung = null;
-  if (!geraet.seite) {
-    const appEl = tid("app");
-    appEl.inert = false;
-    appEl.removeAttribute("aria-hidden");
+  clearTimeout(geraet.wiederTimer);
+  geraet.wiederWarten = 2000;
+  if (geraet.abdeckung) { geraet.abdeckung.remove(); geraet.abdeckung = null; geraet.hinweis = null; }
+  geraetInhaltFreigeben();
+}
+
+// Server schweigt: verdeckt bleiben und es wieder versuchen (wachsende Abstände, sofort bei „online“)
+function geraetWiederFragen() {
+  if (geraet.hinweis) {
+    geraet.hinweis.textContent = "Keine Verbindung zum Server. Kontor öffnet sich, sobald der Server die Sitzung bestätigt.";
+    geraet.hinweis.hidden = false;
   }
+  clearTimeout(geraet.wiederTimer);
+  if (document.visibilityState === "hidden") return;   // verborgen: die Rückkehr fragt
+  geraet.wiederTimer = setTimeout(geraetRueckkehr, geraet.wiederWarten);
+  geraet.wiederWarten = Math.min(geraet.wiederWarten * 2, 30000);
 }
 
 async function geraetStatus() {
@@ -1508,17 +1551,16 @@ async function geraetStatus() {
     const st = await api("GET", "/api/geraet");
     geraet.pin = !!(st.verfuegbar && st.pin_gesetzt);
     geraet.sperreNach = st.sperre_nach_sekunden || 300;
+    if (geraet.pin && !st.gesperrt) serverKontakt.zeit = Date.now();
+    geraetMerken();
     return st;
   } catch (e) { return null; }
 }
 
 function geraetSperrseite() {
   if (geraet.seite) return geraet.warten;
-  let fertig;
-  geraet.warten = new Promise((r) => { fertig = r; });
-  const appEl = tid("app");
-  appEl.inert = true;
-  appEl.setAttribute("aria-hidden", "true");
+  geraet.warten = new Promise((r) => { geraet.fertig = r; });
+  geraetInhaltSperren();
   const fehler = h("p", { class: "fehler", role: "alert", tid: "geraet-sperre-fehler", hidden: true });
   const zeigeFehler = (text) => { fehler.textContent = text; fehler.hidden = !text; };
   // Kein Eingabefeld (D-349): Ein fokussiertes Feld blendet auf manchen Handys trotz inputmode="none" die
@@ -1537,12 +1579,8 @@ function geraetSperrseite() {
     tid: "geraet-sperre-neue-pin", class: "pin-feld" });
   let laeuft = false;
   const oeffnen = () => {
-    geraet.seite.remove();
-    geraet.seite = null;
-    geraet.taste = null;
-    appEl.inert = false;
-    appEl.removeAttribute("aria-hidden");
-    fertig(true);
+    serverKontakt.zeit = Date.now();
+    geraetSperrseiteSchliessen();
   };
   const senden = async () => {
     const versuch = wert;
@@ -1555,7 +1593,7 @@ function geraetSperrseite() {
       if (e.code === "pin_falsch") {
         const rest = e.details && e.details.versuche_uebrig;
         zeigeFehler(`Falsche PIN. Noch ${rest} ${rest === 1 ? "Versuch" : "Versuche"}, danach wird das Gerät abgemeldet.`);
-      } else if (e.offline) zeigeFehler("Keine Verbindung zum Server.");
+      } else if (e.offline) zeigeFehler("Keine Verbindung zum Server. Die PIN lässt sich erst prüfen, wenn er erreichbar ist.");
       else zeigeFehler(e.message);
     } finally { laeuft = false; wert = ""; anzeigen(); }
   };
@@ -1612,7 +1650,8 @@ function geraetSperrseite() {
     h("p", null, "Bitte die Sperr-PIN dieses Geräts eingeben."),
     pinForm, vergessenForm, fehler, h("div", { class: "geraet-sperre-links" }, vergessen, raus)));
   document.body.append(geraet.seite);
-  if (geraet.abdeckung) { geraet.abdeckung.remove(); geraet.abdeckung = null; }   // Sperrseite ersetzt die Abdeckung
+  if (geraet.abdeckung) { geraet.abdeckung.remove(); geraet.abdeckung = null; geraet.hinweis = null; }   // Sperrseite ersetzt die Abdeckung
+  clearTimeout(geraet.wiederTimer);
   titel.focus({ preventScroll: true });   // Fokus ohne Eingabefeld: keine Systemtastatur
   return geraet.warten;
 }
@@ -1624,26 +1663,32 @@ window.addEventListener("keydown", (e) => {
   if (geraet.taste) geraet.taste(e);
 }, true);
 
+function geraetSperrseiteSchliessen() {
+  if (geraet.seite) { geraet.seite.remove(); geraet.seite = null; geraet.taste = null; }
+  geraetAufdecken();
+  if (geraet.fertig) { const f = geraet.fertig; geraet.fertig = null; f(true); }
+}
+
 async function geraetRueckkehr() {
   if (!geraet.pin) return;
   geraetAbdecken();   // falls das Verlassen nicht gemeldet wurde: erst abdecken, dann fragen
-  // Länger weg als die Frist: gleich die Sperrseite, der Server bestätigt
-  const lange = geraet.versteckt !== null && Date.now() - geraet.versteckt >= geraet.sperreNach * 1000;
+  // Länger weg als die Frist (oder so lange ohne bestätigte Antwort): gleich die Sperrseite, der Server bestätigt
+  const lange = (geraet.versteckt !== null && Date.now() - geraet.versteckt >= geraet.sperreNach * 1000)
+    || (geraet.versteckt === null && geraetFristAbgelaufen());
   geraet.versteckt = null;
   if (lange) geraetSperrseite();
   let st = null;
   try { st = await api("POST", "/api/geraet/vordergrund"); } catch (e) {
-    if (!geraet.seite) geraetAufdecken();   // Server nicht erreichbar, Frist nicht abgelaufen: Inhalt wieder zeigen
+    // D-351: Server schweigt – nie aufdecken. Verdeckt bleiben, bei abgelaufener Frist die Sperrseite.
+    if (!geraet.seite && geraetFristAbgelaufen()) geraetSperrseite();
+    else if (!geraet.seite) geraetWiederFragen();
     return;
   }
   if (st.gesperrt) {
     if (!geraet.seite) await geraetSperrseite();
   } else {
-    if (geraet.seite) {
-      geraet.seite.remove(); geraet.seite = null; geraet.taste = null;
-      tid("app").inert = false; tid("app").removeAttribute("aria-hidden");
-    }
-    geraetAufdecken();
+    serverKontakt.zeit = Date.now();
+    geraetSperrseiteSchliessen();
   }
 }
 
@@ -1652,27 +1697,48 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") {
     geraetAbdecken();
     geraet.versteckt = Date.now();
+    clearTimeout(geraet.wiederTimer);
     api("POST", "/api/geraet/hintergrund", undefined, { keepalive: true }).catch(() => { /* ohne Meldung gilt die Frist ohne Anfrage */ });
   } else geraetRueckkehr();
 });
 window.addEventListener("pageshow", (e) => { if (e.persisted) geraetRueckkehr(); });
 window.addEventListener("pagehide", () => geraetAbdecken());
 document.addEventListener("freeze", () => geraetAbdecken());
+window.addEventListener("online", () => { if (geraet.abdeckung && !geraet.seite) { geraet.wiederWarten = 2000; geraetRueckkehr(); } });
+// 423: Sperrseite (falls nicht schon da) und nach dem Öffnen die abgewiesene Seite einmal neu laden
 window.addEventListener("kontor-geraet-gesperrt", async () => {
-  if (geraet.seite) return;
-  await geraetSperrseite();
+  if (geraet.nachladen) return;
+  geraet.nachladen = true;
+  try { await geraetSperrseite(); } finally { geraet.nachladen = false; }
   await zeigen({ behalten: true });
 });
-window.addEventListener("kontor-geraet", () => { geraetStatus(); });
+window.addEventListener("kontor-geraet", async () => {
+  await geraetStatus();
+  if (!geraet.pin) geraetAufdecken();
+});
+// D-351: sichtbar, aber ohne bestätigte Antwort über die Frist (offline): sperren wie der Server
+setInterval(() => {
+  if (geraet.pin && !geraet.seite && document.visibilityState !== "hidden" && geraetFristAbgelaufen()) geraetSperrseite();
+}, 15000);
+
+// Start mit Sperr-PIN: verdeckt (seit dem ersten Zeichnen, thema.js), bis der Server antwortet
+async function geraetStart() {
+  if (geraet.pin) geraetAbdecken();
+  const st = anmeldung.aktiv || geraet.pin ? await geraetStatus() : null;
+  if (st === null) {
+    if (geraet.pin) geraetWiederFragen();   // Server schweigt: verdeckt bleiben (die Seite lädt dahinter)
+    else geraetAufdecken();
+    return;
+  }
+  if (st.gesperrt) await geraetSperrseite();
+  else geraetAufdecken();
+}
 
 async function start() {
   stapelAnzeigen();
   if (!navigator.onLine) offlineSetzen(true);
   try { await anmeldungLaden(); } catch (e) { behandeln(e); }
-  if (anmeldung.aktiv) {   // D-345: gesperrtes Gerät erst öffnen, dann laden
-    const st = await geraetStatus();
-    if (st && st.gesperrt) await geraetSperrseite();
-  }
+  await geraetStart();   // D-345/D-351: gesperrtes Gerät erst öffnen, dann laden; ohne Antwort verdeckt
   try { await personenLaden(); } catch (e) { behandeln(e); }   // D-324: vor der ersten Seite (Bestätigen, Tags)
   await zeigen();
   personEinrichten();
