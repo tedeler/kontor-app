@@ -896,8 +896,7 @@ class Kontoansicht {
 
   layoutGeaendert() {
     const mobil = oberflaeche.istMobil();
-    this.zeilenH = 0;
-    this.balkenH = 0;
+    this.hoeheJeArt = null;   // D-353: Höhen neu messen
     this.liste.dataset.kompakt = mobil ? "ja" : "nein";
     this.arbeitZeichnen();
     this.listeZeichnen();
@@ -1766,14 +1765,56 @@ class Kontoansicht {
 
   // ---------------------------------------------------------------- Sichtbares Fenster (D-151)
   // Ab FENSTER_GRENZE Zeilen liegt die Liste in einem hohen Platzhalter; gezeichnet werden nur die Zeilen im Blick.
+  // D-353: Jeder Eintrag belegt im Ausschnitt genau seine Höhe samt Außenabständen (die Innenhülle ist eine Spalte
+  // ohne zusammenfallende Abstände). Gemessene Höhen gelten je Eintrag (`hoeheGemessen`), für noch nie gezeichnete
+  // Einträge die zuletzt gemessene ihrer Art (`hoeheJeArt`: Zeile bzw. Balken je Ebene). Weichen sie ab, wird
+  // nachgezogen und die Ansicht so verschoben, dass nichts auf dem Bildschirm springt.
   slotsBauen() {
     const kompakt = oberflaeche.istMobil();
-    if (this.hoeheKompakt !== kompakt || !this.zeilenH || !this.balkenH) {
+    if (this.hoeheKompakt !== kompakt || !this.hoeheJeArt) {
       this.hoeheKompakt = kompakt;
-      this.zeilenH = kompakt ? 56 : 32;
-      this.balkenH = kompakt ? 96 : 44;
+      this.hoeheJeArt = new Map();
+      this.hoeheGemessen = new Map();
     }
     this.slotsMitHoehe();
+  }
+
+  slotArt(s) { return s.typ === "balken" ? `balken:${s.gruppe.ebene}` : "zeile"; }
+
+  slotHoehe(art, slotId) {
+    const h = this.hoeheGemessen.get(slotId) ?? this.hoeheJeArt.get(art);
+    if (h !== undefined) return h;
+    const kompakt = this.hoeheKompakt;
+    return art === "zeile" ? (kompakt ? 56 : 32) : (kompakt ? 96 : 44);
+  }
+
+  /** Belegte Höhe eines gezeichneten Eintrags: Rahmenhöhe plus Außenabstände, ungerundet. */
+  static belegt(el) {
+    const cs = getComputedStyle(el);
+    return el.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+  }
+
+  /** Misst die gezeichneten Einträge `von`…`bis`; true, wenn eine Höhe vom Plan abwich (Plan ist dann neu). */
+  fensterMessen() {
+    if (!this.fensterInnen) return false;
+    let anders = false;
+    const kinder = this.fensterInnen.children;
+    for (let k = 0; k < kinder.length; k++) {
+      const s = this.slots[this.fensterVon + k];
+      if (!s) break;
+      const el = kinder[k];
+      if (!el.isConnected || el.classList.contains("wischt")) continue;
+      const h = Kontoansicht.belegt(el);
+      if (!(h > 4)) continue;          // nicht gezeichnet (verborgener Tab)
+      this.hoeheGemessen.set(s.slotId, h);
+      this.hoeheJeArt.set(this.slotArt(s), h);
+      if (Math.abs(h - s.hoehe) > 0.01) anders = true;
+    }
+    if (anders) {
+      this.slotsMitHoehe();
+      if (this.fenster) this.fenster.style.height = `${this.listeHoehe}px`;
+    }
+    return anders;
   }
 
   virtualAktiv() { return this.slots.length > FENSTER_GRENZE; }
@@ -1831,6 +1872,8 @@ class Kontoansicht {
     let bis = Math.min(this.slots.length, this.slotSuchen(ende) + 1 + FENSTER_PUFFER);
     if (bis < von) bis = von;
     if (!erzwingen && von === this.fensterVon && bis === this.fensterBis) return;
+    // D-353: ein sichtbarer Eintrag, der vorher und nachher gezeichnet ist, bleibt an seiner Stelle des Bildschirms
+    const anker = this.fensterAnker();
     this.fensterVon = von;
     this.fensterBis = bis;
     this.zeilen = new Map();
@@ -1843,43 +1886,68 @@ class Kontoansicht {
       kinder.push(el);
     }
     this.liste.setAttribute("aria-rowcount", String(this.slots.length + 1));
-    const y = von < this.slots.length ? this.slots[von].top : 0;
-    this.fensterInnen.style.transform = `translateY(${y}px)`;
     this.fensterInnen.replaceChildren(...kinder);
+    if (this.fensterMessen()) {
+      // geschätzte Höhen neu gezeichneter Einträge waren falsch: Ausschnitt für die neuen Höhen bestimmen
+      const neu = this.sichtBereich();
+      this.fensterVon = von = Math.min(von, Math.max(0, this.slotSuchen(neu.start) - FENSTER_PUFFER));
+      this.fensterBis = bis = Math.max(bis, Math.min(this.slots.length, this.slotSuchen(neu.ende) + 1 + FENSTER_PUFFER));
+      if (this.fensterInnen.children.length !== bis - von) {
+        this.fensterInnen.replaceChildren();
+        this.fensterVon = -1;
+        this.fensterBereichZeichnen(true);
+        this.ankerHalten(anker);
+        return;
+      }
+    }
+    this.fensterInnen.style.transform = `translateY(${von < this.slots.length ? this.slots[von].top : 0}px)`;
+    this.ankerHalten(anker);
     this.auswahlZeigen();
+  }
+
+  /** Erster sichtbarer gezeichneter Eintrag mit seiner Lage auf dem Bildschirm (null ohne Ausschnitt). */
+  fensterAnker() {
+    if (!this.fensterInnen || !this.fensterInnen.firstElementChild) return null;
+    const oben = this.scrollBehaelter().getBoundingClientRect().top;
+    for (const el of this.fensterInnen.children) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom > oben) return { schluessel: el.dataset.id || `p:${el.dataset.periode}`, top: r.top };
+    }
+    return null;
+  }
+
+  ankerHalten(anker) {
+    if (!anker) return;
+    const el = [...this.fensterInnen.children].find((e) => (e.dataset.id || `p:${e.dataset.periode}`) === anker.schluessel);
+    if (!el) return;
+    const d = el.getBoundingClientRect().top - anker.top;
+    if (Math.abs(d) > 0.5) this.scrollBehaelter().scrollTop += d;
   }
 
   hoehenPruefen() {
     if (!this.virtual || this.hoeheGeprueft) return;
     this.hoeheGeprueft = true;
-    const balken = this.liste.querySelector(".perioden-balken");
-    const zeile = this.liste.querySelector(".zeile");
-    const bh = balken ? Math.ceil(balken.getBoundingClientRect().height) : 0;
-    const zh = zeile ? Math.ceil(zeile.getBoundingClientRect().height) : 0;
-    if ((bh > 8 && bh !== this.balkenH) || (zh > 8 && zh !== this.zeilenH)) {
-      if (bh > 8) this.balkenH = bh;
-      if (zh > 8) this.zeilenH = zh;
-      this.slotsMitHoehe();
-      if (this.fenster) this.fenster.style.height = `${this.listeHoehe}px`;
+    const anker = this.fensterAnker();
+    if (this.fensterMessen()) {
       this.fensterVon = -1;
       this.fensterBereichZeichnen(true);
+      this.ankerHalten(anker);
     }
   }
 
   /** Baut die Slots mit den zuletzt gemessenen Zeilenhöhen neu, ohne die Schätzwerte zu überschreiben. */
   slotsMitHoehe() {
-    const zeilenH = this.zeilenH;
-    const balkenH = this.balkenH;
     const slots = [];
     let top = 0;
-    const schieben = (typ, hoehe, extra) => {
+    const schieben = (typ, art, extra) => {
+      const hoehe = this.slotHoehe(art, extra.slotId);
       slots.push({ typ, top, hoehe, ...extra });
       top += hoehe;
     };
     this.jedenZeitraum((eintrag) => {
       if (eintrag.typ === "balken") {
-        schieben("balken", balkenH, { slotId: `p:${eintrag.gruppe.schluessel}`, gruppe: eintrag.gruppe });
-      } else schieben("zeile", zeilenH, { slotId: eintrag.buchung.id, buchung: eintrag.buchung });
+        schieben("balken", `balken:${eintrag.gruppe.ebene}`, { slotId: `p:${eintrag.gruppe.schluessel}`, gruppe: eintrag.gruppe });
+      } else schieben("zeile", "zeile", { slotId: eintrag.buchung.id, buchung: eintrag.buchung });
     });
     this.slots = slots;
     this.listeHoehe = top;

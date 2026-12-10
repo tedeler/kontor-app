@@ -200,7 +200,10 @@ fieldset { border: 1px solid var(--rand); border-radius: var(--radius); padding:
 .gruppierung-zeile { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-left: .6rem; }
 .gruppierung { display: inline-flex; border: 1px solid var(--rand); border-radius: var(--radius); overflow: hidden; }
 .listen-fenster { position: relative; width: 100%; }
-.listen-fenster-innen { position: absolute; left: 0; top: 0; width: 100%; will-change: transform; }
+/* D-353: Spalte statt Blockfluss – Außenabstände der Balken fallen nicht zusammen, jeder Eintrag belegt genau
+   seine gemessene Höhe samt Abständen */
+.listen-fenster-innen { position: absolute; left: 0; top: 0; width: 100%; will-change: transform;
+  display: flex; flex-direction: column; }
 .gruppierung-knopf { border: 0; background: var(--hg); color: var(--text); font: inherit; font-size: .85rem; padding: .15rem .55rem;
   cursor: pointer; min-height: 28px; }
 .gruppierung-knopf + .gruppierung-knopf { border-left: 1px solid var(--rand); }

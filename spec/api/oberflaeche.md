@@ -2626,6 +2626,9 @@ Entfallen in der Oberfläche (die REST-Endpunkte bleiben):
   vollständige Reihenfolge durch Rollen und Sammeln nach `aria-rowindex`.
 - Sprungziele (M16/M17/M21: `?buchung=`, Gegenbuchung, Mail-Blatt) zeichnen die Zielbuchung, wählen,
   fokussieren und rollen sie wie bisher in die Mitte.
+- Rollen ist ruhig (D-353): Beim Rollen bewegt sich jeder sichtbare Eintrag genau so weit wie die Ansicht (höchstens
+  1 px Abweichung je Bild), auch mit Gruppierung und wenn Balken oder Zeilen am Rand des Ausschnitts hinzukommen
+  oder wegfallen.
 
 ### 37.8 Kontoblatt: Bearbeiten über Stifte in den Einzelheiten (D-161, ersetzt Inline-Bearbeitung aus
 `oberflaeche.md` 8.3 und M12 23.1 per Doppelklick)
