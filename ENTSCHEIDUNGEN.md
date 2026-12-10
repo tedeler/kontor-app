@@ -5526,3 +5526,25 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   (`app.style.visibility`); Abdeckung und Sperrseite bleiben sichtbar. Fehlt das Modul ganz, bleibt die Seite leer.
 - **Nebenbei:** Die CI installiert Samba nach `apt-get update` (veralteter Paketindex lieferte 404).
 - **Test:** `tests/test_browser_sperre_dicht.py` hält `app.css` beim Neustart an und prüft das erste Bild.
+
+## D-353 Rollen im langen Kontoblatt ohne Sprünge (Fehlerkorrektur `rollen-ruhig`, 2026-12-10)
+
+- **Befund:** Auf dem Handy sprang das Kontoblatt beim langsamen Hin- und Herziehen mit liegendem Finger und beim
+  Auslaufen nach einem Wisch. Nachgestellt mit 400 Buchungen bei 390 px: Mit Gruppierung bewegten sich alle Zeilen um
+  5–10 px gegen die Rollrichtung, sobald ein Periodenbalken am oberen Rand des gezeichneten Ausschnitts (D-151)
+  hinzukam oder wegfiel; ohne Gruppierung nicht. Am Desktop genauso, nur weniger auffällig.
+- **Ursache:** Der Ausschnitt rechnet die Lage jedes Eintrags aus geplanten Höhen. Für Balken war das die einmal
+  gemessene, aufgerundete Rahmenhöhe des ersten Balkens – ohne Außenabstände (`margin` .4rem/.1rem, beim Jahr .7rem)
+  und für alle Ebenen gleich. Gezeichnet belegten sie mehr (85,75 statt 78 px); im Blockfluss fielen Abstände
+  benachbarter Balken zudem zusammen, die belegte Höhe hing also vom Nachbarn ab.
+- **Entscheidung:** Die Innenhülle des Ausschnitts ist eine Flex-Spalte (keine zusammenfallenden Abstände). Nach jedem
+  Zeichnen werden die gezeichneten Einträge ungerundet samt Außenabständen gemessen und je Eintrag gemerkt; noch nie
+  gezeichnete Einträge planen mit der zuletzt gemessenen Höhe ihrer Art (Zeile, Balken je Ebene). Weicht eine
+  Messung vom Plan ab, wird der Plan nachgezogen und der erste sichtbare Eintrag an seiner Stelle des Bildschirms
+  gehalten (Ausgleich über `scrollTop`). Das kommt nur bei der ersten Begegnung mit einer abweichenden Höhe vor.
+- **Abwägung:** Zwei Balken direkt untereinander stehen im langen Blatt jetzt um 0,1rem weiter auseinander als im
+  kurzen (Blockfluss); sichtbar ist das kaum.
+- **Test:** `tests/test_browser_rollen_ruhig.py` rollt Bild für Bild (langsam hin und her, zügig, auslaufender Schwung
+  in beide Richtungen) bei Handy, schmalem Handy und Desktop, ohne und mit Gruppierung bis zum Tag, und verlangt, dass
+  sich kein sichtbarer Eintrag mehr als 1 px anders bewegt als die Ansicht. Vor der Korrektur rot in allen Fällen mit
+  Gruppierung.
