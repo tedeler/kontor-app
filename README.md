@@ -256,6 +256,14 @@ ausführen.
 
 ## Installation und Betrieb
 
+### Installation auf Debian 13 mit Tailscale
+
+Für eine frische Debian-13-Installation mit systemd kann `install.sh` als root ausgeführt werden. Tailscale
+muss vorher installiert und über `tailscale up` angemeldet sein; MagicDNS und HTTPS-Zertifikate müssen in der
+Tailscale-Admin-Konsole aktiviert sein. Das Skript installiert Tailscale nicht und bricht bei vorhandenen
+Kontor-Dateien ab. Bei einem Fehler nach Beginn der Installation den unvollständigen Zustand vor einem erneuten
+Versuch prüfen. Ein vollständiger Installationstest mit systemd und HTTPS steht noch aus.
+
 ### Installation als systemd-Dienst im Proxmox-LXC-Container
 
 > **Lieber eine eigene VM?** Die Schritt-für-Schritt-Anleitung für Debian 13 mit virtuellem TPM und Tailscale
