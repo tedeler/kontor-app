@@ -106,7 +106,7 @@ def test_kommentare_stehen_im_text():
         grund(kommentare=[{"person": "Ben", "text": "x" * 400}])])
     assert mit.split("\n") == [
         "*Markt Beispiel (fiktiv)*",
-        "*−23,40 €* · Ausgabe",
+        "*−23,40\xa0€* · Ausgabe",
         "",
         "📅 Datum: Sa, 14.11.2026",
         "🏦 Konto: Girokonto",

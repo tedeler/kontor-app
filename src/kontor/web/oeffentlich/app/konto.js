@@ -3186,6 +3186,7 @@ class Kontoansicht {
       empfaenger: b.empfaenger && b.empfaenger.name, betrag, datum: b.datum, konto, kategorie: kat,
       art: umbuchung ? "umbuchung" : roh < 0 ? "ausgabe" : "einnahme",
       tags: (b.tags || []).map((t) => t.name), zweck: b.verwendungszweck,
+      kommentare: (b.kommentare || []).map((k) => ({ person: k.person, text: k.text })),   // D-355
       link: `${location.origin}/konten/${this.konto.id}?buchung=${b.id}`,
     });
   }

@@ -3708,6 +3708,9 @@ Befehlspalette (jetzt nur Kürzel, die es auf dem Blatt gibt).
      (Wochentag zweibuchstabig), „🏦 Konto: <Konto>“, „🏷️ Kategorie: <Text der Spalte Kategorie>“ (mehrere
      Gegensplits: „Gesplittet (n)“; fehlt ohne Text) und „🔖 Tags: <Tags>“
      (durch Komma getrennt; fehlt ohne Tags),
+     danach je Kommentar der Buchung (D-355, 64) eine Zeile „💬 <Person>: <Text>“ (ohne Person nur
+     „💬 <Text>“; Leerraum und Zeilenumbrüche zusammengefasst, Auszeichnungszeichen entschärft, nach 280 Zeichen
+     mit „…“ gekürzt),
   4. Leerzeile und „> <Verwendungszweck>“: nur der lesbare Teil wie in den Einzelheiten (D-175, ohne SEPA-Kennungen,
      Referenzen, Karte), Teile durch „ · “ getrennt, Leerraum zusammengefasst, über 140 Zeichen gekürzt mit „…“; fehlt,
      wenn er leer ist oder nur den Empfänger wiederholt (ohne Rücksicht auf Groß-/Kleinschreibung),

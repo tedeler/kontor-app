@@ -5572,3 +5572,13 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Tests:** `tests/core/test_kommentare.py`, `tests/test_browser_kommentare.py`; angepasst
   `tests/core/test_tastenbelegung.py` (`c`), `tests/core/test_konto_typ_inhaber.py`, `tests/test_m6_eigen.py`
   (Schemaversion), `gesamt-tests` `spec/test_openapi.py`, `hilfen/m30.py`.
+
+## D-355 Kommentare im Kurztext von „Teilen…“ (Feature `kommentare-teilen`, 2026-12-16)
+
+- **Auftrag:** „Im Teilen soll der Kommentar auch stehen.“
+- **Entscheidung:** Der Kurztext (D-304, D-306) bekommt nach der Tag-Zeile je Kommentar eine Zeile
+  „💬 <Person>: <Text>“, ohne Person nur „💬 <Text>“, in der Reihenfolge der Kommentare (älteste zuerst). Leerraum und
+  Zeilenumbrüche werden wie bei den übrigen Angaben zu einer Zeile zusammengefasst, Auszeichnungszeichen entschärft;
+  ein Kommentar über 280 Zeichen wird mit „…“ gekürzt, damit der Text auf dem Handy lesbar bleibt. Ohne Kommentare
+  bleibt der Text unverändert. Spezifikation `oberflaeche.md` 50.
+- **Tests:** `tests/core/test_teilen_format.py` (zwei neue Fälle).
