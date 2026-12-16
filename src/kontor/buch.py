@@ -514,6 +514,8 @@ def buchungen_laden(con, ids: list[int], konto_id: int | None = None,
             vorschlaege[r["buchung_id"]] = v
     from . import dokumente  # spät: dokumente importiert buch
     belege = dokumente.belege_je_buchung(con, [bid for bid in ids if bid in kopf])
+    from . import kommentare as _kommentare  # spät: kommentare importiert buch
+    notizen = _kommentare.je_buchung(con, [bid for bid in ids if bid in kopf])
     aus = []
     for bid in ids:
         r = kopf.get(bid)
@@ -541,6 +543,8 @@ def buchungen_laden(con, ids: list[int], konto_id: int | None = None,
             "ist_umbuchung": all(art_von[s["konto_id"]] in BESTAND for s in sp) and len({s["konto_id"] for s in sp}) >= 2,
             "abgestimmt": any(s["abstimmung_id"] is not None for s in sp),
         })
+        if notizen.get(bid):   # D-354: nur mit Kommentaren
+            aus[-1]["kommentare"] = notizen[bid]
     return aus
 
 

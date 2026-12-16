@@ -25,7 +25,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 from typing import Any, Callable
 
-from . import buch, db, dokumente, erwartung, geheimnisse, kontonamen, kredite, mail, regeln, vorlagen
+from . import buch, db, dokumente, kommentare, erwartung, geheimnisse, kontonamen, kredite, mail, regeln, vorlagen
 from .validierung import ApiFehler
 
 OBJEKTE = ("konto", "empfaenger", "tag", "buchung", "regel", "verdacht", "abstimmung", "vorlage", "kredit", "postfach",
@@ -47,6 +47,7 @@ _TABELLEN = {
     "buchung": ("buchung", "id"),
     "split": ("buchung", "buchung_id"),
     "buchung_tag": ("buchung", "buchung_id"),
+    "buchung_kommentar": ("buchung", "buchung_id"),   # D-354
     "buchung_extern": ("buchung", "buchung_id"),
     "vorschlag": ("buchung", "buchung_id"),
     "regel": ("regel", "id"),
@@ -75,6 +76,8 @@ BESCHREIBUNG = {
     "splits_ersetzen": "Splits ersetzt", "kategorie_setzen": "Kategorie gesetzt",
     "mehrfach_kategorie": "Kategorie für mehrere Buchungen gesetzt",
     "mehrfach_tags": "Tags mehrerer Buchungen geändert",
+    "kommentar_anlegen": "Kommentar hinzugefügt", "kommentar_aendern": "Kommentar geändert",
+    "kommentar_loeschen": "Kommentar gelöscht", "mehrfach_kommentar": "Kommentar an mehrere Buchungen",
     "mehrfach_aendern": "Mehrere Buchungen geändert",
     "mehrfach_loeschen": "Mehrere Buchungen gelöscht", "mehrfach_verschieben": "Buchungen auf anderes Konto verschoben",
     "mehrfach_splits": "Split auf mehrere Buchungen angewendet",
@@ -177,6 +180,8 @@ def _buchung_zustand(b: dict) -> dict:
          "gegen_iban": b["gegen_iban"]}
     if b["belege"]:  # nur mit Dokumenten (D-123): Formen ohne Dokumente bleiben unverändert
         z["dokument_ids"] = [d["id"] for d in b["belege"]]
+    if b.get("kommentare"):  # D-354: ebenso nur mit Kommentaren
+        z["kommentare"] = b["kommentare"]
     return z
 
 
@@ -605,6 +610,7 @@ def _einfuegen(con, objekt: str, f: dict) -> None:
                         [(f["id"], e) for e in f["extern_ids"]])
         con.executemany("INSERT INTO dokument_buchung (dokument_id, buchung_id) VALUES (?, ?)",
                         [(d, f["id"]) for d in f.get("dokument_ids", [])])
+        kommentare.einfuegen(con, f["id"], f.get("kommentare", []))   # D-354
         v = f["vorschlag"]
         if v is not None:
             con.execute("INSERT INTO vorschlag (buchung_id, kategorie_id, regel_id, quelle, vorher_konto_id,"

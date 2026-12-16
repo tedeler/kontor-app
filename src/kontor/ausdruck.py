@@ -58,6 +58,7 @@ FELDER: dict[str, Feld] = {f.name: f for f in (
     Feld("status", None, "auswahl", "Status", werte=STATUSWERTE),
     Feld("tags", None, "tags", "Tags"),
     Feld("notiz", None, "text", "Notiz"),
+    Feld("kommentar", None, "text", "Kommentar", nur_filter=True),   # D-354: alle Kommentare der Buchung
     Feld("iban", None, "text", "IBAN"),
     Feld("konto", None, "konto", "Konto"),
     Feld("monatstag", None, "int", "Monatstag", bereich=(1, 31)),
@@ -596,7 +597,10 @@ class _Pruefer:
         f = FELDER[fname]
         if f.typ != "text":
             self.melden(n, "methode_unbekannt", f"„.{n['name']}()“ gibt es nur für Textfelder (Empfänger, "
-                        "Verwendungszweck, Notiz, IBAN).")
+                        "Verwendungszweck, Notiz, Kommentar, IBAN).")
+            return leer
+        if f.nur_filter and self.kontext == "regel":   # D-354
+            self.melden(obj, "nur_im_filter", f"„{fname}“ gibt es nur im Filter.")
             return leer
         name = n["name"].lower()
         if name not in METHODEN:
@@ -639,6 +643,10 @@ class _Pruefer:
         terme, ops = n["terme"], n["ops"]
         leer = {"t": "bool", "wert": False}
         felder = [self.term_feld(x) for x in terme]
+        for x, f in zip(terme, felder):   # D-354: Textfelder nur im Filter (kommentar)
+            if f and FELDER[f].typ == "text" and FELDER[f].nur_filter and self.kontext == "regel":
+                self.melden(x, "nur_im_filter", f"„{f}“ gibt es nur im Filter.")
+                return leer
         if len(ops) > 1:
             return self.lange_kette(n, felder)
         a, b = terme
@@ -1412,6 +1420,7 @@ class Sicht:
     datum: str | None = None
     iban: str | None = None
     notiz: str = ""
+    kommentar: str = ""
     kategorie_id: int | None = None
     status: str = "importiert"
     tag_ids: frozenset[int] = frozenset()
@@ -1442,6 +1451,8 @@ class Sicht:
             return self.verwendungszweck or ""
         if feld == "notiz":
             return self.notiz or ""
+        if feld == "kommentar":
+            return self.kommentar
         if feld == "iban":
             return self.iban or ""
         raise KeyError(feld)  # pragma: no cover
@@ -1767,6 +1778,7 @@ def sicht_aus_buchung(b: dict, art_von: dict[int, str], konten: set[int] | None 
         empfaenger=b["empfaenger"]["name"] if b["empfaenger"] else None,
         verwendungszweck=b["verwendungszweck"], regelbetrag=betrag, konten=kset, datum=b["datum"],
         iban=b.get("gegen_iban"), notiz=" ".join(x["memo"] for x in sp if x["memo"]),
+        kommentar="\n".join(k["text"] for k in b.get("kommentare") or ()),
         kategorie_id=b["kategorie_id"], status=b["status"],
         tag_ids=frozenset(t["id"] for t in b["tags"]), tag_namen=tuple(t["name"] for t in b["tags"]),
         umbuchung=bool(b.get("ist_umbuchung")), verdacht=bool(b.get("verdacht")),
