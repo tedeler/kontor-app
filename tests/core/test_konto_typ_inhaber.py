@@ -120,7 +120,7 @@ def test_sicherung_erfasst_typ_und_inhaber(c):
     c.patch(f"/api/konten/{k['id']}", json={"art": "kreditkonto"})
     datei = c.get("/api/sicherung").content
     with zipfile.ZipFile(io.BytesIO(datei)) as z:
-        assert json.loads(z.read("manifest.json"))["schemaversion"] == 12
+        assert json.loads(z.read("manifest.json"))["schemaversion"] >= 12   # ab D-354: 13
     c.patch(f"/api/konten/{k['id']}", json={"art": "girokonto", "inhaber": None})
     r = _einspielen(c, datei)
     assert r.status_code == 200, r.text

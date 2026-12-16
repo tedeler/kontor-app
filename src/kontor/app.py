@@ -37,7 +37,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, geraetesperre, sicherung_share, sicherungspunkte, sonderposten, umbuchung
+from . import analysen, geraetesperre, sicherung_share, sicherungspunkte, kommentare, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -146,6 +146,10 @@ MEHRFACH_TAGS = {
     "hinzufuegen": S("int_liste"),
     "entfernen": S("int_liste"),
 }
+KOMMENTAR_TEXT = S("str", pflicht=True, strip=True, min_len=1, max_len=10000)   # D-354
+KOMMENTAR_NEU = {"text": KOMMENTAR_TEXT, "person": S("str", max_len=80)}
+KOMMENTAR_AENDERUNG = {"text": KOMMENTAR_TEXT}
+MEHRFACH_KOMMENTAR = {"buchung_ids": S("int_liste", pflicht=True, min_items=1, eindeutig=True), **KOMMENTAR_NEU}
 MEHRFACH_AENDERUNG = {
     "buchung_ids": S("int_liste", pflicht=True, min_items=1, eindeutig=True),
     "status": S("enum", werte=STATUS),
@@ -774,6 +778,31 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         d = await koerper(request, MEHRFACH_TAGS)
         return await aendern("mehrfach_tags", buch.mehrfach_tags, d["buchung_ids"], d.get("hinzufuegen") or [],
                                d.get("entfernen") or [])
+
+    # ------------------------------------------------------------ Kommentare (D-354)
+    @endpunkt("POST", "/api/buchungen/{buchung_id:int}/kommentare", 201)
+    async def kommentar_anlegen(request: Request):
+        d = await koerper(request, KOMMENTAR_NEU)
+        person = kommentare.person_pruefen(config.benutzer, d.get("person"))
+        return await aendern("kommentar_anlegen", mit_uhr(
+            lambda con, z: kommentare.anlegen(con, pid(request, "buchung_id"), d["text"], person, z)))
+
+    @endpunkt("POST", "/api/buchungen/mehrfach/kommentar", 201)
+    async def mehrfach_kommentar(request: Request):
+        d = await koerper(request, MEHRFACH_KOMMENTAR)
+        person = kommentare.person_pruefen(config.benutzer, d.get("person"))
+        return await aendern("mehrfach_kommentar", mit_uhr(
+            lambda con, z: kommentare.mehrfach(con, d["buchung_ids"], d["text"], person, z)))
+
+    @endpunkt("PATCH", "/api/kommentare/{kommentar_id:int}")
+    async def kommentar_aendern(request: Request):
+        d = await koerper(request, KOMMENTAR_AENDERUNG)
+        return await aendern("kommentar_aendern", mit_uhr(
+            lambda con, z: kommentare.aendern(con, pid(request, "kommentar_id"), d["text"], z)))
+
+    @endpunkt("DELETE", "/api/kommentare/{kommentar_id:int}", 204)
+    async def kommentar_loeschen(request: Request):
+        return await aendern("kommentar_loeschen", kommentare.loeschen, pid(request, "kommentar_id"))
 
     @endpunkt("POST", "/api/buchungen/mehrfach/aendern")
     async def mehrfach_aendern(request: Request):

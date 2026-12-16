@@ -710,3 +710,11 @@ Rückgängig kann mit 409 `konto_existiert` abgelehnt werden (`sammel3.md`
 - Die Protokollform eines Kontos (= REST-Darstellung) enthält `inhaber` nur, wenn das Konto einen Inhaber hat. Eine
   Typänderung erscheint als geänderter Wert `art`. Aktion wie bisher `konto_aendern` (Quelle `manuell`).
 - Rückgängig stellt Typ und Inhaber her, auch nach dem Löschen eines Kontos mit Inhaber.
+
+## 28. Kommentare an Buchungen (D-354, `datenmodell.md` 24)
+
+- Kommentare gehören zur Objektart `buchung`. Die Protokollform einer Buchung enthält `kommentare` (Liste der
+  Kommentare wie in der REST-Antwort) nur, wenn sie welche hat; Formen von Buchungen ohne Kommentare bleiben gleich.
+- Aktionen (Quelle `manuell`, ohne Gruppe): `kommentar_anlegen`, `kommentar_aendern`, `kommentar_loeschen`,
+  `mehrfach_kommentar`. Jede ist eine Änderung der betroffenen Buchungen.
+- Rückgängig stellt die Kommentare mit ihren IDs und Zeitpunkten her, auch nach dem Löschen der Buchung.

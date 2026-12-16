@@ -18,7 +18,7 @@ from .text import norm
 
 _log = logging.getLogger("kontor.db")
 
-SCHEMA_VERSION = 20
+SCHEMA_VERSION = 21
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -523,6 +523,18 @@ CREATE TABLE IF NOT EXISTS konto_inhaber (
     nachname TEXT NOT NULL DEFAULT '',
     CHECK (vorname <> '' OR nachname <> '')
 );
+
+-- ------------------------------------------------------------ Kommentare an Buchungen (D-354)
+-- Buchbestand, gehört zur Objektart ``buchung``; ``person`` leer, wenn keine Personen konfiguriert sind.
+CREATE TABLE IF NOT EXISTS buchung_kommentar (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    buchung_id INTEGER NOT NULL REFERENCES buchung(id) ON DELETE CASCADE,
+    person TEXT NOT NULL DEFAULT '',
+    text TEXT NOT NULL CHECK (text <> ''),
+    erstellt_am TEXT NOT NULL,
+    geaendert_am TEXT
+);
+CREATE INDEX IF NOT EXISTS buchung_kommentar_buchung ON buchung_kommentar(buchung_id);
 
 -- ------------------------------------------------------------ Betragsfilter wiederkehrender Buchungen (D-137)
 -- Eigene Einstellung je Empfänger (Buchbestand, gehört zur Objektart ``empfaenger``); ohne Zeile gilt die Vorgabe

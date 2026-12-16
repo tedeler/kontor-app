@@ -499,3 +499,10 @@ Objektart.
   `inhalt_sha256` (aus dem Inhalt gebildet) und `datenbank_sha256` (über die hochgeladene Datei). Probelauf,
   Bestätigung, Modus und Ablauf 5.1 der Sicherungspunkte sind unverändert.
 - Eine Datei, die weder ZIP noch SQLite ist, bleibt 422 `kein_zip`.
+
+## 18. Feature `kommentare` (D-354, `datenmodell.md` 24)
+
+- **Schemaversion 13:** neue Tabelle `buchung_kommentar (id, buchung_id, person, text, erstellt_am, geaendert_am)`
+  (Teil der Objektart `buchung`); `id_zaehler` kennt zusätzlich `kommentar`.
+- Für Bestände ohne Kommentare bleiben `anzahl` und Inhaltsprüfsumme gleich. Sicherungen der Schemaversion 1–12
+  werden ohne Kommentare gelesen (3.4): Einspielen entfernt vorhandene Kommentare.

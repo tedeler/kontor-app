@@ -840,3 +840,21 @@ und die Memos `m_i` einer Buchung gilt nach Import und Migration (Leerraum am Ra
 Das gilt für den Import aus KMyMoney und GnuCash (nach den Abbildungen oben) und einmalig für den Bestand beim Start
 (Migration, nicht protokolliert). Memos, die später von Hand gesetzt werden, und eingespielte Sicherungen bleiben, wie
 sie sind.
+
+## 24. Kommentare an Buchungen (Feature `kommentare`, D-354)
+
+- Eine Buchung trägt beliebig viele **Kommentare**. Ein Kommentar hat `id`, `buchung_id`, `person`, `text`,
+  `erstellt_am` (Zeit der App) und `geaendert_am` (`null`, bis der Text einmal geändert wurde). Kommentare sind keine
+  Buchungsdaten: Sie ändern weder Status noch Sperre und sind auch an abgestimmten oder abgeglichenen Buchungen erlaubt.
+- **Text:** Ränder werden entfernt, danach 1 bis 10 000 Zeichen; Zeilenumbrüche bleiben.
+- **Person:** Sind Personen eingerichtet (`KONTOR_BENUTZER`, D-324), ist sie beim Anlegen Pflicht und muss eine davon
+  sein; ohne Personen bleibt sie leer und darf nicht angegeben werden (sonst 422 `person_ungueltig`). Ändern lässt
+  die Person stehen.
+- **REST:** `POST /api/buchungen/{id}/kommentare` (201, Kommentar), `POST /api/buchungen/mehrfach/kommentar`
+  (`buchung_ids`, `text`, `person`; 201, je Buchung ein Kommentar, atomar; unbekannte Buchungen → 422
+  `referenz_unbekannt`), `PATCH /api/kommentare/{id}` (nur `text`), `DELETE /api/kommentare/{id}` (204). Unbekannte
+  Kommentare oder Buchungen → 404 `nicht_gefunden`.
+- **Buchung:** Feld `kommentare` (älteste zuerst, nach `id`) in jeder Buchungsantwort, aber nur, wenn es welche gibt.
+  Löschen der Buchung löscht ihre Kommentare mit.
+- **Protokoll und Sicherung:** `protokoll.md` 28, `sicherung.md` 18. **Filter:** Feld `kommentar`
+  (`ausdruecke.md` 2.2).
