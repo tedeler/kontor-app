@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.35.0
+  version: 2.36.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -717,6 +717,126 @@ paths:
               schema: {$ref: "#/components/schemas/MehrfachErgebnis"}
         "422":
           description: "`validierung`, `referenz_unbekannt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/buchungen/{buchung_id}/kommentare:
+    post:
+      tags: [buchungen]
+      operationId: kommentarAnlegen
+      summary: Kommentar an eine Buchung hängen (D-354)
+      description: |
+        Ränder des Texts werden entfernt, danach 1 bis 10 000 Zeichen. Sind
+        Personen eingerichtet (`KONTOR_BENUTZER`), ist `person` Pflicht und eine
+        davon; sonst fehlt sie bzw. ist leer (422 `person_ungueltig`). Erlaubt
+        auch bei abgeglichenen Buchungen. Protokoll: Aktion `kommentar_anlegen`.
+      parameters:
+        - {name: buchung_id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/KommentarNeu"}
+      responses:
+        "201":
+          description: Angelegt
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Kommentar"}
+        "404":
+          description: "`nicht_gefunden`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422":
+          description: "`validierung`, `person_ungueltig`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/buchungen/mehrfach/kommentar:
+    post:
+      tags: [buchungen]
+      operationId: mehrfachKommentar
+      summary: Denselben Kommentar an mehrere Buchungen hängen (D-354)
+      description: |
+        Atomar, eine Änderung `mehrfach_kommentar`. Unbekannte Buchungen →
+        422 `referenz_unbekannt` (nichts wird angelegt). Text und Person wie
+        bei einer Buchung.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MehrfachKommentar"}
+      responses:
+        "201":
+          description: Angelegt (je Buchung ein Kommentar, nach Buchungs-ID)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [kommentare, anzahl]
+                properties:
+                  kommentare:
+                    type: array
+                    items: {$ref: "#/components/schemas/Kommentar"}
+                  anzahl: {type: integer, minimum: 1}
+        "422":
+          description: "`validierung`, `referenz_unbekannt`, `person_ungueltig`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/kommentare/{kommentar_id}:
+    patch:
+      tags: [buchungen]
+      operationId: kommentarAendern
+      summary: Text eines Kommentars ändern (D-354)
+      description: |
+        Nur der Text; Person und `erstellt_am` bleiben, `geaendert_am` wird
+        gesetzt, wenn sich der Text ändert. Protokoll: `kommentar_aendern`.
+      parameters:
+        - {name: kommentar_id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 10000}
+      responses:
+        "200":
+          description: Geändert
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Kommentar"}
+        "404":
+          description: "`nicht_gefunden`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422":
+          description: "`validierung`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+    delete:
+      tags: [buchungen]
+      operationId: kommentarLoeschen
+      summary: Kommentar entfernen (D-354)
+      description: "Protokoll: `kommentar_loeschen`."
+      parameters:
+        - {name: kommentar_id, in: path, required: true, schema: {type: integer}}
+      responses:
+        "204":
+          description: Entfernt
+        "404":
+          description: "`nicht_gefunden`"
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Fehler"}
@@ -5802,6 +5922,44 @@ components:
           description: "M30 (ausdruecke.md 5): nur an GET /api/buchungen mit Parameter filter; Textstellen, die eine Bedingung erfüllt haben"
           type: array
           items: {$ref: "#/components/schemas/Markierung"}
+        kommentare:
+          description: "D-354: Kommentare, älteste zuerst; fehlt, wenn die Buchung keine hat"
+          type: array
+          minItems: 1
+          items: {$ref: "#/components/schemas/Kommentar"}
+
+    Kommentar:
+      type: object
+      additionalProperties: false
+      required: [id, buchung_id, person, text, erstellt_am, geaendert_am]
+      properties:
+        id: {$ref: "#/components/schemas/Id"}
+        buchung_id: {$ref: "#/components/schemas/Id"}
+        person: {type: string, description: "leer, wenn keine Personen eingerichtet sind"}
+        text: {type: string, minLength: 1, maxLength: 10000}
+        erstellt_am: {type: string}
+        geaendert_am: {type: [string, "null"]}
+
+    KommentarNeu:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text: {type: string, minLength: 1, maxLength: 10000}
+        person: {type: string, maxLength: 80}
+
+    MehrfachKommentar:
+      type: object
+      additionalProperties: false
+      required: [buchung_ids, text]
+      properties:
+        buchung_ids:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: {type: integer}
+        text: {type: string, minLength: 1, maxLength: 10000}
+        person: {type: string, maxLength: 80}
 
     Markierung:
       type: object

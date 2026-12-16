@@ -4,7 +4,7 @@ import {
   BESTAND, STATUS_TEXT, abfrage, aktion, anhaengen, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
   datumText, fehlerMelden, h, kategorien, klasse,
   kontoNach, ausdruckPfad, kontoPfad, melde, nameAnzeige, neueId, oberflaeche, ohnePersonText, PERSONEN, personBestaetigt, personFarbe, personLesen, personTag, personVonTag, pfadVon,
-  rueckgaengig, stamm, stapelStand, tagHolen, tid, vorzeichen,
+  rueckgaengig, stamm, stapelStand, tagHolen, tid, vorzeichen, zeitText,
 } from "./kern.js";
 import {
   bestaetigen, dialog, dubletteDialog, erfassenDialog, feld, imDialog, kategorieAuswahl, kontextmenue, knopf, knopfLeiste,
@@ -68,6 +68,21 @@ const WOCHENTAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 function wochentag(iso) {
   const d = new Date(`${(iso || "").slice(0, 10)}T12:00:00Z`);
   return Number.isNaN(d.getTime()) ? "" : `${WOCHENTAGE[d.getUTCDay()]}, `;
+}
+
+/** D-354: Kommentar als Zeile für den Hinweis beim Zeigen. */
+function kommentarKurz(k) {
+  return `${k.person ? k.person + ", " : ""}${zeitText(k.erstellt_am)}:\n${k.text}`;
+}
+
+/** D-354: Kommentar mit Person, Zeit und Text (Einzelheiten, Fenster). */
+function kommentarAnzeige(k) {
+  return h("li", { class: "kommentar", tid: `kommentar-${k.id}` },
+    h("div", { class: "kommentar-kopf" },
+      k.person ? h("span", { class: "tag tag-person kommentar-person", "data-farbe": personFarbe(k.person) }, k.person) : null,
+      h("span", { class: "kommentar-zeit", title: k.geaendert_am ? `bearbeitet ${zeitText(k.geaendert_am)}` : null },
+        zeitText(k.erstellt_am) + (k.geaendert_am ? " · bearbeitet" : ""))),
+    h("div", { class: "kommentar-inhalt" }, k.text));
 }
 
 /** Verwendungszweck gegliedert (zweck.js): Wichtiges sichtbar, technische Kennungen und Originaltext aufklappbar. */
@@ -209,6 +224,7 @@ const SCHNELL_TEIL = /^(?:datum|dt)\s+(?:in|==)\s+(?:heute|gestern|[+-]\d+[dwmqy
 const KUERZEL = [
   ["", "k", "Kategorie setzen…", (s) => s.mitZielen((ids, el) => s.kategorieWaehlen(ids, el))],
   ["", "t", "Tags…", (s) => s.mitZielen((ids, el) => s.tagsDialog(ids, el))],
+  ["", "c", "Kommentar…", (s) => s.mitZielen((ids, el) => s.kommentarDialog(ids, el))],   // D-354
   ["", "s", "Status setzen…", (s) => s.mitZielen((ids, el) => s.statusWaehlen(ids, el))],
   ["", "b", "Als ich bestätigen / zurücknehmen", (s) => s.mitZielen((ids) => {
     const e = s.bestaetigenEintrag(ids);
@@ -1572,6 +1588,7 @@ class Kontoansicht {
             : h("span", { class: "leer" }, "keine")),
           this.stift("tags", "Tags bearbeiten", (el) => this.tagsDialog([b.id], el), false)),
         this.bestaetigungZeile(b)),
+      this.kommentarAbschnitt(b),
       detailsAbschnitt(b),
       b.extern_ids.length ? h("p", { class: "dk-herkunft klein", title: b.extern_ids.join("\n") },
         "Herkunft: ", h("span", { class: "dk-mono" }, b.extern_ids.join(", "))) : null,
@@ -2169,11 +2186,14 @@ class Kontoansicht {
         title: b.belege.map((d) => d.dateiname).join("\n"), "aria-label": `${b.belege.length} Dokument(e) ansehen`,
         onclick: (e) => { e.stopPropagation(); betrachter(b.belege, 0, e.currentTarget); } },
       "📎", b.belege.length > 1 ? String(b.belege.length) : "") : null;
-    // mobil ist die Spalte Verwendungszweck ausgeblendet: Marke dann beim Empfänger
-    if (belegMarke) {
+    // D-354: Kommentare links vor dem Verwendungszweck
+    const kommentarMarke = this.kommentarMarke(b);
+    // mobil ist die Spalte Verwendungszweck ausgeblendet: Marken dann beim Empfänger
+    if (belegMarke || kommentarMarke) {
       const zelle = kompakt ? empf : zweckZelle;
-      // Text kürzen, Marke bleibt am Zellenende sichtbar und anklickbar
-      zelle.replaceChildren(h("span", { class: "zelle-text" }, ...zelle.childNodes), belegMarke);
+      // Text kürzen, Marken bleiben am Zellenrand sichtbar und anklickbar
+      zelle.replaceChildren(...[kommentarMarke, h("span", { class: "zelle-text" }, ...zelle.childNodes), belegMarke]
+        .filter(Boolean));
       zelle.classList.add("mit-marke");
     }
     const zeile = h("div", { role: "row", tid: `buchung-${b.id}`, class: "zeile", "aria-selected": "false",
@@ -3116,6 +3136,7 @@ class Kontoansicht {
       mobil && nurIds ? { tid: "km-auswahl", text: "Mehrfachauswahl", tun: () => this.auswahlStarten(ids[0]) } : null,
       { tid: "km-kategorie", kuerzel: "k", text: "Kategorie setzen…", tun: () => this.kategorieWaehlen(ids, ausloeser) },
       { tid: "km-tags", kuerzel: "t", text: "Tags…", tun: () => this.tagsDialog(ids, ausloeser) },
+      { tid: "km-kommentar", kuerzel: "c", text: eine ? "Kommentare…" : "Kommentar…", tun: () => this.kommentarDialog(ids, ausloeser) },
       { tid: "km-splitten", kuerzel: "x", text: "Splitten…", aktiv: eine || !this.splitHindernis(ids),
         tun: () => this.splitten(ids, ausloeser) },
       { tid: "km-dublette", kuerzel: "⇧X", text: "Als Dublette markieren…", aktiv: !!dublette,
@@ -3256,6 +3277,111 @@ class Kontoansicht {
     setTimeout(() => z.classList.remove("sprung-ziel"), 2000);
   }
 
+  // ---------------------------------------------------------------- Kommentare (D-354)
+  /** 💬 vor dem Verwendungszweck: Zeigen nennt alle Kommentare, ein Klick öffnet sie. */
+  kommentarMarke(b) {
+    const ks = b.kommentare || [];
+    if (!ks.length) return null;
+    return h("button", { type: "button", class: "kommentar-marke", tid: `kommentar-marke-${b.id}`, "data-nicht-ziehen": "",
+      "data-anzahl": String(ks.length), tabindex: "-1", title: ks.map(kommentarKurz).join("\n\n"),
+      "aria-label": ks.length === 1 ? "1 Kommentar ansehen" : `${ks.length} Kommentare ansehen`,
+      onclick: (e) => { e.stopPropagation(); this.kommentarDialog([b.id], e.currentTarget); } },
+    "💬", ks.length > 1 ? h("span", { class: "kommentar-anzahl" }, String(ks.length)) : null);
+  }
+
+  /** Abschnitt „Kommentare“ der Einzelheiten. */
+  kommentarAbschnitt(b) {
+    const ks = b.kommentare || [];
+    return h("section", { class: "dk-abschnitt", tid: "dk-kommentare" },
+      h("div", { class: "details-feld dk-block", "data-feld": "kommentare" },
+        h("span", { class: "details-name" }, "Kommentare"),
+        ks.length ? null : h("span", { class: "details-wert leer" }, "keine"),
+        this.stift("kommentare", "Kommentar schreiben", (el) => this.kommentarDialog([b.id], el), false)),
+      ks.length ? h("ul", { class: "kommentar-liste" }, ks.map((k) => kommentarAnzeige(k))) : null);
+  }
+
+  /** Kommentare lesen, schreiben, ändern und entfernen. Bei mehreren Buchungen bekommt jede denselben neuen
+   *  Kommentar; vorhandene stehen dann nicht im Fenster. */
+  kommentarDialog(ids, ausloeser) {
+    if (!ids.length) return;
+    const sortiert = ids.slice().sort((a, b) => a - b);
+    const b = sortiert.length === 1 ? this.eintraege.find((x) => x.id === sortiert[0]) : null;
+    const person = PERSONEN.length ? personLesen() : "";
+    const vorhanden = (b && b.kommentare) || [];
+    dialog("kommentar-dialog", b ? "Kommentare" : `Kommentar an ${sortiert.length} Buchungen`, (inhalt, d) => {
+      const text = h("textarea", { tid: "kommentar-text", class: "kommentar-eingabe", rows: "3", maxlength: "10000",
+        "aria-label": "Neuer Kommentar", placeholder: "Kommentar schreiben …" });
+      const speichern = knopf(vorhanden.length ? "Hinzufügen" : "Speichern",
+        { tid: "kommentar-speichern", class: "knopf knopf-haupt", disabled: true });
+      const pruefen = () => { speichern.disabled = !text.value.trim() || (PERSONEN.length > 0 && !person); };
+      text.addEventListener("input", pruefen);
+      text.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); speichern.click(); }
+      });
+      speichern.addEventListener("click", () => {
+        pruefen();
+        if (speichern.disabled) return;
+        d.schliessen(true);
+        this.kommentarAnlegen(sortiert, text.value.trim(), person);
+      });
+      const liste = vorhanden.length ? h("ul", { class: "kommentar-liste", tid: "kommentar-liste" },
+        vorhanden.map((k) => this.kommentarEintrag(b, k, d))) : null;
+      inhalt.append(...[liste,
+        PERSONEN.length && !person ? h("p", { class: "hinweis", tid: "kommentar-ohne-person" }, ohnePersonText()) : null,
+        text, knopfLeiste(speichern, knopf("Schließen", { tid: "kommentar-abbrechen", onclick: () => d.schliessen(null) }))]
+        .filter(Boolean));
+    }, { ausloeser, fokus: (box) => tid("kommentar-text", box) });
+  }
+
+  /** Ein Kommentar im Fenster, mit Bearbeiten und Löschen. */
+  kommentarEintrag(b, k, d) {
+    const li = kommentarAnzeige(k);
+    const aendern = knopf("Bearbeiten", { tid: `kommentar-bearbeiten-${k.id}`, class: "knopf-flach klein" });
+    const loeschen = knopf("Löschen", { tid: `kommentar-loeschen-${k.id}`, class: "knopf-flach klein" });
+    aendern.addEventListener("click", () => {
+      const feld = h("textarea", { tid: `kommentar-aendern-text-${k.id}`, class: "kommentar-eingabe", rows: "3",
+        maxlength: "10000", "aria-label": "Kommentar ändern" });
+      feld.value = k.text;
+      const ok = knopf("Speichern", { tid: `kommentar-aendern-speichern-${k.id}`, class: "knopf knopf-haupt" });
+      const fertig = () => {
+        const neu = feld.value.trim();
+        if (!neu) { feld.focus(); return; }
+        d.schliessen(true);
+        if (neu === k.text) return;
+        this.sofort([b.id], (x) => {
+          x.kommentare = (x.kommentare || []).map((y) => (y.id === k.id ? { ...y, text: neu, geaendert_am: y.erstellt_am } : y));
+        }, () => api("PATCH", `/api/kommentare/${k.id}`, { text: neu }), { erfolg: "Kommentar geändert." });
+      };
+      ok.addEventListener("click", fertig);
+      feld.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fertig(); }
+      });
+      li.querySelector(".kommentar-inhalt").replaceWith(feld, knopfLeiste(ok));
+      werkzeug.remove();
+      feld.focus();
+    });
+    loeschen.addEventListener("click", () => {
+      d.schliessen(true);
+      this.sofort([b.id], (x) => {
+        const rest = (x.kommentare || []).filter((y) => y.id !== k.id);
+        if (rest.length) x.kommentare = rest; else delete x.kommentare;
+      }, () => api("DELETE", `/api/kommentare/${k.id}`), { erfolg: "Kommentar gelöscht." });
+    });
+    const werkzeug = h("span", { class: "kommentar-werkzeug" }, aendern, loeschen);
+    li.querySelector(".kommentar-kopf").append(werkzeug);
+    return li;
+  }
+
+  kommentarAnlegen(ids, text, person) {
+    const k = person ? { text, person } : { text };
+    const jetzt = new Date().toISOString();
+    this.sofort(ids, (b) => {
+      b.kommentare = [...(b.kommentare || []), { id: 0, buchung_id: b.id, person, text, erstellt_am: jetzt, geaendert_am: null }];
+    }, () => (ids.length === 1 ? api("POST", `/api/buchungen/${ids[0]}/kommentare`, k)
+      : api("POST", "/api/buchungen/mehrfach/kommentar", { buchung_ids: ids, ...k })),
+    { erfolg: ids.length === 1 ? "Kommentar gespeichert." : `Kommentar an ${ids.length} Buchungen gespeichert.` });
+  }
+
   // ---------------------------------------------------------------- Mehrfachbearbeitung (7.5)
   mehrfachAufbauen() {
     const k = (testid, text, tun) => knopf(text, { tid: testid, onclick: (e) => tun(e.currentTarget) });
@@ -3263,6 +3389,7 @@ class Kontoansicht {
       hidden: true },
     k("mehrfach-kategorie", "Kategorie…", (el) => this.kategorieWaehlen(this.auswahlIds(), el)),
     k("mehrfach-tags", "Tags…", (el) => this.tagsDialog(this.auswahlIds(), el)),
+    k("mehrfach-kommentar", "Kommentar…", (el) => this.kommentarDialog(this.auswahlIds(), el)),   // D-354
     k("mehrfach-status", "Status…", (el) => this.statusWaehlen(this.auswahlIds(), el)),
     k("mehrfach-bearbeiten", "Bearbeiten…", (el) => this.mehrfachDialog(this.auswahlIds(), el)),
     k("mehrfach-splitten", "Splitten…", (el) => this.splitten(this.auswahlIds(), el)),   // D-329

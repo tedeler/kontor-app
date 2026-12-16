@@ -3545,7 +3545,8 @@ Navigation → Tab-Leiste → Filter → Aktionen → Buchungsblatt → Einzelhe
 Einzelne Tasten (markierte Buchungen, ohne Markierung die fokussierte): `k` Kategorie, `t` Tags, `s` Status,
 `b` bestätigen, `a`/`A` Vorschlag annehmen/ablehnen, `e` Bearbeiten, `x` Splitten (genau eine), `X` als Dublette
 markieren (Bedingung wie bisher), `g` Gegenbuchung (genau eine), `m`/`M` Dokument/E-Mail anhängen, `n` neue
-Buchung, `p` als Sonderposten markieren bzw. zurücknehmen (D-300). `d` ist nicht mehr die Dublette.
+Buchung, `p` als Sonderposten markieren bzw. zurücknehmen (D-300), `c` Kommentar (D-354, 64). `d` ist nicht
+mehr die Dublette.
 
 Vortaste `f`:
 
@@ -4014,3 +4015,21 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
 - Die Dateiauswahl in „Sicherung einspielen“ (`sp-datei`, `sicherung-datei`) nimmt `.zip` und `.sqlite`; der Hinweis
   am Feld nennt beide.
 - Die Speicherkachel nennt `kontor-herstellen.py` (`sp-herstellen-hinweis`).
+
+## 64. Kommentare an Buchungen (Feature `kommentare`, D-354)
+
+- **Marke:** Eine Buchung mit Kommentaren zeigt im Kontoblatt links vor dem Verwendungszweck den Knopf
+  `kommentar-marke-<id>` („💬“, ab zwei Kommentaren mit Anzahl; `data-anzahl`). Beim Zeigen nennt der Hinweis
+  (`title`) alle Kommentare mit Person, Zeit und Text; ein Klick öffnet das Fenster `kommentar-dialog`. Auf dem Handy
+  (ohne Spalte Verwendungszweck) steht die Marke vor dem Empfänger und macht die Zeile nicht höher.
+- **Fenster `kommentar-dialog`:** bei einer Buchung Titel „Kommentare“, Liste `kommentar-liste` mit `kommentar-<id>`
+  (Person als farbiges Kennzeichen wie die Bestätigung, Zeit, „· bearbeitet“, Text mit Zeilenumbrüchen), je Eintrag
+  `kommentar-bearbeiten-<id>` (Feld `kommentar-aendern-text-<id>`, `kommentar-aendern-speichern-<id>`) und
+  `kommentar-loeschen-<id>` (ohne Rückfrage, Rückgängig über das Protokoll). Darunter `kommentar-text` (Fokus) und
+  `kommentar-speichern` („Hinzufügen“ bzw. „Speichern“; Strg+Enter); `kommentar-abbrechen` schließt. Bei mehreren
+  Buchungen Titel „Kommentar an n Buchungen“, nur das Eingabefeld. Ohne gewählte Person (bei eingerichteten
+  Personen) steht der Hinweis `kommentar-ohne-person`, Speichern bleibt gesperrt.
+- **Aufruf:** Taste `c` (markierte Buchungen, `46`), Kontextmenü `km-kommentar` („Kommentare…“ bzw. „Kommentar…“,
+  nach „Tags…“), Mehrfachleiste `mehrfach-kommentar`, Marke, Stift im Abschnitt `dk-kommentare` der Einzelheiten
+  („Kommentare“ mit allen Kommentaren, sonst „keine“).
+- Anlegen, Ändern und Löschen wirken sofort im Blatt (D-289).

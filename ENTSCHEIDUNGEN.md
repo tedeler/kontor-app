@@ -5548,3 +5548,27 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   in beide Richtungen) bei Handy, schmalem Handy und Desktop, ohne und mit Gruppierung bis zum Tag, und verlangt, dass
   sich kein sichtbarer Eintrag mehr als 1 px anders bewegt als die Ansicht. Vor der Korrektur rot in allen Fällen mit
   Gruppierung.
+
+## D-354 Kommentare an Buchungen (Feature `kommentare`, 2026-12-16)
+
+- **Auftrag:** „Man kann Kommentare an Transaktionen anfügen. Die werden im Kontoblatt links neben dem
+  Verwendungszweck kenntlich angezeigt.“ Mit dem Auftraggeber abgestimmt: mehrere Kommentare je Buchung mit Person und
+  Zeit; Marke 💬 mit Text beim Zeigen, Klick öffnet; Eingabe in den Einzelheiten, über `c` und das Kontextmenü, auch
+  für mehrere markierte Buchungen; Feld `kommentar` im Filterausdruck (nicht in Regeln, nicht in Freitextsuche,
+  Nachweis oder Export).
+- **Entscheidung:** eigene Tabelle `buchung_kommentar` als Teil der Objektart `buchung` (wie Tags und Dokumente):
+  Rückgängig, Löschen der Buchung und Sicherungspunkte gehen ohne Sonderwege mit. Die Protokollform und die
+  REST-Antwort tragen `kommentare` nur, wenn es welche gibt (Formen und Prüfsummen bestehender Bestände unverändert).
+  Kommentar-IDs zählen in `id_zaehler` (`kommentar`), damit Rückgängig nach einem Einspielen keine ID doppelt vergibt.
+  Datenbankschema 21, Sicherung Schemaversion 13, `openapi.yaml` 2.36.0. Spezifikation `datenmodell.md` 24,
+  `protokoll.md` 28, `sicherung.md` 18, `ausdruecke.md` 2.2, `oberflaeche.md` 64.
+- **Person:** Mit eingerichteten Personen Pflicht und eine davon (die gewählte Person der Oberfläche), ohne Personen
+  leer. Geprüft am Server (422 `person_ungueltig`).
+- **Gesperrte Buchungen:** Kommentare sind erlaubt, weil sie keine Buchungsdaten ändern.
+- **Feld `kommentar` nur im Filter:** Regeln wirken beim Abruf neuer Umsätze, die noch keine Kommentare haben können.
+- **Nicht umgesetzt (offen):** Kommentare beim Splitten, Zusammenführen von Dubletten oder Verschieben bleiben an der
+  ursprünglichen Buchung bzw. gehen mit ihr; die zusammengeführte Dublette übernimmt sie nicht. Keine Kommentare in
+  Demodaten, Nachweis-PDF und CSV-Export.
+- **Tests:** `tests/core/test_kommentare.py`, `tests/test_browser_kommentare.py`; angepasst
+  `tests/core/test_tastenbelegung.py` (`c`), `tests/core/test_konto_typ_inhaber.py`, `tests/test_m6_eigen.py`
+  (Schemaversion), `gesamt-tests` `spec/test_openapi.py`, `hilfen/m30.py`.
