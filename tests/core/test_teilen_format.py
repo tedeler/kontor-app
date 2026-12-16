@@ -95,3 +95,35 @@ def test_kontoblatt_nutzt_das_modul():
     assert 'from "./teilen.js"' in js
     sw = (TEILEN.parents[2] / "sw.js").read_text(encoding="utf-8")
     assert '"/oeffentlich/app/teilen.js"' in sw
+
+
+def test_kommentare_stehen_im_text():
+    """D-355: Kommentare der Buchung je eine Zeile „💬 Person: Text“ nach den Tags, ohne Person nur der Text."""
+    (mit, ohne, lang) = texte([
+        grund(tags=["Urlaub"], kommentare=[{"person": "Tina", "text": "Garantie bis 2028"},
+                                           {"person": "", "text": "Rechnung\n im *Ordner*"}]),
+        grund(kommentare=[]),
+        grund(kommentare=[{"person": "Ben", "text": "x" * 400}])])
+    assert mit.split("\n") == [
+        "*Markt Beispiel (fiktiv)*",
+        "*−23,40 €* · Ausgabe",
+        "",
+        "📅 Datum: Sa, 14.11.2026",
+        "🏦 Konto: Girokonto",
+        "🏷️ Kategorie: Lebensmittel:Supermarkt",
+        "🔖 Tags: Urlaub",
+        "💬 Tina: Garantie bis 2028",
+        "💬 Rechnung im ∗Ordner∗",
+        "",
+        "> Einkauf Woche 46",
+        "",
+        LINK,
+    ]
+    assert "💬" not in ohne
+    zeile = next(z for z in lang.split("\n") if z.startswith("💬"))
+    assert zeile.startswith("💬 Ben: xxx") and zeile.endswith("…") and len(zeile) == len("💬 Ben: ") + 280
+
+
+def test_kontoblatt_gibt_kommentare_mit(auslieferung):
+    js = auslieferung.get("/oeffentlich/app/konto.js").text
+    assert "kommentare: (b.kommentare || [])" in js
