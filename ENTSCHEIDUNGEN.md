@@ -5572,3 +5572,11 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Tests:** `tests/core/test_kommentare.py`, `tests/test_browser_kommentare.py`; angepasst
   `tests/core/test_tastenbelegung.py` (`c`), `tests/core/test_konto_typ_inhaber.py`, `tests/test_m6_eigen.py`
   (Schemaversion), `gesamt-tests` `spec/test_openapi.py`, `hilfen/m30.py`.
+
+## D-356 Einzelner Kommentar sichtbar vor dem Verwendungszweck (Feature `kommentar-vorschau`, 2026-12-17)
+
+Ergänzt D-354. Hat eine Buchung genau einen Kommentar, zeigt die Marke im Kontoblatt nach „💬“ den Text dieses
+Kommentars (erste Zeile), links vor dem Verwendungszweck. Damit er den Verwendungszweck nicht verdrängt, nimmt er
+höchstens 45 % der Zelle ein und wird mit „…“ gekürzt; der volle Text steht weiter im Hinweis beim Zeigen und im
+Fenster. Ab zwei Kommentaren bleibt es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wären.
+Oberfläche `oberflaeche.md` 64.

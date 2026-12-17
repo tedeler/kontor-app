@@ -3278,15 +3278,19 @@ class Kontoansicht {
   }
 
   // ---------------------------------------------------------------- Kommentare (D-354)
-  /** 💬 vor dem Verwendungszweck: Zeigen nennt alle Kommentare, ein Klick öffnet sie. */
+  /** 💬 vor dem Verwendungszweck: Zeigen nennt alle Kommentare, ein Klick öffnet sie. Bei genau einem Kommentar
+   *  steht dessen Text (erste Zeile, gekürzt) in der Marke, ab zwei die Anzahl (D-356). */
   kommentarMarke(b) {
     const ks = b.kommentare || [];
     if (!ks.length) return null;
+    const vorschau = ks.length === 1
+      ? h("span", { class: "kommentar-vorschau", tid: `kommentar-vorschau-${b.id}` }, ks[0].text.split("\n")[0].trim())
+      : null;
     return h("button", { type: "button", class: "kommentar-marke", tid: `kommentar-marke-${b.id}`, "data-nicht-ziehen": "",
       "data-anzahl": String(ks.length), tabindex: "-1", title: ks.map(kommentarKurz).join("\n\n"),
       "aria-label": ks.length === 1 ? "1 Kommentar ansehen" : `${ks.length} Kommentare ansehen`,
       onclick: (e) => { e.stopPropagation(); this.kommentarDialog([b.id], e.currentTarget); } },
-    "💬", ks.length > 1 ? h("span", { class: "kommentar-anzahl" }, String(ks.length)) : null);
+    "💬", ks.length > 1 ? h("span", { class: "kommentar-anzahl" }, String(ks.length)) : vorschau);
   }
 
   /** Abschnitt „Kommentare“ der Einzelheiten. */
