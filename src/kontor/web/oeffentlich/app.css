@@ -613,11 +613,15 @@ html[data-geraet="verdeckt"] body { background: var(--hg); }
 .kommentar-marke:hover, .kommentar-marke:focus-visible { background: var(--hg-3); }
 /* Handy: die Marke steht vor dem Empfängernamen und soll die Zeile nicht höher machen */
 [data-layout="mobil"] .kommentar-marke { min-height: 0; min-width: 0; padding: 0 .1rem; margin-right: .35rem; }
-/* D-356: genau ein Kommentar – sein Text steht in der Marke, gekürzt auf höchstens 45 % der Zelle */
+/* D-356: genau ein Kommentar – Handy: Text in der Marke vor dem Empfänger, höchstens 45 % breit, ohne Lücke danach */
 .kommentar-marke:has(.kommentar-vorschau) { flex: 0 1 auto; max-width: 45%; min-width: 0; display: inline-flex;
   align-items: baseline; overflow: hidden; }
-.kommentar-vorschau { margin-left: .25rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-style: italic; color: var(--text-2, inherit); }
+.kommentar-vorschau { margin-left: .25rem; min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-style: italic; color: var(--text-2, inherit); }
+/* Desktop: als zweite, kleinere Zeile unter dem Verwendungszweck über die ganze Zellenbreite */
+.zelle.mit-kommentarzeile { flex-wrap: wrap; row-gap: 0; }
+.kommentar-marke.kommentar-zeile { flex: 0 0 100%; max-width: 100%; margin: 0; padding: 0 .1rem; text-align: left;
+  font-size: .78em; line-height: 1.25; }
 .kommentar-anzahl { font-size: .8em; margin-left: .1rem; color: var(--text-2, inherit); }
 .kommentar-liste { list-style: none; padding: 0; margin: .3rem 0 .6rem; display: flex; flex-direction: column; gap: .5rem; }
 .kommentar { border-left: 3px solid var(--rand); padding: .15rem 0 .15rem .55rem; }

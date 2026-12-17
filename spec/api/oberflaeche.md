@@ -4022,10 +4022,11 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   `kommentar-marke-<id>` („💬“, ab zwei Kommentaren mit Anzahl; `data-anzahl`). Beim Zeigen nennt der Hinweis
   (`title`) alle Kommentare mit Person, Zeit und Text; ein Klick öffnet das Fenster `kommentar-dialog`. Auf dem Handy
   (ohne Spalte Verwendungszweck) steht die Marke vor dem Empfänger und macht die Zeile nicht höher.
-- **Ein Kommentar (D-356):** Hat eine Buchung genau einen Kommentar, steht in der Marke nach „💬“ dessen Text
-  (`kommentar-vorschau-<id>`, erste Zeile, kursiv und gedämpft), also links vor dem Verwendungszweck. Er nimmt
-  höchstens 45 % der Zelle ein und wird mit „…“ gekürzt; der Verwendungszweck folgt rechts davon. Ab zwei Kommentaren
-  steht wie bisher nur „💬“ mit Anzahl. Auf dem Handy gilt dasselbe vor dem Empfänger.
+- **Ein Kommentar (D-356):** Hat eine Buchung genau einen Kommentar, zeigt die Marke nach „💬“ dessen Text
+  (`kommentar-vorschau-<id>`, erste Zeile, kursiv und gedämpft, mit „…“ gekürzt). Auf dem Desktop steht die Marke dann
+  als zweite, kleinere Zeile unter dem Verwendungszweck über die ganze Zellenbreite (die Zeile wird höher); auf dem
+  Handy vor dem Empfänger, höchstens 45 % der Zelle breit, der Empfänger folgt direkt dahinter. Ab zwei Kommentaren
+  steht wie bisher nur „💬“ mit Anzahl links vor dem Verwendungszweck bzw. Empfänger.
 - **Fenster `kommentar-dialog`:** bei einer Buchung Titel „Kommentare“, Liste `kommentar-liste` mit `kommentar-<id>`
   (Person als farbiges Kennzeichen wie die Bestätigung, Zeit, „· bearbeitet“, Text mit Zeilenumbrüchen), je Eintrag
   `kommentar-bearbeiten-<id>` (Feld `kommentar-aendern-text-<id>`, `kommentar-aendern-speichern-<id>`) und

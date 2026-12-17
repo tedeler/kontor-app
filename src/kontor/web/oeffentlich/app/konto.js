@@ -2187,14 +2187,17 @@ class Kontoansicht {
         onclick: (e) => { e.stopPropagation(); betrachter(b.belege, 0, e.currentTarget); } },
       "📎", b.belege.length > 1 ? String(b.belege.length) : "") : null;
     // D-354: Kommentare links vor dem Verwendungszweck
-    const kommentarMarke = this.kommentarMarke(b);
+    // D-356: genau ein Kommentar – Desktop als zweite Zeile unter dem Verwendungszweck, Handy mit Text vor dem Empfänger
+    const kommentarMarke = this.kommentarMarke(b, kompakt);
+    const zweiteZeile = !kompakt && kommentarMarke && (b.kommentare || []).length === 1;
     // mobil ist die Spalte Verwendungszweck ausgeblendet: Marken dann beim Empfänger
     if (belegMarke || kommentarMarke) {
       const zelle = kompakt ? empf : zweckZelle;
       // Text kürzen, Marken bleiben am Zellenrand sichtbar und anklickbar
-      zelle.replaceChildren(...[kommentarMarke, h("span", { class: "zelle-text" }, ...zelle.childNodes), belegMarke]
-        .filter(Boolean));
+      zelle.replaceChildren(...[zweiteZeile ? null : kommentarMarke, h("span", { class: "zelle-text" }, ...zelle.childNodes),
+        belegMarke, zweiteZeile ? kommentarMarke : null].filter(Boolean));
       zelle.classList.add("mit-marke");
+      if (zweiteZeile) zelle.classList.add("mit-kommentarzeile");
     }
     const zeile = h("div", { role: "row", tid: `buchung-${b.id}`, class: "zeile", "aria-selected": "false",
       tabindex: "-1", "data-id": String(b.id), "data-status": b.status, "data-vorschlag": b.vorschlag ? "ja" : "nein" },
@@ -3279,14 +3282,16 @@ class Kontoansicht {
 
   // ---------------------------------------------------------------- Kommentare (D-354)
   /** 💬 vor dem Verwendungszweck: Zeigen nennt alle Kommentare, ein Klick öffnet sie. Bei genau einem Kommentar
-   *  steht dessen Text (erste Zeile, gekürzt) in der Marke, ab zwei die Anzahl (D-356). */
-  kommentarMarke(b) {
+   *  steht dessen Text (erste Zeile, gekürzt) in der Marke, ab zwei die Anzahl (D-356). Auf dem Desktop steht die
+   *  Marke mit Text dann als zweite Zeile unter dem Verwendungszweck (`kommentar-zeile`). */
+  kommentarMarke(b, kompakt = false) {
     const ks = b.kommentare || [];
     if (!ks.length) return null;
     const vorschau = ks.length === 1
       ? h("span", { class: "kommentar-vorschau", tid: `kommentar-vorschau-${b.id}` }, ks[0].text.split("\n")[0].trim())
       : null;
-    return h("button", { type: "button", class: "kommentar-marke", tid: `kommentar-marke-${b.id}`, "data-nicht-ziehen": "",
+    return h("button", { type: "button", class: vorschau && !kompakt ? "kommentar-marke kommentar-zeile" : "kommentar-marke",
+      tid: `kommentar-marke-${b.id}`, "data-nicht-ziehen": "",
       "data-anzahl": String(ks.length), tabindex: "-1", title: ks.map(kommentarKurz).join("\n\n"),
       "aria-label": ks.length === 1 ? "1 Kommentar ansehen" : `${ks.length} Kommentare ansehen`,
       onclick: (e) => { e.stopPropagation(); this.kommentarDialog([b.id], e.currentTarget); } },
