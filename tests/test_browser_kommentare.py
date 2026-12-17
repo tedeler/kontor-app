@@ -72,8 +72,13 @@ def test_kommentieren_im_kontoblatt(tmp_path, browser):  # noqa: F811
         expect(marke).to_be_visible()
         expect(marke).to_have_attribute("title", "Torsten, " + marke.get_attribute("title").split(", ", 1)[1])
         assert "Garantie bis 12/2028" in marke.get_attribute("title")
-        assert marke.bounding_box()["x"] < zelle.locator(".zelle-text").bounding_box()["x"]
         expect(zelle.locator(".zelle-text")).to_have_text("Waschmaschine Bestellnr 4711")
+        # D-356: genau ein Kommentar – Desktop: Marke mit Text als zweite Zeile unter dem Verwendungszweck
+        vorschau = tid(page, f"kommentar-vorschau-{b1}")
+        expect(vorschau).to_be_visible()
+        expect(vorschau).to_have_text("Garantie bis 12/2028, Rechnung im Ordner")
+        text_box = zelle.locator(".zelle-text").bounding_box()
+        assert marke.bounding_box()["y"] >= text_box["y"] + text_box["height"] - 1
         expect(tid(page, f"kommentar-marke-{b2}")).to_have_count(0)
         _foto(page, "kommentar-kontoblatt.png")
         # Einzelheiten zeigen den Kommentar
@@ -88,6 +93,9 @@ def test_kommentieren_im_kontoblatt(tmp_path, browser):  # noqa: F811
         _warte(page, url, b1, [("Torsten", "Garantie bis 12/2028, Rechnung im Ordner"),
                                ("Torsten", "Gerät zurückgeschickt")])
         expect(marke).to_have_attribute("data-anzahl", "2")
+        expect(tid(page, f"kommentar-vorschau-{b1}")).to_have_count(0)
+        # ab zwei Kommentaren: nur 💬 mit Anzahl links vor dem Verwendungszweck
+        assert marke.bounding_box()["x"] < zelle.locator(".zelle-text").bounding_box()["x"]
         # Bearbeiten
         erster = _kommentare(url, b1)[0]["id"]
         expect(tid(page, "seite-konto")).to_have_attribute("data-ausstehend", "0")
@@ -134,6 +142,7 @@ def test_handy_marke_beim_empfaenger(tmp_path, browser):  # noqa: F811
         marke = tid(page, f"kommentar-marke-{b1}")
         expect(marke).to_be_visible()
         expect(tid(page, f"buchung-{b1}").locator('[data-feld="empfaenger"]').locator(".kommentar-marke")).to_have_count(1)
+        expect(tid(page, f"kommentar-vorschau-{b1}")).to_have_text("Reklamation läuft")   # D-356
         _foto(page, "kommentar-handy.png")
         marke.tap()
         dlg = tid(page, "kommentar-dialog")

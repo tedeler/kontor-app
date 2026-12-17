@@ -5572,3 +5572,12 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **Tests:** `tests/core/test_kommentare.py`, `tests/test_browser_kommentare.py`; angepasst
   `tests/core/test_tastenbelegung.py` (`c`), `tests/core/test_konto_typ_inhaber.py`, `tests/test_m6_eigen.py`
   (Schemaversion), `gesamt-tests` `spec/test_openapi.py`, `hilfen/m30.py`.
+
+## D-356 Einzelner Kommentar sichtbar im Kontoblatt (Feature `kommentar-vorschau`, 2026-12-17)
+
+Ergänzt D-354. Hat eine Buchung genau einen Kommentar, zeigt die Marke im Kontoblatt nach „💬“ den Text dieses
+Kommentars (erste Zeile, gekürzt); der volle Text steht weiter im Hinweis beim Zeigen und im Fenster. Auf dem Desktop
+steht er als zweite, kleinere Zeile unter dem Verwendungszweck: in der schmalen Spalte blieben vor dem Verwendungszweck
+nur zwei, drei Buchstaben übrig. Die Zeile wird dadurch höher; das Blatt misst Zeilenhöhen ohnehin je Eintrag
+(D-353). Auf dem Handy steht er in der Marke vor dem Empfänger (höchstens 45 % der Zelle). Ab zwei Kommentaren bleibt
+es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wären. Oberfläche `oberflaeche.md` 64.
