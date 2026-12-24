@@ -60,6 +60,42 @@ def test_share_einrichten_und_wiederherstellen(tmp_path, browser):
         page.screenshot(path=str(tmp_path / "wiederherstellen.png"))
 
 
+def test_wiederherstellen_auf_dem_handy_lesbar(tmp_path, browser):
+    """Die Bezeichnung eines Punkts darf im schmalen Fenster nicht buchstabenweise umbrechen."""
+    share = tmp_path / "nas"
+    share.mkdir()
+    schmal = {**HANDY, "viewport": {"width": 360, "height": 800}}
+    with _server(tmp_path) as (url, _), seite(browser, url, **schmal) as page:
+        page.goto(url + "/sicherung")
+        bereit(page, "sicherung")
+        tid(page, "share-einrichten").click()
+        dlg = tid(page, "share-dialog")
+        tid(dlg, "share-art-verzeichnis").check()
+        tid(dlg, "share-verzeichnis").fill(str(share))
+        tid(dlg, "share-speichern").click()
+        expect(dlg).to_be_hidden()
+        tid(page, "sicherung-anlegen").click()
+        tid(page, "punkt-anlegen-ok").click()
+        tid(page, "share-spiegeln").click()
+        expect(tid(page, "sicherung-share")).to_have_attribute("data-zustand", "ok")
+        tid(page, "share-wiederherstellen").click()
+        w = tid(page, "share-wiederherstellen-dialog")
+        zeile = w.locator('[data-testid^="share-punkt-"]').first
+        expect(zeile).to_be_visible()
+        while tid(page, "meldung-schliessen").count():                    # Meldungen verdecken sonst das Fenster
+            tid(page, "meldung-schliessen").first.click()
+        page.screenshot(path=str(tmp_path / "wiederherstellen-handy.png"))
+        titel = zeile.locator(".pr-titel").bounding_box()
+        zeit = zeile.locator(".pr-zeit").bounding_box()
+        assert titel["height"] < 50 and titel["width"] > 100, titel      # höchstens zwei Zeilen, nicht ein Buchstabe breit
+        assert abs(titel["y"] - zeit["y"]) < 12, (titel, zeit)             # Zeit und Bezeichnung nebeneinander
+        fenster = w.bounding_box()
+        for k in zeile.locator(".pr-aktion").all():
+            b = k.bounding_box()
+            assert b["x"] >= fenster["x"] and b["x"] + b["width"] <= fenster["x"] + fenster["width"], b
+        assert zeile.bounding_box()["height"] < 130
+
+
 def test_smb_formular_zeigt_kein_passwort(tmp_path, browser):
     with _server(tmp_path) as (url, config), seite(browser, url, **HANDY) as page:
         from fastapi.testclient import TestClient
