@@ -2163,6 +2163,9 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .share-ablage { text-align: left; }
 .share-ablage[aria-pressed="true"] { border-color: var(--akzent); box-shadow: inset 3px 0 0 var(--akzent); }
 [data-testid="share-ziel"] { word-break: break-all; }
-.share-punkte .pr-zeile { grid-template-columns: 8.5rem minmax(0, 1fr) auto; }
-.share-punkte .pr-zeit { white-space: nowrap; }
-.share-punkte .pr-aktionen { opacity: 1; }
+/* Das Fenster hängt außerhalb von #app, die Regeln unter data-layout="mobil" greifen hier nicht. Deshalb bricht
+   die Zeile selbst um: Zeit und Bezeichnung in einer Zeile, die Knöpfe rutschen bei wenig Platz darunter. */
+.share-punkte .pr-zeile { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .9rem; }
+.share-punkte .pr-zeit { white-space: nowrap; padding-top: 0; }
+.share-punkte .pr-inhalt { flex: 1 1 8rem; }
+.share-punkte .pr-aktionen { opacity: 1; margin-left: auto; }
