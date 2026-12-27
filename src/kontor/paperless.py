@@ -1,0 +1,382 @@
+"""Dokumente in Paperless-ngx (Feature ``paperless``, D-357, ``spec/api/paperless.md``).
+
+Kontor hält zu jedem Dokument nur einen Verweis (Tabelle ``dokument_paperless``, Teil der Objektart ``dokument``).
+Inhalte liegen in Kontor nur im **Ausgang**: vom Anhängen, bis Paperless die Datei verarbeitet hat und ihre Prüfsumme
+stimmt. ``PaperlessDienst`` gleicht im Hintergrund ab:
+
+1. Ausgang: hochladen, Verarbeitung abwarten, prüfen, zum Verweis machen (eine protokollierte Änderung je Lauf,
+   Quelle ``paperless``). Der Inhalt entfällt mit dem Kürzen des Protokolls (``protokoll.kuerzen``), bis dahin geht
+   Rückgängig.
+2. Links: In Paperless trägt jedes verknüpfte Dokument den Link zu seinen Buchungen in einem eigenen Feld.
+
+Betriebszustand (nie Protokoll oder Sicherung): Einstellungen in ``meta`` (``paperless``), das Token im
+Geheimnisspeicher, ``paperless_auftrag`` (Stand je Dokument im Ausgang), ``paperless_link`` (gesetzte Links).
+Netzzugriffe laufen nie in einer offenen Transaktion. In Paperless wird nie ein Dokument gelöscht.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+import urllib.parse
+from collections.abc import Callable
+from typing import Any
+
+from . import buch, db, dokumente, protokoll
+from .config import KontorConfig
+from .plugins.paperless import MockPaperless, PaperlessFehler, PaperlessHttp, summen
+from .validierung import Validierungsfehler, fehler_eintrag
+
+log = logging.getLogger("kontor.paperless")
+
+META, META_STAND = "paperless", "paperless_stand"
+GEHEIMNIS = "paperless-token"
+FELD = "Kontor"
+MAX_OFFEN = 10                 # Dateien, die Paperless gleichzeitig verarbeiten soll (Übernahme des Bestands)
+AUFTRAG_FRIST = 3600.0         # so lange darf Paperless einen Auftrag nicht kennen, dann neuer Versuch
+WARTEN = (60.0, 600.0, 3600.0, 21600.0)   # nächster Versuch nach einer Ablehnung
+
+
+# ====================================================================================== Einstellungen
+
+
+def _adresse(d: dict, name: str) -> str | None:
+    wert = (d.get(name) or "").strip().rstrip("/")
+    if not wert:
+        return None
+    try:
+        t = urllib.parse.urlsplit(wert)
+        gut = t.scheme in ("http", "https") and t.hostname and "@" not in t.netloc and not t.query and not t.fragment
+        _ = t.port
+    except ValueError:
+        gut = False
+    if not gut or any(c.isspace() or ord(c) < 33 for c in wert):
+        raise Validierungsfehler([fehler_eintrag(["body", name], "Eine Adresse mit http:// oder https:// erwartet.")])
+    return wert
+
+
+def pruefen(config: KontorConfig, d: dict) -> dict:
+    """Fachliche Prüfung (nach der Typprüfung in ``app``); liefert die gespeicherte Form ohne Token."""
+    e = {"url": _adresse(d, "url"), "link_url": _adresse(d, "link_url"), "kontor_url": _adresse(d, "kontor_url"),
+         "feld": (d.get("feld") or "").strip() or FELD}
+    if e["url"] is None:
+        raise Validierungsfehler([fehler_eintrag(["body", "url"], "Die Adresse von Paperless fehlt.")])
+    if e["kontor_url"] is None:
+        if not config.oeffentliche_url:
+            raise Validierungsfehler([fehler_eintrag(["body", "kontor_url"], "Die Adresse von Kontor fehlt; sie steht "
+                                                     "in den Links, die Paperless zeigt.")])
+        e["kontor_url"] = config.oeffentliche_url.rstrip("/")
+    return e
+
+
+def einstellungen(con) -> dict | None:
+    r = con.execute("SELECT wert FROM meta WHERE schluessel = ?", (META,)).fetchone()
+    try:
+        e = json.loads(r[0]) if r is not None else None
+    except ValueError:
+        return None
+    return e if isinstance(e, dict) and e.get("url") else None
+
+
+def _meta_setzen(con, schluessel: str, wert: dict) -> None:
+    con.execute("INSERT INTO meta (schluessel, wert) VALUES (?, ?) ON CONFLICT(schluessel) DO UPDATE SET"
+                " wert = excluded.wert", (schluessel, json.dumps(wert, ensure_ascii=False)))
+
+
+def token_gesetzt(con) -> bool:
+    return con.execute("SELECT 1 FROM geheimnis WHERE name = ?", (GEHEIMNIS,)).fetchone() is not None
+
+
+def speichern(con, geheimnisse, e: dict, token: str | None) -> None:
+    alt = einstellungen(con)
+    if token is None and (not token_gesetzt(con) or alt is None or alt["url"] != e["url"]):
+        raise Validierungsfehler([fehler_eintrag(["body", "token"], "Das Token fehlt (bei einer neuen Adresse neu "
+                                                 "eingeben).")])
+    _meta_setzen(con, META, e)
+    con.execute("DELETE FROM meta WHERE schluessel = ?", (META_STAND,))
+    con.execute("UPDATE paperless_auftrag SET naechster = 0")
+    if token is not None:
+        geheimnisse.setzen(con, GEHEIMNIS, token)
+
+
+def entfernen(con, geheimnisse) -> None:
+    """Nur die Verbindung; Verweise und die Links in Paperless bleiben."""
+    con.execute("DELETE FROM meta WHERE schluessel IN (?, ?)", (META, META_STAND))
+    geheimnisse.loeschen(con, GEHEIMNIS)
+
+
+def stand(con) -> dict:
+    r = con.execute("SELECT wert FROM meta WHERE schluessel = ?", (META_STAND,)).fetchone()
+    s = json.loads(r[0]) if r is not None else {}
+    code = s.get("fehler")
+    abgelehnt = [{"dokument_id": x["id"], "dateiname": x["dateiname"], "code": x["fehler"],
+                  "text": PaperlessFehler.TEXTE[x["fehler"]]} for x in con.execute(
+        "SELECT d.id, d.dateiname, a.fehler FROM dokument d JOIN paperless_auftrag a ON a.dokument_id = d.id"
+        " WHERE d.sha256 IS NOT NULL AND a.fehler IS NOT NULL ORDER BY d.id")]
+    return {"ausstehend": con.execute("SELECT COUNT(*) FROM dokument WHERE sha256 IS NOT NULL").fetchone()[0],
+            "verweise": con.execute("SELECT COUNT(*) FROM dokument_paperless").fetchone()[0],
+            "zuletzt": s.get("zuletzt"), "abgelehnt": abgelehnt,
+            "fehler": {"code": code, "text": PaperlessFehler.TEXTE[code], "seit": s["seit"]} if code else None}
+
+
+def sicht(con) -> dict:
+    e = einstellungen(con)
+    leer = {"url": None, "link_url": None, "kontor_url": None, "feld": FELD}
+    return dict(e or leer, eingerichtet=e is not None, token_gesetzt=e is not None and token_gesetzt(con),
+                stand=stand(con))
+
+
+def dokument_adresse(con, pid: int) -> str:
+    e = einstellungen(con)
+    if e is None:
+        raise PaperlessFehler("paperless_nicht_eingerichtet")
+    return f"{e.get('link_url') or e['url']}/documents/{pid}/details"
+
+
+def buchungen_zu(con, pid: int) -> dict:
+    r = con.execute("SELECT d.id, d.dateiname FROM dokument d JOIN dokument_paperless p ON p.dokument_id = d.id"
+                    " WHERE p.paperless_id = ?", (buch.sichere_id(pid),)).fetchone()
+    if r is None:
+        raise buch.nicht_gefunden("Eine Buchung zu diesem Dokument")
+    return {"paperless_id": pid, "dokument_id": r["id"], "dateiname": r["dateiname"],
+            "buchung_ids": dokumente._buchungen_von(con, r["id"])}
+
+
+# ====================================================================================== Abgleich
+
+
+class PaperlessDienst:
+    TAKT = 5.0                # schaut nur in die eigene Datenbank; Paperless wird nur gefragt, wenn etwas ansteht
+    PAUSE_NACH_FEHLER = 60.0
+
+    def __init__(self, config: KontorConfig, geheimnisse, jetzt_text: Callable[[], str]) -> None:
+        self.config = config
+        self.geheimnisse = geheimnisse
+        self.jetzt_text = jetzt_text
+        self._sperre = threading.Lock()
+        self._stopp = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    # ---------------------------------------------------------------- Verbindung
+    def bauen(self, e: dict, token: str) -> Any:
+        return MockPaperless.fuer(self.config) if self.config.mock_modus else PaperlessHttp(self.config, e["url"], token)
+
+    def client(self) -> tuple[Any, dict]:
+        con = db.verbinde(self.config.aktive_datenbank)
+        try:
+            e = einstellungen(con)
+            if e is None:
+                raise PaperlessFehler("paperless_nicht_eingerichtet")
+            token = self.geheimnisse.lesen(con, GEHEIMNIS)
+            if token is None:
+                raise PaperlessFehler("geheimnisse_gesperrt" if self.geheimnisse.gesperrt(con) else "token_fehlt")
+            return self.bauen(e, token), e
+        finally:
+            con.close()
+
+    # ---------------------------------------------------------------- Lauf
+    def einmal(self, alles: bool = False) -> bool:
+        """Ein Abgleich; ``alles`` übergeht die Wartezeiten nach Ablehnungen. Falsch bei einem allgemeinen Fehler."""
+        with self._sperre:
+            con = db.verbinde(self.config.aktive_datenbank)
+            try:
+                fehler = None
+                try:
+                    client, e = self.client()
+                    self._ausgang(con, client, alles)
+                    self._links(con, client, e)
+                except PaperlessFehler as f:
+                    if f.code == "paperless_nicht_eingerichtet":
+                        raise
+                    fehler = f.code
+                self._stand_merken(con, fehler)
+                return fehler is None
+            finally:
+                con.close()
+
+    def _stand_merken(self, con, fehler: str | None) -> None:
+        r = con.execute("SELECT wert FROM meta WHERE schluessel = ?", (META_STAND,)).fetchone()
+        alt = json.loads(r[0]) if r is not None else {}
+        jetzt = self.jetzt_text()
+        neu = {"zuletzt": alt.get("zuletzt") if fehler else jetzt, "fehler": fehler,
+               "seit": (alt["seit"] if alt.get("fehler") == fehler else jetzt) if fehler else None}
+        with db.transaktion(con):
+            _meta_setzen(con, META_STAND, neu)
+
+    def _ausgang(self, con, client, alles: bool) -> None:
+        with db.transaktion(con):
+            con.execute("DELETE FROM paperless_auftrag WHERE dokument_id NOT IN"
+                        " (SELECT id FROM dokument WHERE sha256 IS NOT NULL)")
+        zeilen = con.execute(
+            "SELECT d.id, d.dateiname, d.mime_typ, d.sha256, a.kennung, a.gestartet, a.versuche, a.naechster FROM dokument d"
+            " LEFT JOIN paperless_auftrag a ON a.dokument_id = d.id WHERE d.sha256 IS NOT NULL ORDER BY d.id").fetchall()
+        offen = {r["sha256"] for r in zeilen if r["kennung"]}
+        fertig: list[tuple[int, str, int]] = []
+        try:
+            for r in zeilen:
+                if self._stopp.is_set():
+                    break
+                if not r["kennung"] and (r["sha256"] in offen or len(offen) >= MAX_OFFEN
+                                         or (not alles and (r["naechster"] or 0) > time.time())):
+                    continue
+                try:
+                    pid = self._uebertragen(con, client, r)
+                except PaperlessFehler as f:
+                    if f.allgemein:
+                        raise
+                    self._ablehnung(con, r, f.code)
+                    offen.discard(r["sha256"])
+                    continue
+                if pid is None:
+                    offen.add(r["sha256"])
+                else:
+                    offen.discard(r["sha256"])
+                    fertig.append((r["id"], r["sha256"], pid))
+        finally:
+            if fertig:   # auch was vor einem Verbindungsfehler fertig wurde
+                with protokoll.protokolliert(con, "paperless", "dokument_archivieren", self.jetzt_text()):
+                    for did, sha, pid in fertig:
+                        zum_verweis(con, did, sha, pid)
+
+    def _uebertragen(self, con, client, r) -> int | None:
+        """Nummer in Paperless, sobald die Datei dort liegt und stimmt; None, solange Paperless noch arbeitet."""
+        roh = dokumente.inhalt_bytes(con, r["sha256"])
+        if roh is None:   # inzwischen gelöst
+            return None
+        kennung, gestartet = r["kennung"], r["gestartet"]
+        if not kennung:
+            pid = client.finden(roh)
+            if pid is not None:
+                return pid
+            kennung, gestartet = client.hochladen(r["dateiname"], r["mime_typ"], roh), time.time()
+            self._auftrag_merken(con, r["id"], kennung, gestartet, None, r["versuche"] or 0, 0)
+        zustand, pid = client.auftrag(kennung)
+        if zustand == "laeuft" or pid is None:
+            if time.time() - (gestartet or 0) > AUFTRAG_FRIST:   # Auftrag verloren (z. B. Neustart von Paperless)
+                raise PaperlessFehler("paperless_verarbeitung")
+            return None
+        if not summen(roh) & client.pruefsummen(pid):
+            raise PaperlessFehler("paperless_abweichend")
+        return pid
+
+    @staticmethod
+    def _auftrag_merken(con, did: int, kennung: str | None, gestartet: float | None, fehler: str | None, versuche: int,
+                        naechster: float) -> None:
+        with db.transaktion(con):
+            con.execute("INSERT OR REPLACE INTO paperless_auftrag (dokument_id, kennung, gestartet, fehler, versuche,"
+                        " naechster) VALUES (?, ?, ?, ?, ?, ?)", (did, kennung, gestartet, fehler, versuche, naechster))
+
+    def _ablehnung(self, con, r, code: str) -> None:
+        n = (r["versuche"] or 0) + 1
+        self._auftrag_merken(con, r["id"], None, None, code, n, time.time() + WARTEN[min(n, len(WARTEN)) - 1])
+
+    def _links(self, con, client, e: dict) -> None:
+        soll = {r[0]: f"{e['kontor_url']}/paperless/{r[0]}" for r in con.execute(
+            "SELECT paperless_id FROM dokument_paperless ORDER BY 1")}
+        ist = {r["paperless_id"]: (r["feld"], r["url"]) for r in con.execute("SELECT * FROM paperless_link")}
+        for pid in sorted(set(soll) | set(ist)):
+            if self._stopp.is_set():
+                return
+            alt, neu = ist.get(pid), (e["feld"], soll[pid]) if pid in soll else None
+            if alt == neu:
+                continue
+            try:
+                if alt is not None and (neu is None or alt[0] != neu[0]):
+                    client.link_setzen(pid, alt[0], None)
+                if neu is not None:
+                    client.link_setzen(pid, *neu)
+            except PaperlessFehler as f:
+                if f.allgemein:
+                    raise
+                # In Paperless gelöscht: nichts zu verlinken; nicht bei jedem Lauf erneut fragen
+            with db.transaktion(con):
+                con.execute("DELETE FROM paperless_link WHERE paperless_id = ?", (pid,))
+                if neu is not None:
+                    con.execute("INSERT INTO paperless_link (paperless_id, feld, url) VALUES (?, ?, ?)", (pid, *neu))
+
+    # ---------------------------------------------------------------- Hintergrund
+    def steht_an(self) -> bool:
+        con = db.verbinde(self.config.aktive_datenbank)
+        try:
+            e = einstellungen(con)
+            if e is None:
+                return False
+            return con.execute(
+                "SELECT EXISTS (SELECT 1 FROM dokument d LEFT JOIN paperless_auftrag a ON a.dokument_id = d.id"
+                " WHERE d.sha256 IS NOT NULL AND (a.kennung IS NOT NULL OR COALESCE(a.naechster, 0) <= :jetzt))"
+                " OR EXISTS (SELECT 1 FROM paperless_link WHERE paperless_id NOT IN"
+                "  (SELECT paperless_id FROM dokument_paperless))"
+                " OR EXISTS (SELECT 1 FROM dokument_paperless p LEFT JOIN paperless_link l"
+                "  ON l.paperless_id = p.paperless_id WHERE l.url IS NULL OR l.feld <> :feld"
+                "  OR l.url <> :basis || p.paperless_id)",
+                {"jetzt": time.time(), "feld": e["feld"], "basis": e["kontor_url"] + "/paperless/"}).fetchone()[0] == 1
+        finally:
+            con.close()
+
+    def starten(self) -> None:
+        if self._thread is not None:
+            return
+        self._stopp.clear()
+
+        def schleife() -> None:
+            pause = self.TAKT
+            while not self._stopp.wait(pause):
+                pause = self.TAKT
+                try:
+                    if self.steht_an() and not self.einmal():
+                        pause = self.PAUSE_NACH_FEHLER
+                except PaperlessFehler:   # gerade entfernt
+                    pass
+                except Exception:  # noqa: BLE001 - der Dienst läuft weiter
+                    log.exception("Fehler beim Abgleich mit Paperless")
+                    pause = self.PAUSE_NACH_FEHLER
+
+        self._thread = threading.Thread(target=schleife, name="kontor-paperless", daemon=True)
+        self._thread.start()
+
+    def beenden(self) -> None:
+        self._stopp.set()
+        if self._thread is not None:
+            self._thread.join(timeout=30)
+            self._thread = None
+
+
+# ====================================================================================== Verweise (in protokolliert)
+
+
+def zum_verweis(con, did: int, sha: str, pid: int) -> None:
+    """Dokument im Ausgang wird Verweis. Gibt es zu ``pid`` schon einen, übernimmt der die Buchungen."""
+    r = con.execute("SELECT 1 FROM dokument WHERE id = ? AND sha256 = ?", (did, sha)).fetchone()
+    if r is None:   # inzwischen gelöst oder gelöscht
+        return
+    da = con.execute("SELECT dokument_id FROM dokument_paperless WHERE paperless_id = ?", (pid,)).fetchone()
+    if da is None:
+        con.execute("UPDATE dokument SET sha256 = NULL WHERE id = ?", (did,))
+        con.execute("INSERT INTO dokument_paperless (dokument_id, paperless_id) VALUES (?, ?)", (did, pid))
+        return
+    ziel = da["dokument_id"]
+    con.execute("INSERT OR IGNORE INTO dokument_buchung (dokument_id, buchung_id)"
+                " SELECT ?, buchung_id FROM dokument_buchung WHERE dokument_id = ?", (ziel, did))
+    con.execute("UPDATE bestellmail SET dokument_id = ? WHERE dokument_id = ?", (ziel, did))
+    for z in con.execute("SELECT id, dokument_ids FROM erwartung WHERE dokument_ids <> '[]'").fetchall():
+        ids = json.loads(z["dokument_ids"])
+        if did in ids:
+            con.execute("UPDATE erwartung SET dokument_ids = ? WHERE id = ?",
+                        (json.dumps(sorted({ziel if x == did else x for x in ids})), z["id"]))
+    con.execute("DELETE FROM dokument WHERE id = ?", (did,))
+
+
+def verweis_anlegen(con, pid: int, info: dict, buchung_ids, zeitpunkt: str) -> dict:
+    ids = dokumente._buchungen_pruefen(con, buchung_ids)
+    da = con.execute("SELECT dokument_id FROM dokument_paperless WHERE paperless_id = ?", (pid,)).fetchone()
+    if da is not None:
+        return dokumente.verknuepfen(con, da["dokument_id"], ids)
+    did = con.execute("INSERT INTO dokument (dateiname, mime_typ, groesse, quelle, erstellt_am)"
+                      " VALUES (?, ?, ?, 'paperless', ?)",
+                      (dokumente.titel_saeubern(info["titel"]), info["mime_typ"][:100], info["groesse"],
+                       zeitpunkt)).lastrowid
+    con.execute("INSERT INTO dokument_paperless (dokument_id, paperless_id) VALUES (?, ?)", (did, pid))
+    con.executemany("INSERT INTO dokument_buchung (dokument_id, buchung_id) VALUES (?, ?)", [(did, b) for b in ids])
+    return dokumente.dokument_lesen(con, did)

@@ -42,7 +42,7 @@ from .validierung import ApiFehler, datum_gueltig
 
 FORMAT = "kontor-sicherung"
 FORMATVERSION = 1
-SCHEMAVERSION = 13
+SCHEMAVERSION = 14
 OBJEKTE = protokoll.OBJEKTE
 # Objektarten aus M9 (immer in ``anzahl``) und ab M5 nur bei Vorhandensein (sicherung.md 2.5, E-109)
 OBJEKTE_IMMER = ("konto", "empfaenger", "tag", "buchung", "regel", "verdacht", "abstimmung", "vorlage")
@@ -53,14 +53,14 @@ MAX_MANIFEST = 1024 ** 2
 
 # Objektarten je Schemaversion der Sicherungsdatei (für spätere Meilensteine, sicherung.md 2.3, 3.4).
 OBJEKTE_JE_VERSION = {1: OBJEKTE_IMMER, 2: OBJEKTE_IMMER + ("kredit",), 3: OBJEKTE_IMMER + ("kredit", "postfach"),
-                      4: OBJEKTE_IMMER + ("kredit", "postfach", "dokument"), 5: OBJEKTE, 6: OBJEKTE, 7: OBJEKTE, 8: OBJEKTE, 9: OBJEKTE, 10: OBJEKTE, 11: OBJEKTE, 12: OBJEKTE, 13: OBJEKTE}
+                      4: OBJEKTE_IMMER + ("kredit", "postfach", "dokument"), 5: OBJEKTE, 6: OBJEKTE, 7: OBJEKTE, 8: OBJEKTE, 9: OBJEKTE, 10: OBJEKTE, 11: OBJEKTE, 12: OBJEKTE, 13: OBJEKTE, 14: OBJEKTE}
 # Tabellen, die erst ab einer Schemaversion der Sicherungsdatei existieren (ältere Sicherungen: leer, 3.4)
 TABELLEN_AB = {"kredit": 2, "kredit_zuordnung": 2, "kredit_abgleich": 2, "postfach": 3,
                "dokument_inhalt": 4, "dokument": 4, "dokument_buchung": 4, "erwartung": 5,
                "empfaenger_wiederkehrend": 6, "empfaenger_tag": 7,
                "regel_automatisch": 8, "empfaenger_lernregel_sperre": 8, "regel_tag": 9,
                "erwartung_wiederholung": 10, "einstellung": 11, "konto_inhaber": 12,
-               "buchung_kommentar": 13}
+               "buchung_kommentar": 13, "dokument_paperless": 14}
 # Schemaversion 11 (D-302): Einstellungen der Instanz aus ``meta``, die zum fachlichen Zustand gehören
 EINSTELLUNGEN = ("lern_regeln_automatisch", "lern_schwelle_promille", "wk_filter_modus", "wk_filter_toleranz")
 
@@ -113,7 +113,7 @@ SPALTEN: dict[str, list[tuple[str, str, bool]]] = {
     # Schemaversion 4 (Dokumente, D-123): nur Inhalte, die ein Dokument braucht
     "dokument_inhalt": [("sha256", "str", False), ("inhalt", "bytes", False)],
     "dokument": [("id", "int", False), ("dateiname", "str", False), ("mime_typ", "str", False),
-                 ("groesse", "int", False), ("sha256", "str", False), ("quelle", "str", False),
+                 ("groesse", "int", False), ("sha256", "str", True), ("quelle", "str", False),
                  ("erstellt_am", "str", False)],
     "dokument_buchung": [("dokument_id", "int", False), ("buchung_id", "int", False)],
     # Schemaversion 5 (Mail-Abgleich, D-128): erwartete Zahlungen; Mails selbst bleiben Betriebszustand
@@ -142,6 +142,8 @@ SPALTEN: dict[str, list[tuple[str, str, bool]]] = {
     # Schemaversion 13 (D-354): Kommentare an Buchungen (Teil der Objektart ``buchung``)
     "buchung_kommentar": [("id", "int", False), ("buchung_id", "int", False), ("person", "str", False),
                           ("text", "str", False), ("erstellt_am", "str", False), ("geaendert_am", "str", True)],
+    # Schemaversion 14 (D-357): Verweise auf Dokumente in Paperless (Teil der Objektart ``dokument``)
+    "dokument_paperless": [("dokument_id", "int", False), ("paperless_id", "int", False)],
 }
 _ORDNUNG = {
     "split": "buchung_id, position, id",     "empfaenger_alias": "empfaenger_id, alias",
@@ -153,6 +155,7 @@ _ORDNUNG = {
     "sync_konto_zustand": "iban", "id_zaehler": "objekt",
     "kredit_zuordnung": "kredit_id, faelligkeit", "kredit_abgleich": "kredit_id, jahr",
     "dokument_inhalt": "sha256", "dokument_buchung": "dokument_id, buchung_id",
+    "dokument_paperless": "dokument_id",
 }
 _SCHLUESSEL = {"empfaenger_alias": "PRIMARY KEY (empfaenger_id, alias)",
                "empfaenger_wiederkehrend": "PRIMARY KEY (empfaenger_id)",
@@ -169,13 +172,14 @@ _SCHLUESSEL = {"empfaenger_alias": "PRIMARY KEY (empfaenger_id, alias)",
                "sync_konto_zustand": "PRIMARY KEY (iban)", "id_zaehler": "PRIMARY KEY (objekt)",
                "kredit_zuordnung": "PRIMARY KEY (kredit_id, faelligkeit)",
                "kredit_abgleich": "PRIMARY KEY (kredit_id, jahr)",
-               "dokument_inhalt": "PRIMARY KEY (sha256)", "dokument_buchung": "PRIMARY KEY (dokument_id, buchung_id)"}
+               "dokument_inhalt": "PRIMARY KEY (sha256)", "dokument_buchung": "PRIMARY KEY (dokument_id, buchung_id)",
+               "dokument_paperless": "PRIMARY KEY (dokument_id)"}
 # Buchbestand (ohne Kennungen, Bankkonto-Zustand, Zähler) in Einfügereihenfolge.
 BUCH_TABELLEN = ("konto", "konto_inhaber", "empfaenger", "empfaenger_alias", "empfaenger_wiederkehrend", "empfaenger_lernregel_sperre",
                  "tag", "empfaenger_tag", "regel", "regel_automatisch", "regel_tag", "abstimmung", "buchung", "split",
                  "buchung_tag", "buchung_kommentar", "buchung_extern", "vorschlag", "dublettenverdacht", "verdacht_kandidat", "vorlage",
                  "kredit", "kredit_zuordnung", "kredit_abgleich", "postfach", "dokument_inhalt", "dokument",
-                 "dokument_buchung", "erwartung", "erwartung_wiederholung")
+                 "dokument_paperless", "dokument_buchung", "erwartung", "erwartung_wiederholung")
 # Objektart (bzw. "split") → Tabelle der App-Datenbank mit AUTOINCREMENT-Zähler.
 ZAEHLER = {"konto": "konto", "empfaenger": "empfaenger", "tag": "tag", "buchung": "buchung", "split": "split",
            "regel": "regel", "verdacht": "dublettenverdacht", "abstimmung": "abstimmung", "vorlage": "vorlage",
@@ -611,8 +615,18 @@ def _inhalt_pruefen(zeilen: dict[str, list[tuple]]) -> dict[str, dict[int, dict]
         if not _SHA.match(sha) or hashlib.sha256(inhalt).hexdigest() != sha:
             schlecht("Inhalt eines Dokuments")
         inhalte[sha] = inhalt
+    verweise = dict(zeilen["dokument_paperless"])
+    if (len(set(verweise.values())) != len(verweise) or any(p < 1 for p in verweise.values())
+            or not set(verweise) <= {r[0] for r in zeilen["dokument"]}):
+        schlecht("Verweis auf ein Dokument")
     for r in zeilen["dokument"]:
         d = dict(zip([s[0] for s in SPALTEN["dokument"]], r))
+        if d["id"] in verweise:   # D-357: Verweis statt Inhalt
+            if (d["sha256"] is not None or d["groesse"] < 0 or not 1 <= len(d["mime_typ"]) <= 100
+                    or d["quelle"] not in (*dokumente.QUELLEN, dokumente.PAPERLESS) or not _ZEIT.match(d["erstellt_am"])
+                    or dokumente.titel_saeubern(d["dateiname"]) != d["dateiname"]):
+                schlecht("Verweis auf ein Dokument")
+            continue
         inhalt = inhalte.get(d["sha256"])
         if (inhalt is None or len(inhalt) != d["groesse"] or dokumente.typ_erkennen(inhalt) != d["mime_typ"]
                 or d["quelle"] not in dokumente.QUELLEN or not _ZEIT.match(d["erstellt_am"])
@@ -851,7 +865,7 @@ def probelauf(con, s: Sicherung) -> dict:
     return _ergebnis(s, True, not _identisch(aktuell, s), None, unterschied, betroffen)
 
 
-_LOESCHEN = ("erwartung_wiederholung", "erwartung", "dokument_buchung", "dokument", "postfach", "kredit_abgleich", "kredit_zuordnung", "kredit", "vorschlag", "buchung_tag", "buchung_kommentar", "empfaenger_tag", "buchung_extern", "verdacht_kandidat", "dublettenverdacht", "split",
+_LOESCHEN = ("erwartung_wiederholung", "erwartung", "dokument_buchung", "dokument_paperless", "dokument", "postfach", "kredit_abgleich", "kredit_zuordnung", "kredit", "vorschlag", "buchung_tag", "buchung_kommentar", "empfaenger_tag", "buchung_extern", "verdacht_kandidat", "dublettenverdacht", "split",
              "buchung", "abstimmung", "regel_automatisch", "regel_tag", "regel", "vorlage", "empfaenger_lernregel_sperre", "empfaenger_wiederkehrend", "empfaenger_alias", "empfaenger", "tag",
              "konto_inhaber", "konto")
 

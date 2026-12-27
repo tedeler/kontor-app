@@ -1,6 +1,7 @@
 /* Kontor – Einstieg der Oberfläche: Router (History API), Grundgerüst, Tastaturkürzel, Befehlspalette, Design,
  * mobiles Menü, Synchronisation mit PIN-Dialog, Service Worker und Offline-Hinweis (oberflaeche.md 1–4, 11, 12,
  * 15.4, 16–19). */
+import { paperlessSeite } from "./paperless.js";
 import {
   ApiFehler, BESTAND, aktion, anmeldung, anmeldungLaden, api, beiOffline, betragEl, datumText, dialogOffen, ebeneOeffnen, ebeneSchliessen, ebenen,
   fehlerMelden, h, istTexteingabe, kontoNach, melde, nachName, neueId, oberflaeche, obersteEbene, passt, PERSONEN, personFarbe, personenLaden,
@@ -269,6 +270,7 @@ const ROUTEN = [
   [/^\/tan\/(\d+)$/, "tan", null, S.tan],
   [/^\/mail\/postfaecher\/(\d+)$/, "postfach", "einstellungen", S.postfach],
   [/^\/buchungen\/(\d+)$/, "buchung", null, S.buchung],
+  [/^\/paperless\/(\d+)$/, "paperless", null, paperlessSeite],   // D-357: Link aus Paperless
 ];
 const NAV_ZIELE = ["uebersicht", "konten", "kategorien", "kredite", "berichte", "import", "einstellungen"];
 
