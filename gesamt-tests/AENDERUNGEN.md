@@ -126,3 +126,5 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `m18/test_m18_oberflaeche.py::test_details_anhaengen_loesen_rueckgaengig` | Nach dem Merge von D-357 lag auf dem Runner (nicht lokal) „Lösen“ unter dem Schließen-Knopf einer Meldung | schließt die Meldungen vor dem Klick; Erwartungen unverändert |
 | `hilfen/m28.py` (`KM_REIHENFOLGE`, nur `--alle`) | D-354: Eintrag „Kommentare…“ fehlte in der Erwartung (Volllauf vom 27.12. rot) | `km-kommentar` nach `km-tags` aufgenommen |
 | `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-358: neue Operation `GET /api/kredite/stand` | in `OPERATIONEN_M5` ergänzt |
+| eigene `test_browser.py::test_sammelpaket_loeschen_verschieben_bis` | wartete auf „Rückgängig“, das als Knopf schon im Eintrag steht, und verließ die Seite in der CI vor dem Ende der Anfrage | wartet auf den neuen Eintrag im Protokoll |
+| alle Tests in `tests/` (`conftest.py`) | Core-Tests in der CI bei 31 bis 38 s statt höchstens 30 s | neue Testdatenbanken beginnen als Kopie einer leeren Vorlage; Erwartungen unverändert |
