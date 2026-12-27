@@ -11,7 +11,7 @@ from __future__ import annotations
 import datetime as dt
 from collections import defaultdict
 
-from . import buch, erwartung, wiederkehrend
+from . import buch, erwartung, kredite, wiederkehrend
 from .buch import BESTAND, ApiFehler
 from .monatsbericht import (_Posten, _grenzen, _konten_waehlen, _laden, _monat_plus, _schluessel, monat_lesen)
 from .statistik import _median
@@ -232,9 +232,12 @@ def vorschau(con, tage: int, konto_ids: list[int], heute: str) -> dict:
     menge = set(gewaehlt)
     ende = h + dt.timedelta(days=tage)
     serien = _serien(con, menge, h, umbuchungen=True)
+    # D-357: Raten eines aktiven Kredits kommen aus seinem Tilgungsplan (Schlussrate, Ende), nicht aus der Serie
+    darlehen = [k for k in kredite.kredite_liste(con) if k["aktiv"]]
+    raten = {z["buchung_id"] for k in darlehen for z in k["zuordnungen"]}
     ereignisse = []
     for s in serien:
-        if s["status"] != "aktiv":
+        if s["status"] != "aktiv" or s["buchung_ids"][-1] in raten:
             continue
         schritt = MONATE_JE_RHYTHMUS[s["rhythmus"]]
         f = dt.date.fromisoformat(s["naechste_faelligkeit"])
@@ -247,20 +250,13 @@ def vorschau(con, tage: int, konto_ids: list[int], heute: str) -> dict:
             j, m = _monat_plus(f.year, f.month, schritt)
             f = dt.date(j, m, min(tag, _grenzen(j, m)[1].day))
     feste = {(e["konto_id"], -e["betrag"]) for e in ereignisse if e["art"] == "ausgabe"}
-    for k in con.execute("SELECT name, zahlungskonto_id, rate, erste_faelligkeit FROM kredit WHERE aktiv = 1"):
+    for k in darlehen:
         if k["zahlungskonto_id"] not in menge or (k["zahlungskonto_id"], k["rate"]) in feste:
             continue          # die Rate ist schon als wiederkehrende Zahlung erkannt
-        tag = int(k["erste_faelligkeit"][8:10])
-        j, m = h.year, h.month
-        while True:
-            f = dt.date(j, m, min(tag, _grenzen(j, m)[1].day))
-            if f > ende:
-                break
-            if f > h and f.isoformat() >= k["erste_faelligkeit"]:
-                ereignisse.append({"datum": f.isoformat(), "betrag": -k["rate"], "art": "ausgabe",
-                                   "empfaenger": {"id": None, "name": k["name"]}, "konto_id": k["zahlungskonto_id"],
-                                   "rhythmus": "monatlich", "quelle": "kredit"})
-            j, m = _monat_plus(j, m, 1)
+        for z in kredite.kommende_raten(k, heute, ende.isoformat()):
+            ereignisse.append({"datum": z["faelligkeit"], "betrag": -z["rate"], "art": "ausgabe",
+                               "empfaenger": {"id": None, "name": k["name"]}, "konto_id": k["zahlungskonto_id"],
+                               "rhythmus": "monatlich", "quelle": "kredit"})
     # D-238: von Hand geplante Zahlungen (samt Wiederholungen). Sie haben kein Konto und zählen bei jeder Kontenwahl.
     for g in erwartung.geplante(con, heute, ende.isoformat()):
         ereignisse.append({"datum": g["datum"], "betrag": -g["betrag"] if g["richtung"] == "ausgabe" else g["betrag"],
