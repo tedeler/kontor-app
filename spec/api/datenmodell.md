@@ -227,6 +227,8 @@ sonst unverändert (T 4).
 
 ## 7. Beleg
 
+Seit D-357 ist ein Beleg ein Verweis auf Paperless-ngx (`paperless.md`), mit `paperless_id`, sobald er übertragen ist.
+
 `{id: int, dateiname: str, mime_typ: str, groesse: int}`. In M1 bis M17
 existieren keine Belege; `belege` ist dort immer `[]`. Ab M18 sind Belege die
 an der Buchung hängenden Dokumente (`dokumente.md` 1.4, E-206): `belege`

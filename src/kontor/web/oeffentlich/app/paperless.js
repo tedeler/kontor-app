@@ -133,10 +133,10 @@ export function paperlessAbschnitt(p) {
 function einrichtenDialog(p, ausloeser, neuLaden) {
   return dialog("paperless-dialog", "Paperless einrichten", (inhalt, d) => {
     const eingabe = (tid, wert, platzhalter) => h("input", { type: "url", tid, value: wert || "", placeholder: platzhalter, autocomplete: "off", spellcheck: "false" });
-    const url = eingabe("paperless-url", p.url, "http://192.168.178.20:8000");
+    const url = eingabe("paperless-url", p.url, "");
     const token = h("input", { type: "password", tid: "paperless-token", autocomplete: "new-password",
       placeholder: p.token_gesetzt ? "gespeichert – leer lassen, um es zu behalten" : "" });
-    const kontorUrl = eingabe("paperless-kontor-url", p.kontor_url || location.origin, "https://kontor…");
+    const kontorUrl = eingabe("paperless-kontor-url", p.kontor_url || location.origin, "");
     const linkUrl = eingabe("paperless-link-url", p.link_url, "wie oben");
     const name = h("input", { type: "text", tid: "paperless-feld", value: p.feld, maxlength: "100" });
     const ausgabe = h("div", { "aria-live": "polite", tid: "paperless-pruefung" });
@@ -161,7 +161,7 @@ function einrichtenDialog(p, ausloeser, neuLaden) {
         { ja: "Verbindung entfernen", ausloeser: e.currentTarget }))) return;
       await imDialog(d, entfernen, async () => { await api("DELETE", "/api/paperless"); d.schliessen(true); await neuLaden(); });
     } }) : null;
-    inhalt.append(...[feld("Adresse von Paperless", url, "So, wie der Kontor-Server Paperless erreicht."),
+    inhalt.append(...[feld("Adresse von Paperless", url, "So, wie der Kontor-Server Paperless erreicht: mit http:// oder https:// und Port."),
       feld("API-Token", token, "In Paperless unter „Mein Profil“. Am besten von einem eigenen Benutzer, der Dokumente und "
         + "benutzerdefinierte Felder ansehen, hinzufügen und ändern darf."),
       feld("Adresse von Kontor", kontorUrl, "Steht in den Links, die Paperless zeigt."),

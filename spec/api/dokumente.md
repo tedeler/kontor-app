@@ -8,6 +8,8 @@ Browser angesehen und mobil per Kamera aufgenommen. Ergänzt `datenmodell.md`
 7, `protokoll.md` (Abschnitt 15), `sicherung.md` (2.7), `sicherheit.md` 8,
 `openapi.yaml` (Tag `dokumente`, 2.15.0) und `oberflaeche.md` 28.
 Prüfmerkmale der Tests: E-207 bis E-209.
+**Seit D-357 liegen die Inhalte in Paperless-ngx; Kontor hält Verweise (`paperless.md`).** Was hier zu gespeicherten
+Inhalten steht, gilt für Dokumente im Ausgang.
 Abkürzungen: K = `konzept.md`, T = `testkonzept.md`, E = `entscheidungen.md`.
 
 Kennzeichnung: **[kern]** = REST, Konfiguration, Protokoll, Sicherung (Kern-Tests);
