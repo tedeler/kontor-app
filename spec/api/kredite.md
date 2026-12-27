@@ -106,6 +106,8 @@ Eine Änderung `kredit_anlegen` (Kredit, ggf. Anfangsbuchung und Konto
   geprüft (Schritte 1–4 und 6; 404 vor allem anderen). Es entsteht keine
   Buchung; vorhandene Buchungen, Zuordnungen und Abgleiche bleiben
   unverändert. 200; Änderung `kredit_aendern` bei tatsächlicher Wirkung.
+  Weil nichts gebucht wird, kann die gebuchte Restschuld am `stand_datum`
+  danach von `restschuld` abweichen; 2.4 macht das sichtbar.
 - `DELETE /api/kredite/{kredit_id}` → 204; 404. Buchungen bleiben
   unverändert. Änderung `kredit_loeschen`.
 
@@ -124,6 +126,14 @@ Eine Änderung `kredit_anlegen` (Kredit, ggf. Anfangsbuchung und Konto
   die drei Konten jedes Kredits existieren, jede `buchung_id` in
   `zuordnungen` und `abgleiche` (≠ null) existiert, `konto_id` ist über alle
   Kredite eindeutig.
+
+### 2.4 Gebuchte Restschuld (D-357)
+
+`GET /api/kredite/stand` → je Kredit (nach `id`) `KreditStand = {kredit_id,
+stichtag, restschuld, restschuld_stand_datum}`: `stichtag` = heute (App-Uhr),
+`restschuld` = gebuchte Restschuld (1) am `stichtag`,
+`restschuld_stand_datum` = gebuchte Restschuld am `stand_datum` des Kredits.
+Beide können 0 oder (bei Überzahlung) negativ sein. Reiner Lesezugriff.
 
 ## 3. Tilgungsplan
 
@@ -350,6 +360,7 @@ die Differenz.
 | --- | --- |
 | `GET /api/kredite`, `POST /api/kredite` | Liste, anlegen (2.1) |
 | `GET/PATCH/DELETE /api/kredite/{kredit_id}` | lesen, ändern, löschen (2.2) |
+| `GET /api/kredite/stand` | gebuchte Restschuld je Kredit (2.4) |
 | `GET /api/kredite/{kredit_id}/plan` | Tilgungsplan des Kredits (3) |
 | `POST /api/kredite/tilgungsplan` | Tilgungsplan aus Parametern, ohne Speichern (3.6) |
 | `POST /api/kredite/{kredit_id}/zuordnen` | vorhandene Buchungen als Raten aufteilen (4.3) |

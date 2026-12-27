@@ -81,6 +81,7 @@ OPERATIONEN_M9 = {("get", "/api/sicherung"), ("post", "/api/sicherung/einspielen
                   ("post", "/api/geraet/hintergrund"), ("post", "/api/geraet/vordergrund")}
 
 OPERATIONEN_M5 = {
+    ("get", "/api/kredite/stand"),  # D-357
     ("get", "/api/kredite"), ("post", "/api/kredite"), ("post", "/api/kredite/tilgungsplan"),
     ("get", "/api/kredite/{kredit_id}"), ("patch", "/api/kredite/{kredit_id}"), ("delete", "/api/kredite/{kredit_id}"),
     ("get", "/api/kredite/{kredit_id}/plan"), ("post", "/api/kredite/{kredit_id}/zuordnen"),

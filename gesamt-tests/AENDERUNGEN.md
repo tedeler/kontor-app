@@ -120,3 +120,4 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `m30/test_m30_ausdruck.py::test_sprache_felder` (über `hilfen/m30.FELDER`) | D-354: neues Feld `kommentar`, nur im Filter | `kommentar` in die erwarteten Felder aufgenommen |
 | eigene `test_konto_typ_inhaber_eigen.py::test_aeltere_sicherung_ohne_inhaber` | D-354: Sicherungen ab Schemaversion 13 enthalten `buchung_kommentar`; die nachgebaute Sicherung der Version 11 hatte die Tabelle noch | die Hilfe entfernt auch `buchung_kommentar`; Erwartung unverändert |
 | eigene `test_oberflaeche.py::test_oberflaeche_nutzt_nur_spezifizierte_api` | D-354: die Oberfläche ruft `/api/kommentare/{id}` auf | Pfad in `REST` aufgenommen |
+| `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-357: neue Operation `GET /api/kredite/stand` | in `OPERATIONEN_M5` ergänzt |
