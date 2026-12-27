@@ -2170,7 +2170,7 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .share-punkte .pr-inhalt { flex: 1 1 8rem; }
 .share-punkte .pr-aktionen { opacity: 1; margin-left: auto; }
 
-/* Kredit anlegen und bearbeiten (Feature kredit-bearbeiten, D-357) */
+/* Kredit anlegen und bearbeiten (Feature kredit-bearbeiten, D-358) */
 .kredit-paar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0 .8rem; }
 .kredit-gruppe { border: 1px solid var(--rand); border-radius: 6px; margin: .3rem 0 .7rem; padding: .4rem .7rem .6rem; min-width: 0; }
 .kredit-gruppe legend { font-size: .85rem; color: var(--text-2); padding: 0 .3rem; }

@@ -259,10 +259,11 @@ def test_kontextmenue_dokumente(starte_server, neue_seite):
     zeile(seite, b2).click(button="right")
     eintraege = menue_eintraege(seite)
     i = eintraege.index("km-gegenbuchung")
-    assert eintraege[i + 1:i + 4] == ["km-dokument-anhaengen", "km-dokument-mail", "km-dokumente-ansehen"], eintraege
+    assert eintraege[i + 1:i + 5] == ["km-dokument-anhaengen", "km-dokument-mail", "km-dokument-paperless",
+                                      "km-dokumente-ansehen"], eintraege
     assert "km-dokument-foto" not in eintraege, "nur mobil"
     if "km-verschieben" in eintraege:
-        assert eintraege.index("km-verschieben") == i + 4
+        assert eintraege.index("km-verschieben") == i + 5
     km = tid(seite, "kontextmenue")
     expect(km.get_by_test_id("km-dokument-anhaengen")).to_have_text(re.compile("Dokument anhängen"))
     expect(km.get_by_test_id("km-dokument-mail")).to_have_text(re.compile("E-Mail anhängen"))

@@ -27,7 +27,7 @@ from typing import Any
 import fastapi
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.staticfiles import StaticFiles
@@ -37,7 +37,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, geraetesperre, sicherung_share, sicherungspunkte, kommentare, sonderposten, umbuchung
+from . import analysen, geraetesperre, paperless, sicherung_share, sicherungspunkte, kommentare, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -59,7 +59,7 @@ WEB = pathlib.Path(__file__).parent / "web"
 SPA_ROUTEN = ["/", "/konten", "/konten/{konto_id:int}", "/kategorien", "/tags", "/konfiguration", "/erwartet", "/mail", "/kredite",
               "/kredite/{kredit_id:int}", "/berichte", "/berichte/monat", "/import", "/einstellungen", "/protokoll", "/sicherung", "/empfaenger", "/regeln", "/lernmodell",
               "/vorlagen", "/dubletten", "/sync", "/sync/konten", "/benachrichtigungen", "/suche", "/tan/{tan_id:int}",
-              "/mail/postfaecher/{postfach_id:int}", "/buchungen/{buchung_id:int}"]
+              "/mail/postfaecher/{postfach_id:int}", "/buchungen/{buchung_id:int}", "/paperless/{paperless_id:int}"]
 MOCK_HINWEIS = "Mock-Modus: Es werden ausschließlich synthetische Testdaten verwendet (eigene Mock-Datenbank)."
 
 
@@ -286,6 +286,9 @@ SHARE = {"art": S("enum", pflicht=True, werte=("smb", "verzeichnis")),   # D-341
          "benutzer": S("str", nullbar=True, max_len=80), "domaene": S("str", nullbar=True, max_len=80),
          "passwort": S("str", nullbar=True, max_len=1024), "verschluesseln": S("bool"),
          "verzeichnis": S("str", nullbar=True, max_len=1024)}
+PAPERLESS = {"url": S("str", pflicht=True, max_len=500), "token": S("str", nullbar=True, max_len=500),   # D-357
+             "link_url": S("str", nullbar=True, max_len=500), "kontor_url": S("str", nullbar=True, max_len=500),
+             "feld": S("str", nullbar=True, max_len=100)}
 PUNKT_KENNUNG = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$")
 LERN_EINSTELLUNGEN = {"schwelle_promille": S("int"), "regeln_automatisch": S("bool")}
 DUBLETTE_AUFLOESEN = {
@@ -448,6 +451,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     maildienst = sync.mail
     updates = aktualisierung.UpdateDienst(config)  # D-107: Betriebszustand, nur im Arbeitsspeicher
     stundenlauf = sicherungspunkte.Stundenlauf(config, sync.jetzt, sync.geheimnisse)
+    ablage = paperless.PaperlessDienst(config, sync.geheimnisse, sync.jetzt_text)   # D-357
 
     @contextlib.asynccontextmanager
     async def lebensdauer(_app):
@@ -456,10 +460,13 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         updates.starten()
         if config.planer_starten and config.sicherung_im_dienst:   # D-307: stündliche Sicherungspunkte
             stundenlauf.starten()
+        if config.planer_starten:
+            ablage.starten()
         try:
             yield
         finally:
             await run_in_threadpool(stundenlauf.beenden)
+            await run_in_threadpool(ablage.beenden)
             await run_in_threadpool(updates.beenden)
             # betrieb.md 5.2: Planer anhalten, laufenden Lauf in der Frist beenden, WAL-Checkpoint
             await run_in_threadpool(sync.beenden)
@@ -470,6 +477,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
                           lifespan=lebensdauer)
     app.state.config = config
     app.state.sync = sync
+    app.state.paperless = ablage
     app.state.updates = updates
     app.add_middleware(ModusHeader, modus=modus)
     def nach_sitzung(token: str) -> None:
@@ -1956,6 +1964,113 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             "Content-Disposition": f"{art}; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(dateiname, safe='')}",
             "Content-Security-Policy": csp, "X-Kontor-Einbettbar": "1", "Cache-Control": "private, no-store"})
 
+    # ------------------------------------------------- Paperless-ngx (D-357, paperless.md)
+    def paperless_fehler(f: paperless.PaperlessFehler) -> ApiFehler:
+        status = {"paperless_nicht_eingerichtet": 409, "geheimnisse_gesperrt": 409, "token_fehlt": 409,
+                  "paperless_unbekannt": 404}.get(f.code, 502)
+        return ApiFehler(status, f.code, f.text)
+
+    async def paperless_ruf(f: Callable) -> Any:
+        """Eine Anfrage an Paperless mit den gespeicherten Einstellungen (nie in einer offenen Transaktion)."""
+        try:
+            return await run_in_threadpool(lambda: f(ablage.client()[0]))
+        except paperless.PaperlessFehler as e:
+            raise paperless_fehler(e) from None
+
+    @endpunkt("GET", "/api/paperless")
+    async def paperless_lesen(request: Request):
+        return await lesen(paperless.sicht)
+
+    @endpunkt("PUT", "/api/paperless")
+    async def paperless_setzen(request: Request):
+        d = await koerper(request, PAPERLESS)   # Fehlermeldungen enthalten übergebene Werte nie
+        e = paperless.pruefen(config, d)
+        await schreiben(lambda con: paperless.speichern(con, sync.geheimnisse, e, d.get("token") or None))
+        return await lesen(paperless.sicht)
+
+    @endpunkt("DELETE", "/api/paperless", 204)
+    async def paperless_entfernen(request: Request):
+        await schreiben(lambda con: paperless.entfernen(con, sync.geheimnisse))
+
+    @endpunkt("POST", "/api/paperless/pruefen")
+    async def paperless_pruefen(request: Request):
+        """Verbindung prüfen: mit Körper die übergebenen (Token leer = gespeichertes), sonst die gespeicherten Werte."""
+        d = await koerper(request, PAPERLESS) if (await request.body()).strip() else None
+        neu = paperless.pruefen(config, d) if d is not None else None
+
+        def f() -> dict:
+            try:
+                if d is not None and neu is not None and d.get("token"):
+                    c, feld = ablage.bauen(neu, d["token"]), neu["feld"]
+                elif neu is not None:
+                    con = db.verbinde(pfad)
+                    try:
+                        token = sync.geheimnisse.lesen(con, paperless.GEHEIMNIS)
+                        # Das gespeicherte Token geht nur an die gespeicherte Adresse
+                        if token is None or (paperless.einstellungen(con) or {}).get("url") != neu["url"]:
+                            raise paperless.PaperlessFehler("token_fehlt")
+                    finally:
+                        con.close()
+                    c, feld = ablage.bauen(neu, token), neu["feld"]
+                else:
+                    c, e = ablage.client()
+                    feld = e["feld"]
+                c.pruefen(feld)
+                return {"ok": True, "fehler": None}
+            except paperless.PaperlessFehler as x:
+                return {"ok": False, "fehler": {"code": x.code, "text": x.text}}
+        return await run_in_threadpool(f)
+
+    @endpunkt("POST", "/api/paperless/abgleich")
+    async def paperless_abgleich(request: Request):
+        try:
+            await run_in_threadpool(ablage.einmal, True)
+        except paperless.PaperlessFehler as f:
+            raise paperless_fehler(f) from None
+        return await lesen(paperless.sicht)
+
+    @endpunkt("GET", "/api/paperless/dokumente")
+    async def paperless_suchen(request: Request):
+        q = Query(request.query_params)
+        for name in sorted(set(request.query_params) - {"suche", "seite"}):
+            q.fehler.append(fehler_eintrag(["query", name], "Unbekannter Parameter."))
+        try:
+            seite = int(request.query_params.get("seite", "1"))
+        except ValueError:
+            seite = 0
+        if not 1 <= seite <= 10000:
+            q.fehler.append(fehler_eintrag(["query", "seite"], "Ganze Zahl ab 1 erwartet."))
+        q.pruefen()
+        text = request.query_params.get("suche", "").strip()[:200]
+        return await paperless_ruf(lambda c: c.suchen(text, seite))
+
+    @endpunkt("GET", "/api/paperless/dokumente/{paperless_id:int}")
+    async def paperless_buchungen(request: Request):
+        return await lesen(paperless.buchungen_zu, pid(request, "paperless_id"))
+
+    @endpunkt("GET", "/api/dokumente/{dokument_id:int}/paperless")
+    async def dokument_in_paperless(request: Request):
+        """Weiterleitung zum Dokument in Paperless (Adresse aus den Einstellungen)."""
+        d = await lesen(dokumente.dokument_lesen, pid(request, "dokument_id"))
+        if d.get("paperless_id") is None:
+            raise ApiFehler(409, "dokument_im_ausgang", "Das Dokument ist noch nicht nach Paperless übertragen.")
+        try:
+            return RedirectResponse(await lesen(paperless.dokument_adresse, d["paperless_id"]), 307)
+        except paperless.PaperlessFehler as f:
+            raise paperless_fehler(f) from None
+
+    @endpunkt("POST", "/api/dokumente/aus-paperless", 201)
+    async def dokument_aus_paperless(request: Request):
+        d = json_koerper(await request.body())
+        if not isinstance(d, dict) or type(d.get("paperless_id")) is not int or not 1 <= d["paperless_id"] < 2 ** 53:
+            raise Validierungsfehler([fehler_eintrag(["body", "paperless_id"], "Ganze Zahl ab 1 erwartet.")])
+        if set(d) - {"paperless_id", "buchung_ids"}:
+            raise Validierungsfehler([fehler_eintrag(["body"], "Nur die Felder 'paperless_id' und 'buchung_ids'.")])
+        await lesen(dokumente._buchungen_pruefen, d.get("buchung_ids"))
+        info = await paperless_ruf(lambda c: c.dokument(d["paperless_id"]))
+        return await aendern("dokument_aus_paperless", mit_uhr(
+            lambda con, z: paperless.verweis_anlegen(con, d["paperless_id"], info, d["buchung_ids"], z)))
+
     @endpunkt("POST", "/api/dokumente", 201)
     async def dokument_hochladen(request: Request):
         q = Query(request.query_params)
@@ -2024,6 +2139,13 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         laden = bool(q.wahrheitswert("herunterladen"))
         q.pruefen()
         meta, daten = await lesen(dokumente.inhalt_lesen, pid(request, "dokument_id"))
+        if daten is None:   # D-357: Verweis – Kontor reicht den Inhalt aus Paperless durch
+            bekannt = meta["mime_typ"] in dokumente.TYPEN
+            typ, daten = await paperless_ruf(lambda c: c.inhalt(meta["paperless_id"], laden or bekannt))
+            if not bekannt:   # Vorschau (meist PDF); nur ungefährliche Typen eingebettet
+                typ = dokumente.anzeige_typ(typ)
+                return _inhalt_antwort(daten, "text/plain; charset=utf-8" if typ == "text/plain" else typ,
+                                       meta["dateiname"], dokumente.CSP_INHALT, laden or typ == "application/octet-stream")
         # E-Mails nie als Seite ausliefern (Anzeige über /mail); Bilder und PDF eingebettet
         typ = meta["mime_typ"] if meta["mime_typ"] != dokumente.MAIL else "application/octet-stream"
         return _inhalt_antwort(daten, typ, meta["dateiname"], dokumente.CSP_INHALT,
@@ -2033,6 +2155,8 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         meta, daten = await lesen(dokumente.inhalt_lesen, pid(request, "dokument_id"))
         if meta["mime_typ"] != dokumente.MAIL:
             raise ApiFehler(409, "keine_mail", "Das Dokument ist keine E-Mail.")
+        if daten is None:
+            daten = (await paperless_ruf(lambda c: c.inhalt(meta["paperless_id"], True)))[1]
         return meta, daten
 
     @endpunkt("GET", "/api/dokumente/{dokument_id:int}/mail")

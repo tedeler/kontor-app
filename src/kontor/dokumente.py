@@ -35,6 +35,8 @@ from .validierung import ApiFehler, Validierungsfehler, fehler_eintrag
 PDF, JPEG, PNG, WEBP, MAIL = "application/pdf", "image/jpeg", "image/png", "image/webp", "message/rfc822"
 TYPEN = (PDF, JPEG, PNG, WEBP, MAIL)
 QUELLEN = ("upload", "kamera", "mail")
+PAPERLESS = "paperless"   # D-357: Quelle eines Verweises auf ein vorhandenes Dokument in Paperless
+_MIT_VERWEIS = "SELECT d.*, p.paperless_id FROM dokument d LEFT JOIN dokument_paperless p ON p.dokument_id = d.id"
 _ENDUNG = {PDF: ".pdf", JPEG: ".jpg", PNG: ".png", WEBP: ".webp", MAIL: ".eml"}
 _VORGABE = {PDF: "Dokument", JPEG: "Foto", PNG: "Bild", WEBP: "Bild", MAIL: "E-Mail"}
 MAX_NAME = 200
@@ -99,6 +101,12 @@ def dateiname_saeubern(name: str | None, typ: str) -> str:
     return n
 
 
+def titel_saeubern(titel: str) -> str:
+    """D-357: Titel eines Dokuments in Paperless als Name in Kontor (ohne Steuerzeichen, ohne Endung nach Typ)."""
+    t = "".join(c for c in unicodedata.normalize("NFC", titel) if unicodedata.category(c)[0] != "C").strip()
+    return t[:MAX_NAME].rstrip() or "Dokument"
+
+
 def _passende_endungen(typ: str) -> set[str]:
     return {PDF: {".pdf"}, JPEG: {".jpg", ".jpeg"}, PNG: {".png"}, WEBP: {".webp"}, MAIL: {".eml"}}[typ]
 
@@ -113,6 +121,8 @@ def _fehler(code: str, meldung: str, status: int = 422) -> ApiFehler:
 def dokument_dict(r, buchung_ids: list[int] | None = None) -> dict:
     d = {"id": r["id"], "dateiname": r["dateiname"], "mime_typ": r["mime_typ"], "groesse": r["groesse"],
          "sha256": r["sha256"], "quelle": r["quelle"], "erstellt_am": r["erstellt_am"]}
+    if r["paperless_id"] is not None:   # D-357: nur an Verweisen (Formen von Dokumenten im Ausgang unverändert)
+        d["paperless_id"] = r["paperless_id"]
     if buchung_ids is not None:
         d["buchung_ids"] = buchung_ids
     return d
@@ -123,7 +133,7 @@ def formen(con, ids: list[int]) -> dict[int, dict]:
     aus = {}
     for teil in buch._stueckweise(sorted(set(ids))):
         ph = buch._platzhalter(len(teil))
-        for r in con.execute(f"SELECT * FROM dokument WHERE id IN ({ph})", teil):
+        for r in con.execute(f"{_MIT_VERWEIS} WHERE d.id IN ({ph})", teil):
             aus[r["id"]] = dokument_dict(r)
     return aus
 
@@ -133,16 +143,18 @@ def belege_je_buchung(con, buchung_ids: list[int]) -> dict[int, list[dict]]:
     aus: dict[int, list[dict]] = {}
     for teil in buch._stueckweise(buchung_ids):
         ph = buch._platzhalter(len(teil))
-        for r in con.execute("SELECT db.buchung_id, d.id, d.dateiname, d.mime_typ, d.groesse FROM dokument_buchung db"
-                             f" JOIN dokument d ON d.id = db.dokument_id WHERE db.buchung_id IN ({ph})"
+        for r in con.execute("SELECT db.buchung_id, d.id, d.dateiname, d.mime_typ, d.groesse, p.paperless_id"
+                             " FROM dokument_buchung db JOIN dokument d ON d.id = db.dokument_id"
+                             f" LEFT JOIN dokument_paperless p ON p.dokument_id = d.id WHERE db.buchung_id IN ({ph})"
                              " ORDER BY db.buchung_id, d.id", teil):
             aus.setdefault(r["buchung_id"], []).append(
-                {"id": r["id"], "dateiname": r["dateiname"], "mime_typ": r["mime_typ"], "groesse": r["groesse"]})
+                {"id": r["id"], "dateiname": r["dateiname"], "mime_typ": r["mime_typ"], "groesse": r["groesse"],
+                 **({"paperless_id": r["paperless_id"]} if r["paperless_id"] is not None else {})})
     return aus
 
 
 def _zeile(con, did: int):
-    r = con.execute("SELECT * FROM dokument WHERE id = ?", (buch.sichere_id(did),)).fetchone()
+    r = con.execute(f"{_MIT_VERWEIS} WHERE d.id = ?", (buch.sichere_id(did),)).fetchone()
     if r is None:
         raise buch.nicht_gefunden("Das Dokument")
     return r
@@ -158,8 +170,11 @@ def dokument_lesen(con, did: int) -> dict:
     return dokument_dict(r, _buchungen_von(con, r["id"]))
 
 
-def inhalt_lesen(con, did: int) -> tuple[dict, bytes]:
+def inhalt_lesen(con, did: int) -> tuple[dict, bytes | None]:
+    """Angaben und Bytes; bei einem Verweis (D-357) None: Der Inhalt liegt in Paperless."""
     r = _zeile(con, did)
+    if r["paperless_id"] is not None:
+        return dokument_dict(r), None
     daten = inhalt_bytes(con, r["sha256"])
     if daten is None:  # pragma: no cover - Inhalte werden nie gelöscht
         raise buch.nicht_gefunden("Der Inhalt des Dokuments")
@@ -184,7 +199,7 @@ def inhalt_speichern(con, roh: bytes) -> str:
 def dokumente_liste(con, buchung_id: int) -> list[dict]:
     buch.buchung_lesen(con, buchung_id)
     return [dokument_dict(r, _buchungen_von(con, r["id"])) for r in con.execute(
-        "SELECT d.* FROM dokument d JOIN dokument_buchung db ON db.dokument_id = d.id WHERE db.buchung_id = ?"
+        f"{_MIT_VERWEIS} JOIN dokument_buchung db ON db.dokument_id = d.id WHERE db.buchung_id = ?"
         " ORDER BY d.id", (buchung_id,)).fetchall()]
 
 
@@ -245,6 +260,8 @@ def loesen(con, did: int, buchung_id: int) -> dict:
 
 def umbenennen(con, did: int, dateiname) -> dict:
     r = _zeile(con, did)
+    if r["paperless_id"] is not None:
+        raise ApiFehler(409, "dokument_in_paperless", "Der Titel wird in Paperless geändert.")
     if not isinstance(dateiname, str) or not dateiname.strip():
         raise Validierungsfehler([fehler_eintrag(["body", "dateiname"], "Ein Dateiname ist erforderlich.")])
     con.execute("UPDATE dokument SET dateiname = ? WHERE id = ?", (dateiname_saeubern(dateiname, r["mime_typ"]),
@@ -263,15 +280,35 @@ def verwaiste_entfernen(con) -> None:
                 " WHERE db.dokument_id = dokument.id)")
 
 
+def _verweis_eintragen(con, f: dict) -> None:
+    pid = f.get("paperless_id")
+    if pid is None:
+        return
+    if con.execute("SELECT 1 FROM dokument_paperless WHERE paperless_id = ?", (pid,)).fetchone() is not None:
+        raise ApiFehler(409, "rueckgaengig_konflikt", "Zu diesem Dokument in Paperless gibt es inzwischen einen neuen Verweis.")
+    con.execute("INSERT INTO dokument_paperless (dokument_id, paperless_id) VALUES (?, ?)", (f["id"], pid))
+
+
+def zuruecksetzen(con, f: dict) -> None:
+    """Rückgängig einer Änderung am Dokument selbst: Name (D-135) und Übertragung nach Paperless (D-357)."""
+    if f["sha256"] is not None and inhalt_bytes(con, f["sha256"]) is None:
+        raise ApiFehler(409, "rueckgaengig_konflikt", "Der Inhalt des Dokuments liegt nur noch in Paperless.")
+    con.execute("UPDATE dokument SET dateiname = ?, sha256 = ? WHERE id = ?", (f["dateiname"], f["sha256"], f["id"]))
+    con.execute("DELETE FROM dokument_paperless WHERE dokument_id = ?", (f["id"],))
+    _verweis_eintragen(con, f)
+
+
 def einfuegen(con, f: dict) -> None:
     """Rückgängig: Dokument mit derselben ID wiederherstellen (Inhalt ist noch vorhanden)."""
     con.execute("INSERT INTO dokument (id, dateiname, mime_typ, groesse, sha256, quelle, erstellt_am)"
                 " VALUES (?, ?, ?, ?, ?, ?, ?)", (f["id"], f["dateiname"], f["mime_typ"], f["groesse"], f["sha256"],
                                                   f["quelle"], f["erstellt_am"]))
+    _verweis_eintragen(con, f)
 
 
 BEZUG_SQL = (
-    "SELECT 1 FROM dokument d WHERE NOT EXISTS (SELECT 1 FROM dokument_inhalt i WHERE i.sha256 = d.sha256)",
+    "SELECT 1 FROM dokument d WHERE EXISTS (SELECT 1 FROM dokument_inhalt i WHERE i.sha256 = d.sha256)"
+    " = EXISTS (SELECT 1 FROM dokument_paperless p WHERE p.dokument_id = d.id)",   # D-357: genau eins von beiden
     "SELECT 1 FROM dokument_buchung x WHERE NOT EXISTS (SELECT 1 FROM dokument d WHERE d.id = x.dokument_id)",
     "SELECT 1 FROM dokument_buchung x WHERE NOT EXISTS (SELECT 1 FROM buchung b WHERE b.id = x.buchung_id)",
 )

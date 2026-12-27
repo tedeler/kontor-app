@@ -63,6 +63,7 @@ _TABELLEN = {
     "kredit_abgleich": ("kredit", "kredit_id"),
     "postfach": ("postfach", "id"),
     "dokument": ("dokument", "id"),
+    "dokument_paperless": ("dokument", "dokument_id"),   # D-357
     "dokument_buchung": ("buchung", "buchung_id"),
     "erwartung": ("erwartung", "id"),
     "erwartung_wiederholung": ("erwartung", "erwartung_id"),
@@ -109,6 +110,7 @@ BESCHREIBUNG = {
     "postfach_loeschen": "Postfach gelöscht",
     "dokument_anhaengen": "Dokument angehängt", "dokument_aus_mail": "E-Mail als Dokument angehängt",
     "dokument_verknuepfen": "Dokument mit Buchung verknüpft", "dokument_loesen": "Dokument von Buchung gelöst",
+    "dokument_archivieren": "Dokumente nach Paperless übertragen", "dokument_aus_paperless": "Dokument aus Paperless verknüpft",
     "dokument_umbenennen": "Dokument umbenannt", "dokument_loeschen": "Dokument gelöscht",
     "erwartung_erkennen": "Bestell- und Zahlungsmails erkannt", "erwartung_zuordnen": "Erwartete Zahlung zugeordnet",
     "erwartung_loesen": "Zuordnung einer erwarteten Zahlung gelöst", "erwartung_anlegen": "Erwartete Zahlung angelegt",
@@ -515,7 +517,7 @@ def kuerzen(con, grenze: str, bis_id: int) -> int:
             con.execute(f"DELETE FROM aenderung WHERE id IN ({ph})", teil)
         con.execute("INSERT INTO meta (schluessel, wert) VALUES ('protokoll_gekuerzt_bis', ?) ON CONFLICT(schluessel)"
                     " DO UPDATE SET wert = excluded.wert", (bis,))
-        con.execute("DELETE FROM dokument_inhalt WHERE sha256 NOT IN (SELECT sha256 FROM dokument)"
+        con.execute("DELETE FROM dokument_inhalt WHERE sha256 NOT IN (SELECT sha256 FROM dokument WHERE sha256 IS NOT NULL)"
                     " AND sha256 NOT IN (SELECT roh_sha256 FROM mail_nachricht WHERE roh_sha256 IS NOT NULL)"
                     " AND NOT EXISTS (SELECT 1 FROM aenderung_eintrag e WHERE e.objekt = 'dokument'"
                     " AND (instr(e.vorher, dokument_inhalt.sha256) > 0 OR instr(e.nachher, dokument_inhalt.sha256) > 0))")
@@ -687,7 +689,7 @@ def _schritt(con, aid: int) -> set[tuple[str, int]]:
                             (v["name"], v["name"].casefold(), v["extern_id"], v["id"]))
                 continue
             if objekt == "dokument" and e["nachher"] is not None:
-                con.execute("UPDATE dokument SET dateiname = ? WHERE id = ?", (v["dateiname"], v["id"]))
+                dokumente.zuruecksetzen(con, v)
                 continue
             _einfuegen(con, objekt, v)
     r = con.execute("SELECT kennungen_neu, kennungen_weg FROM aenderung WHERE id = ?", (aid,)).fetchone()

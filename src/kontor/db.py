@@ -18,7 +18,7 @@ from .text import norm
 
 _log = logging.getLogger("kontor.db")
 
-SCHEMA_VERSION = 21
+SCHEMA_VERSION = 22
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -441,12 +441,31 @@ CREATE TABLE IF NOT EXISTS dokument_inhalt (
 CREATE TABLE IF NOT EXISTS dokument (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     dateiname TEXT NOT NULL CHECK (length(dateiname) BETWEEN 1 AND 200),
-    mime_typ TEXT NOT NULL CHECK (mime_typ IN ('application/pdf','image/jpeg','image/png','image/webp',
-                                               'message/rfc822')),
-    groesse INTEGER NOT NULL CHECK (groesse > 0),
-    sha256 TEXT NOT NULL REFERENCES dokument_inhalt(sha256),
-    quelle TEXT NOT NULL CHECK (quelle IN ('upload','kamera','mail')),
+    mime_typ TEXT NOT NULL CHECK (length(mime_typ) BETWEEN 1 AND 100),
+    groesse INTEGER NOT NULL CHECK (groesse >= 0),
+    sha256 TEXT REFERENCES dokument_inhalt(sha256),
+    quelle TEXT NOT NULL CHECK (quelle IN ('upload','kamera','mail','paperless')),
     erstellt_am TEXT NOT NULL
+);
+-- D-357: Verweis auf ein Dokument in Paperless-ngx (Teil der Objektart dokument). Mit Verweis hat das Dokument
+-- keinen Inhalt in Kontor (sha256 NULL); ohne Verweis liegt es im Ausgang und wartet auf die Übertragung.
+CREATE TABLE IF NOT EXISTS dokument_paperless (
+    dokument_id INTEGER PRIMARY KEY REFERENCES dokument(id) ON DELETE CASCADE,
+    paperless_id INTEGER NOT NULL UNIQUE CHECK (paperless_id > 0)
+);
+-- Betriebszustand der Übertragung und der in Paperless gesetzten Links: nie protokolliert, nie gesichert.
+CREATE TABLE IF NOT EXISTS paperless_auftrag (
+    dokument_id INTEGER PRIMARY KEY,
+    kennung TEXT,
+    gestartet REAL,
+    fehler TEXT,
+    versuche INTEGER NOT NULL DEFAULT 0,
+    naechster REAL NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS paperless_link (
+    paperless_id INTEGER PRIMARY KEY,
+    feld TEXT NOT NULL,
+    url TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS dokument_buchung (
     dokument_id INTEGER NOT NULL REFERENCES dokument(id) ON DELETE CASCADE,
@@ -680,6 +699,7 @@ def _migrieren(con: sqlite3.Connection) -> None:
         con.execute("CREATE INDEX IF NOT EXISTS vorschlag_regel ON vorschlag(regel_id)")
     _regel_kategorie_optional(con)
     _erwartung_anbieter_frei(con)
+    _dokument_verweise(con)
     _zugeordnete_vorlaeufig(con)
     _split_memos_bereinigen(con)
     from . import bankumsatz
@@ -754,6 +774,28 @@ def _erwartung_anbieter_frei(con: sqlite3.Connection) -> None:
     con.execute("DELETE FROM sqlite_sequence WHERE name IN ('erwartung', 'erwartung_neu')")
     if zaehler is not None:
         con.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('erwartung', ?)", (zaehler["seq"],))
+
+
+def _dokument_verweise(con: sqlite3.Connection) -> None:
+    """Schema 22 (D-357): Ein Dokument kann ein Verweis ohne Inhalt sein (``sha256`` NULL, weitere Typen, Quelle
+    ``paperless``). Tabelle neu aufbauen; das Löschen der alten räumt die Verknüpfungen per Fremdschlüssel ab, sie
+    werden deshalb gemerkt und wieder eingetragen."""
+    sql = con.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'dokument'").fetchone()["sql"]
+    if "'paperless'" in sql:
+        return
+    spalten = "id, dateiname, mime_typ, groesse, sha256, quelle, erstellt_am"
+    verknuepft = [tuple(r) for r in con.execute("SELECT dokument_id, buchung_id FROM dokument_buchung")]
+    zaehler = con.execute("SELECT seq FROM sqlite_sequence WHERE name = 'dokument'").fetchone()
+    neu = SCHEMA[SCHEMA.index("CREATE TABLE IF NOT EXISTS dokument ("):]
+    con.execute(neu[:neu.index(";")].replace("IF NOT EXISTS dokument", "dokument_neu", 1))
+    con.execute(f"INSERT INTO dokument_neu ({spalten}) SELECT {spalten} FROM dokument")
+    con.execute("DROP TABLE dokument")
+    con.execute("ALTER TABLE dokument_neu RENAME TO dokument")
+    con.execute("CREATE INDEX IF NOT EXISTS dokument_sha256 ON dokument(sha256)")
+    con.execute("DELETE FROM sqlite_sequence WHERE name IN ('dokument', 'dokument_neu')")
+    if zaehler is not None:   # vergebene IDs nicht wiederverwenden
+        con.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('dokument', ?)", (zaehler["seq"],))
+    con.executemany("INSERT OR IGNORE INTO dokument_buchung (dokument_id, buchung_id) VALUES (?, ?)", verknuepft)
 
 
 def jetzt_utc() -> str:

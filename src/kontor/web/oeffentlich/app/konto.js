@@ -13,6 +13,7 @@ import {
 import { kategorienBaum, langeBeruehrung, ziehbar } from "./baum.js";
 import { warumAbschnitt } from "./lernerklaerung.js";
 import { ablageEinrichten, betrachter, dateiWaehlen, detailsAbschnitt, mailDialog } from "./dokumente.js";
+import { paperlessDialog } from "./paperless.js";
 import { AusdruckEingabe, markiert, sprache } from "./ausdruck.js";
 import { Baukasten, ausdruckFeld, baukastenAusBaum, regelEditor } from "./regeleditor.js";
 import { zweckZerlegen } from "./zweck.js";
@@ -3159,6 +3160,8 @@ class Kontoansicht {
       { tid: "km-dokument-anhaengen", kuerzel: "m", text: "Dokument anhängen…", tun: () => dateiWaehlen(ids) },
       oberflaeche.istMobil() ? { tid: "km-dokument-foto", text: "Foto aufnehmen…", tun: () => dateiWaehlen(ids, { kamera: true }) } : null,
       { tid: "km-dokument-mail", kuerzel: "⇧M", text: "E-Mail anhängen…", tun: () => mailDialog(ids, ausloeser) },
+      { tid: "km-dokument-paperless", text: "Aus Paperless wählen…",
+        tun: () => paperlessDialog(ids, ausloeser, eine && b && b.empfaenger ? b.empfaenger.name : "") },
       { tid: "km-dokumente-ansehen", text: "Dokumente ansehen", aktiv: !!(b && b.belege && b.belege.length),
         tun: () => betrachter(b.belege, 0, ausloeser) },
       // Verschieben nur mit gehaltener Alt-Taste, auf dem Handy im Menü (D-160)

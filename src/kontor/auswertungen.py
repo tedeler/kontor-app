@@ -232,7 +232,7 @@ def vorschau(con, tage: int, konto_ids: list[int], heute: str) -> dict:
     menge = set(gewaehlt)
     ende = h + dt.timedelta(days=tage)
     serien = _serien(con, menge, h, umbuchungen=True)
-    # D-357: Raten eines aktiven Kredits kommen aus seinem Tilgungsplan (Schlussrate, Ende), nicht aus der Serie
+    # D-358: Raten eines aktiven Kredits kommen aus seinem Tilgungsplan (Schlussrate, Ende), nicht aus der Serie
     darlehen = [k for k in kredite.kredite_liste(con) if k["aktiv"]]
     raten = {z["buchung_id"] for k in darlehen for z in k["zuordnungen"]}
     ereignisse = []

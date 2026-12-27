@@ -241,7 +241,7 @@ Parameter 200.
   wie bisher `uebrig` („Übrig“) bzw. `bestand` („Aus dem Bestand“) aus; `summe` = Summe der Quellen = Summe der Ziele.
 - `einnahmen` und `ausgaben` bleiben die Summen der Kategorien.
 
-**Vorschau: Kreditraten (D-357).** Künftige Raten aktiver Kredite (`quelle: "kredit"`) sind die Zeilen ihres
+**Vorschau: Kreditraten (D-358).** Künftige Raten aktiver Kredite (`quelle: "kredit"`) sind die Zeilen ihres
 Tilgungsplans mit Fälligkeit nach heute bis zum Ende der Vorschau, ohne schon zugeordnete Fälligkeiten und ohne
 Zeilen mit Rate 0. Die Schlussrate zählt mit ihrem Betrag, danach folgt nichts mehr. Eine wiederkehrende Zahlung, deren
 letzte Buchung eine zugeordnete Rate eines aktiven Kredits ist, erscheint nicht zusätzlich. Sind die Raten nicht

@@ -4039,7 +4039,19 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   („Kommentare“ mit allen Kommentaren, sonst „keine“).
 - Anlegen, Ändern und Löschen wirken sofort im Blatt (D-289).
 
-## 65. Kredite bearbeiten, Raten zuordnen (Feature `kredit-bearbeiten`, D-357, ergänzt 13.4)
+## 65. Dokumente in Paperless (Feature `paperless`, D-357, ergänzt 28)
+
+- **Einzelheiten, Kontextmenü:** „Aus Paperless…“ (`dokument-paperless`, `km-dokument-paperless` nach „E-Mail anhängen…“) öffnet
+  `paperless-auswahl-dialog` mit Suche (`paperless-suche`, vorbelegt mit dem Empfänger; ohne Treffer die neuesten) und Liste
+  (`paperless-dokument-<id>`). Dokumente im Ausgang tragen „noch in Kontor“ (`dokument-ausgang-<id>`).
+- **Betrachter:** Verweise haben „In Paperless öffnen“ (`betrachter-paperless`). Lässt sich der Inhalt nicht laden, steht der
+  Grund im Betrachter (`betrachter-fehler`).
+- **Einstellungen, „Daten und Sicherung“:** Abschnitt `paperless` mit `data-zustand` (`ok`, `offen`, `fehler`), Stand
+  (`paperless-stand`), abgelehnten Dokumenten, „Jetzt übertragen“ (`paperless-abgleich`) und Fenster `paperless-dialog`. Liegen beim
+  ersten Einrichten schon Dokumente in Kontor, fragt „Speichern“ nach, bevor sie übertragen werden.
+- **Seite `/paperless/<id>`** (`seite-paperless`): Ziel des Links in Paperless (`paperless.md` 4).
+
+## 66. Kredite bearbeiten, Raten zuordnen (Feature `kredit-bearbeiten`, D-358, ergänzt 13.4)
 
 - **Liste:** `kredit-<id>` zeigt die gebuchte Restschuld (`data-feld="restschuld"`, `kredite.md` 2.4) und trägt
   `data-aktiv` (`ja`/`nein`); inaktive Kredite sind mit „inaktiv“ gekennzeichnet.

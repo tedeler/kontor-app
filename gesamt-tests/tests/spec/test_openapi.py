@@ -81,7 +81,7 @@ OPERATIONEN_M9 = {("get", "/api/sicherung"), ("post", "/api/sicherung/einspielen
                   ("post", "/api/geraet/hintergrund"), ("post", "/api/geraet/vordergrund")}
 
 OPERATIONEN_M5 = {
-    ("get", "/api/kredite/stand"),  # D-357
+    ("get", "/api/kredite/stand"),  # D-358
     ("get", "/api/kredite"), ("post", "/api/kredite"), ("post", "/api/kredite/tilgungsplan"),
     ("get", "/api/kredite/{kredit_id}"), ("patch", "/api/kredite/{kredit_id}"), ("delete", "/api/kredite/{kredit_id}"),
     ("get", "/api/kredite/{kredit_id}/plan"), ("post", "/api/kredite/{kredit_id}/zuordnen"),
@@ -174,7 +174,12 @@ OPERATIONEN_D340 = {("get", f"/api/berichte/{n}") for n in ("trends", "prognose"
 # Feature kommentare (D-354): Kommentare an Buchungen
 OPERATIONEN_D354 = {("post", "/api/buchungen/{buchung_id}/kommentare"), ("post", "/api/buchungen/mehrfach/kommentar"),
                     ("patch", "/api/kommentare/{kommentar_id}"), ("delete", "/api/kommentare/{kommentar_id}")}
-ERWARTETE_OPERATIONEN = (OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
+# D-357 (paperless.md 5)
+OPERATIONEN_D357 = {("get", "/api/paperless"), ("put", "/api/paperless"), ("delete", "/api/paperless"),
+                    ("post", "/api/paperless/pruefen"), ("post", "/api/paperless/abgleich"),
+                    ("get", "/api/paperless/dokumente"), ("get", "/api/paperless/dokumente/{paperless_id}"),
+                    ("post", "/api/dokumente/aus-paperless"), ("get", "/api/dokumente/{dokument_id}/paperless")}
+ERWARTETE_OPERATIONEN = (OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
                          | OPERATIONEN_M5 | OPERATIONEN_M6 | OPERATIONEN_M7 | OPERATIONEN_M8 | OPERATIONEN_M12
                          | OPERATIONEN_M13 | OPERATIONEN_M15 | OPERATIONEN_M16 | OPERATIONEN_M18
                          | OPERATIONEN_M19 | OPERATIONEN_M20 | OPERATIONEN_M23 | OPERATIONEN_M25 | OPERATIONEN_M27
@@ -802,8 +807,8 @@ def test_m18_schemas(dok):
     s = dok["components"]["schemas"]
     assert tuple(map(int, dok["info"]["version"].split("."))) >= (2, 15, 0)
     felder = {"id", "dateiname", "mime_typ", "groesse", "sha256", "quelle", "erstellt_am"}
-    assert set(s["DokumentZustand"]["required"]) == set(s["DokumentZustand"]["properties"]) == felder
-    assert set(s["Dokument"]["required"]) == set(s["Dokument"]["properties"]) == felder | {"buchung_ids"}
+    assert set(s["DokumentZustand"]["required"]) == set(s["DokumentZustand"]["properties"]) - {"paperless_id"} == felder
+    assert set(s["Dokument"]["required"]) == set(s["Dokument"]["properties"]) - {"paperless_id"} == felder | {"buchung_ids"}
     assert s["Dokumenttyp"]["enum"] == ["application/pdf", "image/jpeg", "image/png", "image/webp", "message/rfc822"]
     assert set(s["DokumentGeloest"]["required"]) == {"dokument_id", "buchung_ids", "geloescht"}
     assert set(s["MailAnsicht"]["required"]) == set(s["MailAnsicht"]["properties"]) == {
@@ -828,7 +833,9 @@ def test_m18_schemas(dok):
     gut = {"id": 1, "dateiname": "Beleg.pdf", "mime_typ": "application/pdf", "groesse": 9, "sha256": "0" * 64,
            "quelle": "upload", "erstellt_am": "2024-06-30T12:00:00Z", "buchung_ids": [1]}
     assert v.is_valid(gut)
-    for falsch in ({"buchung_ids": []}, {"mime_typ": "image/gif"}, {"quelle": "scanner"}, {"groesse": 0},
+    # D-357: Verweis auf Paperless (freier Typ, ohne Inhalt in Kontor)
+    assert v.is_valid({**gut, "mime_typ": "image/tiff", "sha256": None, "quelle": "paperless", "paperless_id": 3})
+    for falsch in ({"buchung_ids": []}, {"mime_typ": ""}, {"quelle": "scanner"}, {"groesse": -1}, {"paperless_id": 0},
                    {"dateiname": ""}, {"dateiname": "x" * 201}, {"sha256": "A" * 64}):
         assert not v.is_valid({**gut, **falsch}), falsch
 
@@ -881,7 +888,7 @@ def test_m20_schemas(dok):
     assert set(s["Kandidat"]["required"]) == {"id", "datum", "betrag", "konto_id", "konto", "empfaenger",
                                               "verwendungszweck", "kennung_passt", "betrag_gleich", "anbieter_passt",
                                               "abstand_tage"}
-    assert s["Aenderungsquelle"]["enum"][-1] == "mail" and s["Objektart"]["enum"][-1] == "erwartung"
+    assert s["Aenderungsquelle"]["enum"][-2:] == ["mail", "paperless"] and s["Objektart"]["enum"][-1] == "erwartung"
     assert s["Benachrichtigung"]["properties"]["art"]["enum"][-1] == "erwartung_ueberfaellig"
     v = Draft202012Validator({**s["AbgleichErgebnis"], "components": dok["components"]})
     assert v.is_valid({"neu": 1, "ergaenzt": 0, "storniert": 0, "zugeordnet": 2, "gemeldet": 0}) and v.is_valid({})

@@ -1,0 +1,89 @@
+# Dokumente in Paperless-ngx (Feature `paperless`, D-357)
+
+Belege liegen in Paperless-ngx. Kontor hält je Dokument nur einen **Verweis**; in Paperless steht am Dokument ein Link
+zurück zu den Buchungen. Ergänzt `dokumente.md` (M18): Objekt, Verknüpfungen und Endpunkte bleiben, soweit hier nichts
+anderes steht. Core-Tests: `tests/core/test_paperless.py`.
+
+## 1. Verweis und Ausgang
+
+- Ein Dokument ist entweder ein **Verweis** (`paperless_id`, `sha256 = null`, kein Inhalt in Kontor) oder es liegt im
+  **Ausgang** (Inhalt und `sha256` in Kontor, ohne `paperless_id`) und wartet auf die Übertragung.
+- `Dokument`, seine Protokollform und `Beleg` tragen `paperless_id` nur an Verweisen. Zu einer Nummer in Paperless gibt es
+  höchstens einen Verweis; er kann an mehreren Buchungen hängen.
+- `quelle` ist zusätzlich `paperless` (vorhandenes Dokument aus Paperless verknüpft). `mime_typ` ist dann frei,
+  `dateiname` der Titel in Paperless, `groesse` 0, wenn Paperless keine nennt.
+- Alles, was in Kontor angehängt wird (Datei, Foto, E-Mail, Mails über die Bestellnummer, erwartete Zahlungen), beginnt im
+  Ausgang. Ohne eingerichtetes Paperless bleibt es dort. Das gilt ebenso für den Bestand früherer Versionen.
+
+## 2. Einrichtung
+
+Betriebszustand der Instanz: nie in Protokoll oder Sicherung, nie in der Kopie für die Testinstanz.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `url` | Adresse, unter der der Server von Kontor Paperless erreicht (http oder https, ohne Zugangsdaten und Abfrageteil) |
+| `token` | API-Token; nur im Geheimnisspeicher, nie in Antworten, Logs oder Fehlermeldungen |
+| `kontor_url` | Adresse von Kontor für die Links in Paperless; Vorgabe `KONTOR_OEFFENTLICHE_URL`, sonst Pflicht |
+| `link_url` | Adresse von Paperless im Browser, wenn sie von `url` abweicht |
+| `feld` | Name des benutzerdefinierten Felds (Typ URL) in Paperless, Vorgabe „Kontor“; Kontor legt es bei Bedarf an |
+
+- Ohne `token` bleibt das gespeicherte, aber nur bei unveränderter `url` (sonst 422): Das Token geht nie an eine andere Adresse.
+- `DELETE` entfernt nur die Verbindung; Verweise und Links in Paperless bleiben.
+- Im Mock-Modus steht statt der Verbindung ein nachgebildetes Paperless in einer Datei neben der Mock-Datenbank (kein Netz).
+
+## 3. Übertragung
+
+Läuft im Hintergrund, sobald etwas ansteht, und mit `POST /api/paperless/abgleich` sofort. Je Dokument im Ausgang:
+
+1. Liegt dieselbe Datei schon in Paperless (Prüfsumme), wird sie nicht erneut hochgeladen.
+2. Sonst hochladen und die Verarbeitung abwarten (höchstens zehn Dateien gleichzeitig). Meldet Paperless eine Dublette, gilt
+   das vorhandene Dokument.
+3. Prüfsumme des Originals in Paperless vergleichen. Nur wenn sie stimmt, wird das Dokument zum Verweis: Änderung
+   `dokument_archivieren`, Quelle `paperless`, eine je Lauf. Gibt es den Verweis schon, übernimmt er die Buchungen.
+
+Der Inhalt bleibt in der Datenbank, bis das Protokoll gekürzt ist (`protokoll.md` 26); bis dahin geht Rückgängig, das
+Dokument liegt danach wieder im Ausgang.
+
+**Nichts geht verloren:** Ist Paperless nicht erreichbar, lehnt es die Datei ab oder weicht die Prüfsumme ab, bleibt der
+Inhalt in Kontor und lesbar. Abgelehnte Dateien versucht Kontor nach 1, 10, 60 Minuten und dann alle 6 Stunden erneut.
+E-Mails (`.eml`) nimmt Paperless nur mit Tika und Gotenberg an.
+
+## 4. Link zur Buchung
+
+- Jedes verknüpfte Dokument trägt in Paperless im Feld `feld` den Link `<kontor_url>/paperless/<paperless_id>`. Er bleibt
+  gleich, wenn Buchungen dazukommen, wegfallen oder verschoben werden.
+- Hängt ein Dokument an keiner Buchung mehr, entfernt Kontor nur diesen Eintrag. Übrige Felder bleiben immer unverändert;
+  Kontor löscht in Paperless nie ein Dokument.
+- Die Seite `/paperless/<id>` führt bei genau einer Buchung direkt ins Kontoblatt, sonst listet sie die Buchungen.
+
+## 5. Endpunkte
+
+| Endpunkt | Wirkung |
+| --- | --- |
+| `GET`/`PUT`/`DELETE /api/paperless` | Einstellungen und Stand (ohne Token) |
+| `POST /api/paperless/pruefen` | Verbindung prüfen: `{ok, fehler}`; mit Körper wie `PUT` die übergebenen Werte |
+| `POST /api/paperless/abgleich` | sofort übertragen, auch zuvor Abgelehntes; Antwort wie `GET` |
+| `GET /api/paperless/dokumente?suche=&seite=` | Dokumente in Paperless (Titel und Inhalt), 25 je Seite, neueste zuerst |
+| `GET /api/paperless/dokumente/{paperless_id}` | Verweis und Buchungen zu einer Nummer; ohne Buchung 404 |
+| `POST /api/dokumente/aus-paperless` | `{paperless_id, buchung_ids}` → 201 `Dokument`; Änderung `dokument_aus_paperless` |
+| `GET /api/dokumente/{id}/paperless` | 307 zum Dokument in Paperless; im Ausgang 409 `dokument_im_ausgang` |
+
+Geändert: `GET …/inhalt` und `…/mail…` holen den Inhalt eines Verweises aus Paperless. Für die Typen aus `dokumente.md` 1.2 ist
+das immer das Original, für andere die Vorschau (beim Herunterladen das Original). `PATCH /api/dokumente/{id}` an einem
+Verweis → 409 `dokument_in_paperless`.
+
+Fehlercodes: 409 `paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`; 404 `paperless_unbekannt`; 502
+`paperless_nicht_erreichbar`, `paperless_anmeldung`, `paperless_rechte`, `paperless_adresse`, `paperless_antwort`, `paperless_feld`.
+Nur je Dokument im Stand (`abgelehnt`): `paperless_typ`, `paperless_abgelehnt`, `paperless_verarbeitung`, `paperless_papierkorb`,
+`paperless_abweichend`.
+
+## 6. Sicherung
+
+Schemaversion 14, Tabelle `dokument_paperless`. Gesichert sind Verweise und der Inhalt dessen, was noch im Ausgang liegt.
+**Die Dokumente selbst sichert Paperless**, nicht Kontor.
+
+## 7. Grenzen
+
+- Unterstützt sind Paperless-ngx 2.14 bis 3.x; geprüft gegen eine Attrappe nach deren Quelltext, nicht gegen eine echte Instanz.
+- Der Titel wird beim Verknüpfen übernommen und danach nicht nachgeführt.
+- Keine Vorschläge, welches Dokument zu welcher Buchung passt; Betrag und Zahldatum schreibt Kontor nicht nach Paperless.

@@ -84,6 +84,7 @@ def _als_version_11(datei: bytes, tmp_path) -> bytes:
     con = sqlite3.connect(p)
     con.execute("DROP TABLE konto_inhaber")
     con.execute("DROP TABLE IF EXISTS buchung_kommentar")   # ab Schemaversion 13 (D-354)
+    con.execute("DROP TABLE IF EXISTS dokument_paperless")   # ab Schemaversion 14 (D-357)
     con.commit()
     con.execute("VACUUM")
     con.close()

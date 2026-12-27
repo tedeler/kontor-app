@@ -127,7 +127,7 @@ Eine Änderung `kredit_anlegen` (Kredit, ggf. Anfangsbuchung und Konto
   `zuordnungen` und `abgleiche` (≠ null) existiert, `konto_id` ist über alle
   Kredite eindeutig.
 
-### 2.4 Gebuchte Restschuld (D-357)
+### 2.4 Gebuchte Restschuld (D-358)
 
 `GET /api/kredite/stand` → je Kredit (nach `id`) `KreditStand = {kredit_id,
 stichtag, restschuld, restschuld_stand_datum}`: `stichtag` = heute (App-Uhr),

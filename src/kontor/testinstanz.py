@@ -58,7 +58,7 @@ _BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$")
 # Tabellen, deren Inhalt die Testinstanz nie bekommt (nur falls in dieser Schemaversion vorhanden)
 _LEEREN = ("geheimnis", "geheimnis_huelle", "tan_anforderung")
 # Betriebszustand in ``meta``, der zum echten Bankzugang gehört
-_META_ENTFERNEN = ("bank!_fints!_%", "bank!_diagnose")
+_META_ENTFERNEN = ("bank!_fints!_%", "bank!_diagnose", "paperless%")
 
 
 class TestinstanzFehler(Exception):

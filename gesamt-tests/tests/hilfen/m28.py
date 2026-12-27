@@ -19,7 +19,7 @@ MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August"
 KM_REIHENFOLGE = ["km-kategorie", "km-tags", "km-splitten", "km-dublette", "km-vorschlag-annehmen",
                   "km-vorschlag-ablehnen", "km-bearbeiten", "km-status", "km-bestaetigen", "km-sonderposten",
                   "km-filter", "km-mehrfach", "km-nachweis", "km-gegenbuchung", "km-dokument-anhaengen",
-                  "km-dokument-mail", "km-dokumente-ansehen", "km-teilen", "km-loeschen"]
+                  "km-dokument-mail", "km-dokument-paperless", "km-dokumente-ansehen", "km-teilen", "km-loeschen"]
 
 
 def abfrage(seite) -> dict[str, list[str]]:

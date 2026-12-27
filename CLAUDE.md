@@ -85,6 +85,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `src/kontor/nachweis.py` | Feature nachweis-pdf (D-303): Nachweis markierter Buchungen eines Bankkontos als PDF im Stil eines Kontoauszugs (`erstellen`, `angaben`, `hinweis` = Vergleich mit dem Bankumsatz), nur lesend; Download über `nachweisErstellen` in `app/konto.js` (ohne Dialog, D-316). `bankumsatz.py`: Umsätze, wie die Bank sie lieferte, je Kennung (Tabelle `bank_umsatz`, Betriebszustand, von `sync` gefüllt) |
 | `src/kontor/kategorienuebersicht.py` | Feature kategorien-uebersicht (D-311): Beträge je Kategorie für die Kategorienseite (`GET /api/kategorien/uebersicht`), nur lesend; Seite `app/kategorien.js` (Kennzahlen, Suche, Zeitraum, Sortierung), Baum mit Werten in `kategorienBaum` (`baum.js`). Der Nachweis (`nachweis.py`) nimmt seit D-311 auch Kategorien |
 | `src/kontor/kommentare.py` | Feature kommentare (D-354): Kommentare an Buchungen (Tabelle `buchung_kommentar`, Teil der Objektart `buchung`; Feld `kommentare` nur, wenn vorhanden); Oberfläche `kommentar…` in `app/konto.js` |
+| `src/kontor/paperless.py`, `plugins/paperless.py` | Feature paperless (D-357): Dokumente als Verweise auf Paperless-ngx; `PaperlessDienst` (Ausgang, Links, Hintergrundlauf), Zugriff über HTTP bzw. `MockPaperless`; Oberfläche `app/paperless.js` |
 | `src/kontor/sicherung.py` | M9: Datensicherung (eigenes Schema der Sicherungsdatei `SPALTEN`, Version `SCHEMAVERSION`), Prüfung nach sicherung.md 5.1, Inhaltsprüfung in einer App-Datenbank im Arbeitsspeicher, Probelauf, Einspielen |
 | `src/kontor/anbieter/` | D-230: Anbieter-Beschreibungen für den Mail-Abgleich (`amazon.toml`, `paypal.toml`, Zusatzdateien aus `anbieter_verzeichnis`); `__init__.py` liest, prüft und wertet sie aus; Format in `ANBIETER.md`. Änderungen an den mitgelieferten Dateien gegen `tests/test_anbieter_eigen.py` prüfen (Vergleich mit `tests/referenz_mailerkennung.py`) |
 | `src/kontor/kontonamen.py` | Sammelbranch sammel3 (D-218): Kontonamen je Ebene eindeutig – `pruefen` (409 `konto_existiert`, aufgerufen am Ende von `protokoll.protokolliert`), `bereinigen` (Altbestand, Importe, Sicherung), `freier_name` |
@@ -265,6 +266,14 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   `dokumente.spiegel_roh(con, zeile)` (Zeile mit `roh`, `roh_verfahren`, `roh_sha256`) liefern die Originalbytes.
   Schreiben nur über `dokumente.inhalt_speichern` bzw. `dokumente.spiegel_packen`.
 - Wer eine gespiegelte Mail als Dokument anlegt, ruft danach `dokumente.spiegel_verweisen` auf (keine zweite Kopie).
+
+## Hinweise zu Paperless (Feature `paperless`, D-357)
+
+- Ein Dokument hat genau eins: `sha256` (im Ausgang) oder eine Zeile in `dokument_paperless` (Verweis). Wer Inhalte braucht,
+  rechnet bei `dokumente.inhalt_lesen` mit `None` und holt sie über `paperless_ruf` (Netz, nie in einer offenen Transaktion).
+- In Abfragen mit `NOT IN (SELECT sha256 FROM dokument)` die `NULL` ausschließen, sonst trifft die Bedingung nie.
+- Neue Fehler nur als feste Codes in `PaperlessFehler.TEXTE`; `JE_DOKUMENT` trennt Ablehnungen einzelner Dateien von
+  Verbindungsfehlern. In Paperless nie ein Dokument löschen.
 
 ## Hinweise zu den Einstellungen (Feature `einstellungen`, D-207)
 

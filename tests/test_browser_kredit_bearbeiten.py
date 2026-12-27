@@ -1,4 +1,4 @@
-"""Browser-Rauchtest (D-357): Kredit anlegen mit Zinsmethode und Sondertilgung, bearbeiten, vorhandene Raten zuordnen,
+"""Browser-Rauchtest (D-358): Kredit anlegen mit Zinsmethode und Sondertilgung, bearbeiten, vorhandene Raten zuordnen,
 gebuchte Restschuld, deaktivieren und löschen. Nur Mock-Modus, synthetische Daten."""
 
 from __future__ import annotations

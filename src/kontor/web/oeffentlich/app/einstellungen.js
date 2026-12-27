@@ -9,6 +9,7 @@
 import { abfrage, aktion, anmeldung, api, erfolgsmeldung, h, melde, oberflaeche, passt, tid, zeitText } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
 import { layoutZuruecksetzen } from "./konto.js";
+import { paperlessAbschnitt, paperlessStand } from "./paperless.js";
 import { bankzugangAbschnitt } from "./bankzugang.js";
 
 export const BEREICHE = [
@@ -45,6 +46,7 @@ const VERZEICHNIS = [
   ["sicherheit", "schutz", "Schutz der Geheimnisse", "verschluesselung sperren entsperren gemerkte pin login-passwort"],
   ["daten", "sicherungspunkte", "Sicherungspunkte (stündlich, zurück und vorwärts)", "backup wiederherstellen rollback restore stündlich zeitpunkt"],
   ["daten", "share", "Sicherung auf einem Share (SMB, NAS)", "smb nas netzlaufwerk freigabe netzwerk samba fritzbox kopie extern zweites geraet"],
+  ["daten", "paperless", "Dokumente in Paperless", "paperless-ngx belege rechnungen anhänge dms archiv token verknüpfung"],
   ["daten", "sicherung", "Sicherung herunterladen", "backup datensicherung export download"],
   ["daten", "einspielen", "Sicherung einspielen", "backup wiederherstellen restore zuruecksichern datensicherung"],
 ];
@@ -66,10 +68,11 @@ export function erweitert(schluessel, inhaltsangabe, inhalt, offen) {
 
 export async function einstellungen(seite, _p, suche, kontext) {
   const still = (versprechen) => versprechen.catch(() => null);
-  const [status, sync, geheim, zust, postfaecher, zugang, schutz, punkte, geraet] = await Promise.all([api("GET", "/api/status"),
+  const [status, sync, geheim, zust, postfaecher, zugang, schutz, punkte, geraet, papier] = await Promise.all([api("GET", "/api/status"),
     api("GET", "/api/sync/status"), api("GET", "/api/geheimnisse"), api("GET", "/api/benachrichtigungen/zustellung"),
     api("GET", "/api/mail/postfaecher"), api("GET", "/api/bank/zugang"), still(api("GET", "/api/geheimnisse/schutz")),
-    still(api("GET", "/api/sicherung/punkte")), still(api("GET", "/api/geraet"))]);
+    still(api("GET", "/api/sicherung/punkte")), still(api("GET", "/api/geraet")),
+    still(api("GET", "/api/paperless"))]);
   seite.append(h("div", { class: "seiten-kopf" }, h("h1", null, "Einstellungen")));
 
   // ---------------------------------------------------------------- Stand je Bereich (Navigation)
@@ -103,6 +106,8 @@ export async function einstellungen(seite, _p, suche, kontext) {
     else if (!punkte.zuletzt_geprueft) stand("daten", "Stündliche Sicherung noch nicht gelaufen", "offen");
     else if (new Date(punkte.jetzt) - new Date(punkte.zuletzt_geprueft) > 2 * 3600000)
       stand("daten", `Stündliche Sicherung läuft nicht · zuletzt ${zeitText(punkte.zuletzt_geprueft)}`, "fehler");
+    else if (papier && papier.eingerichtet && paperlessStand(papier).zustand === "fehler")   // D-357
+      stand("daten", `Paperless: ${paperlessStand(papier).text}`, "fehler");
     else if (punkte.share && punkte.share.fehler)   // D-341: Share nicht erreichbar
       stand("daten", `Zuletzt gesichert ${zeitText(punkte.zuletzt_geprueft)} · Share: ${punkte.share.fehler.text}`, "fehler");
     else stand("daten", `Zuletzt gesichert ${zeitText(punkte.zuletzt_geprueft)}`
@@ -116,7 +121,7 @@ export async function einstellungen(seite, _p, suche, kontext) {
     mail: mail(postfaecher, geheim),
     benachrichtigungen: benachrichtigungen(zust, geheim),
     sicherheit: sicherheit(schutz, kontext, geraet),
-    daten: daten(),
+    daten: daten(papier),
   };
 
   // ---------------------------------------------------------------- Gerüst: Suche, Navigation, Inhalt
@@ -440,7 +445,7 @@ function schutzAbschnitt(st) {
 }
 
 // ------------------------------------------------------------------ Daten und Sicherung
-function daten() {
+function daten(papier) {
   const datei = h("input", { type: "file", tid: "sicherung-datei", accept: ".zip,.sqlite,application/zip,application/vnd.sqlite3" });
   const ausgabe = h("div", { "aria-live": "polite" });
   const senden = (params) => {
@@ -463,6 +468,7 @@ function daten() {
     } catch (f) { ausgabe.replaceChildren(h("p", { class: "fehler", role: "alert" }, f.message)); einspielen.disabled = true; }
   } });
   return [
+    papier ? paperlessAbschnitt(papier) : null,
     abschnitt("Datensicherung",
       h("div", { "data-einstellung": "sicherungspunkte" }, h("p", null, "Kontor sichert stündlich, wenn sich etwas geändert hat, "
         + "und hält ältere Stände je Tag, Woche und Monat. Jeder Stand lässt sich wiederherstellen und herunterladen."),

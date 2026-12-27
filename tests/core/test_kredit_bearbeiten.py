@@ -1,4 +1,4 @@
-"""Core-Tests zum Feature „kredit-bearbeiten“ (D-357): gebuchte Restschuld und Vorschau bis zum Ende des Plans.
+"""Core-Tests zum Feature „kredit-bearbeiten“ (D-358): gebuchte Restschuld und Vorschau bis zum Ende des Plans.
 
 - ``GET /api/kredite/stand`` liefert je Kredit die gebuchte Restschuld heute (App-Uhr) und am ``stand_datum``; reiner
   Lesezugriff. Der Kredit selbst trägt weiter nur seine Parameter (kredite.md 2).

@@ -13,10 +13,10 @@ const ART_TEXT = { angelegt: "angelegt", geaendert: "geändert", geloescht: "gel
 /** Quelle → [Bezeichnung, Farbton]. Die Farbtöne folgen den Gruppen der Navigation. */
 export const QUELLEN = { manuell: ["Von Hand", "hand"], sync: ["Bankabruf", "bank"], umbuchung: ["Umbuchung", "bank"],
   regeln: ["Regel", "auto"], lernmodell: ["Lernmodell", "auto"], vorlage: ["Split-Vorlage", "auto"], kredit: ["Kredit", "auto"],
-  mail: ["Mail", "mail"], import: ["Import", "daten"], sicherung: ["Sicherung", "daten"], rueckgaengig: ["Rückgängig", "zurueck"] };
+  mail: ["Mail", "mail"], paperless: ["Paperless", "mail"], import: ["Import", "daten"], sicherung: ["Sicherung", "daten"], rueckgaengig: ["Rückgängig", "zurueck"] };
 /** Filter der Seite: Name → [Beschriftung, Quellen]; leere Liste = alle. */
 const FILTER = [["alle", "Alle", []], ["hand", "Von Hand", ["manuell"]], ["bank", "Bankabruf", ["sync", "umbuchung"]],
-  ["automatik", "Automatik", ["regeln", "lernmodell", "vorlage", "kredit", "mail"]],
+  ["automatik", "Automatik", ["regeln", "lernmodell", "vorlage", "kredit", "mail", "paperless"]],
   ["daten", "Import & Sicherung", ["import", "sicherung"]], ["rueckgaengig", "Rückgängig", ["rueckgaengig"]]];
 const FELD_NAMEN = { datum: "Datum", empfaenger_id: "Empfänger", verwendungszweck: "Verwendungszweck", status: "Status", splits: "Aufteilung",
   tag_ids: "Tags", extern_ids: "Kennungen der Herkunft", extern_id: "Kennung der Herkunft", vorschlag: "Vorschlag", gegen_iban: "Gegen-IBAN",
@@ -27,7 +27,8 @@ const FELD_NAMEN = { datum: "Datum", empfaenger_id: "Empfänger", verwendungszwe
   adresse: "Adresse", dateiname: "Dateiname", typ: "Typ", groesse: "Größe", zustand: "Zustand", anbieter: "Anbieter", grund: "Grund",
   kandidaten: "Mögliche Gegenstücke", erstellt_am: "Erstellt am", faellig: "Fällig", frist: "Frist", herkunft: "Herkunft", versteckt: "Versteckt",
   wiederholung: "Wiederholung", rhythmus: "Rhythmus", bis: "Bis", vorgaenger_id: "Folge von", haendler: "Händler / Zahlungsempfänger",
-  richtung: "Richtung", beschreibung: "Beschreibung", kennung: "Kennung", gesamt: "Gesamtbetrag", guthaben: "Guthaben", mails: "Mails" };
+  richtung: "Richtung", beschreibung: "Beschreibung", kennung: "Kennung", gesamt: "Gesamtbetrag", guthaben: "Guthaben", mails: "Mails",
+  paperless_id: "Nummer in Paperless", mime_typ: "Dateityp", sha256: "Inhalt in Kontor (Prüfsumme)" };
 /** Gespeicherte Kurzwerte in der Schreibweise der Oberfläche. */
 const WERTE = { jaehrlich: "jährlich", halbjaehrlich: "halbjährlich", vierteljaehrlich: "vierteljährlich", monatlich: "monatlich",
   woechentlich: "wöchentlich", vorlaeufig: "vorläufig", bestaetigt: "bestätigt", importiert: "importiert", abgeglichen: "abgeglichen",
