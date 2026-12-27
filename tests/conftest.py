@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from fastapi.testclient import TestClient
 from kontor.app import create_app
 from kontor.config import KontorConfig
 
-from kontor import version as _version
+from kontor import db as _db, version as _version
 
 # ---------------------------------------------------------------------------------------------------------------
 # Tempo: Starlettes TestClient startet sonst für jede einzelne Anfrage einen Thread mit eigener Ereignisschleife
@@ -40,6 +41,26 @@ def _init_mit_portal(self, *args, **kw):
 
 
 TestClient.__init__ = _init_mit_portal
+
+# Eine neue Datenbank anzulegen dauert rund 50 ms (Schema mit allen Tabellen), fast die Hälfte der Core-Tests. Fehlt die
+# Datei noch, beginnt sie deshalb als Kopie einer einmal je Prozess echt angelegten, leeren Datenbank; danach läuft
+# ``schema_anlegen`` wie im Betrieb darüber. Vorhandene Dateien (Migrationstests) bleiben unberührt.
+_schema_echt = _db.schema_anlegen
+_VORLAGE: list[bytes] = []
+
+
+def _schema_aus_vorlage(pfad):
+    pfad = Path(pfad)
+    if not pfad.exists() and pfad.parent.is_dir():
+        if not _VORLAGE:
+            with tempfile.TemporaryDirectory() as ordner:
+                _schema_echt(Path(ordner) / "vorlage.sqlite3")
+                _VORLAGE.append((Path(ordner) / "vorlage.sqlite3").read_bytes())
+        pfad.write_bytes(_VORLAGE[0])
+    _schema_echt(pfad)
+
+
+_db.schema_anlegen = _schema_aus_vorlage
 
 # Die Tests hängen nicht vom Git-Branch des Checkouts ab: Ohne ausdrücklichen Startpfad meldet ``version.zweig``
 # keinen Branch (wie auf main bzw. in einem Release). Tests des Branch-Hinweises setzen ihn selbst.

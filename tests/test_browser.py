@@ -377,8 +377,10 @@ def test_sammelpaket_loeschen_verschieben_bis(tmp_path, browser):
         expect(eintraege.nth(0)).to_contain_text("Mehrere Buchungen gelöscht")
         expect(eintraege.nth(1)).to_contain_text("auf anderes Konto verschoben")
         # Rückgängig bis einschließlich „verschieben“
+        n = eintraege.count()
         eintraege.nth(1).locator('[data-testid^="aenderung-bis-"]').click()
         tid(page, "bestaetigen-ja").click()
+        expect(eintraege).to_have_count(n + 1)   # „Rückgängig“ steht auch als Knopf im Eintrag: auf den neuen Eintrag warten
         expect(eintraege.nth(0)).to_contain_text("Rückgängig")
         page.goto(url + "/")
         bereit(page, "uebersicht")
