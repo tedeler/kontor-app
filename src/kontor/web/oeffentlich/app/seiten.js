@@ -1,6 +1,6 @@
 /* Kontor – Seiten außer der Kontoansicht (oberflaeche.md 6, 13, 14). */
 import {
-  BESTAND, STATUS_TEXT, abfrage, aktion, anmeldung, api, baumFolge, betragEl, betragLesen, betragText, datumEl,
+  BESTAND, STATUS_TEXT, abfrage, aktion, anmeldung, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
   datumText, h, kategorien, kontoNach, kontoPfad, melde, mobilKarten, nachName, nameAnzeige, neueId, oberflaeche, ohnePersonText, PERSONEN, personFarbe, personLesen, personTag, personVonTag, pfadVon, sichtbar, stamm, tid, zeitEl,
   zeitText, inhaberText, vorzeichen,
 } from "./kern.js";
@@ -290,13 +290,15 @@ const zinsText = (millionstel) => {
 };
 
 export async function kredite(seite) {
-  const liste = await api("GET", "/api/kredite");
-  kopf(seite, "Kredite", knopf("Kredit anlegen", { tid: "kredit-anlegen", onclick: (e) => kreditDialog(e.currentTarget) }));
+  const [liste, staende] = await Promise.all([api("GET", "/api/kredite"), api("GET", "/api/kredite/stand")]);
+  const gebucht = new Map(staende.map((x) => [x.kredit_id, x.restschuld]));
+  kopf(seite, "Kredite", knopf("Kredit anlegen", { tid: "kredit-anlegen", onclick: (e) => kreditDialog(null, e.currentTarget) }));
   const ul = h("ul", { class: "karten-liste", tid: "kredite-liste" }, liste.map((k) => {
-    const li = h("li", { tid: `kredit-${k.id}`, class: "karte klickbar", tabindex: "0", role: "link",
+    const li = h("li", { tid: `kredit-${k.id}`, class: "karte klickbar" + (k.aktiv ? "" : " kredit-inaktiv"), "data-aktiv": k.aktiv ? "ja" : "nein", tabindex: "0", role: "link",
       "aria-label": `Kredit ${k.name} öffnen` },
-    h("strong", null, k.name), h("span", null, " · Restschuld "), betragEl("span", k.restschuld),
-    h("span", null, " · Rate "), betragEl("span", k.rate), h("span", null, " · Sollzins " + zinsText(k.sollzins)));
+    h("strong", null, k.name), h("span", null, " · Restschuld "), betragEl("span", gebucht.has(k.id) ? gebucht.get(k.id) : k.restschuld, { "data-feld": "restschuld" }),
+    h("span", null, " · Rate "), betragEl("span", k.rate), h("span", null, " · Sollzins " + zinsText(k.sollzins)),
+    k.aktiv ? null : h("span", { class: "kredit-marke" }, "inaktiv"));
     const oeffnen = () => oberflaeche.gehe(`/kredite/${k.id}`);
     li.addEventListener("click", oeffnen);
     li.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); oeffnen(); } });
@@ -306,34 +308,140 @@ export async function kredite(seite) {
   return { titel: "Kredite" };
 }
 
-function kreditDialog(ausloeser) {
-  dialog("kredit-dialog", "Kredit anlegen", (inhalt, d) => {
-    const opt = (filter) => baumFolge(stamm.konten.filter(filter)).map(({ konto }) => h("option", { value: String(konto.id) }, kontoPfad(konto)));
-    const name = h("input", { type: "text", maxlength: "200" });
-    const konto = h("select", null, opt((k) => k.art === "kreditkonto"));
-    const zahlung = h("select", null, opt((k) => BESTAND.has(k.art)));
-    const zins = h("select", null, opt((k) => k.art === "aufwand"));
-    const rest = h("input", { type: "text", inputmode: "decimal" });
-    const stand = h("input", { type: "date" });
-    const satz = h("input", { type: "text", inputmode: "decimal", placeholder: "3,45" });
-    const rate = h("input", { type: "text", inputmode: "decimal" });
-    const erste = h("input", { type: "date" });
-    const empf = h("input", { type: "text", maxlength: "200" });
-    const speichern = knopf("Anlegen", { class: "knopf knopf-haupt" });
+const ZINSMETHODEN = [["30/360", "30/360 (üblich in Deutschland)"], ["act/360", "act/360 (taggenau, 360 Tage)"],
+  ["act/365", "act/365 (taggenau, 365 Tage)"]];
+const KREDIT_FELDER = [["empfaenger", "Empfänger"], ["verwendungszweck", "Verwendungszweck"]];
+const KREDIT_OPS = [["enthaelt", "enthält"], ["gleich", "ist genau"], ["beginnt_mit", "beginnt mit"]];
+const auswahl = (attrs, eintraege, wert) => {
+  const el = h("select", attrs, eintraege.map(([w, t]) => h("option", { value: w }, t)));
+  el.value = wert;
+  return el;
+};
+
+/** Liste gleichartiger Eingabezeilen mit „×“ je Zeile und einem Knopf zum Hinzufügen (kreditDialog). */
+function zeilenListe(testid, titel, hinweis, hinzu, zeileBauen, anfang) {
+  const zeilen = [];
+  const kasten = h("div", { class: "kredit-zeilen" });
+  const plus = knopf(hinzu, { tid: `${testid}-neu`, class: "knopf knopf-klein", onclick: () => neu(null).fokus.focus() });
+  function neu(wert) {
+    const z = zeileBauen(wert, zeilen.length);
+    z.el = h("div", { class: "bk-zeile", role: "group", "aria-label": titel }, z.eingaben,
+      h("button", { type: "button", class: "knopf-flach", "aria-label": `${titel}: Zeile entfernen`,
+        onclick: () => { zeilen.splice(zeilen.indexOf(z), 1); z.el.remove(); plus.focus(); } }, "×"));
+    zeilen.push(z);
+    kasten.append(z.el);
+    return z;
+  }
+  (anfang || []).forEach(neu);
+  return { el: h("fieldset", { class: "kredit-gruppe", tid: testid }, h("legend", null, titel),
+    hinweis ? h("small", { class: "hinweis" }, hinweis) : null, kasten, plus), lesen: () => zeilen.map((z) => z.lesen()) };
+}
+
+/** Kredit anlegen (`k` = null) oder bearbeiten (kredite.md 2.1, 2.2). Das Darlehenskonto ist nach dem Anlegen fest. */
+function kreditDialog(k, ausloeser) {
+  dialog("kredit-dialog", k ? "Kredit bearbeiten" : "Kredit anlegen", (inhalt, d) => {
+    const opt = (filter) => baumFolge(stamm.konten.filter(filter)).map(({ konto }) => [String(konto.id), kontoPfad(konto)]);
+    const waehlen = (testid, filter, id) => { const o = opt(filter); return auswahl({ tid: testid }, o, id ? String(id) : (o[0] || [""])[0]); };
+    const betrag = (testid, cent) => h("input", { type: "text", inputmode: "decimal", tid: testid, value: betragEingabe(cent) });
+    const datum = (testid, wert) => h("input", { type: "date", tid: testid, value: wert || "" });
+    const name = h("input", { type: "text", maxlength: "200", tid: "kredit-name", value: k ? k.name : "" });
+    const konto = waehlen("kredit-konto", (x) => x.art === "kreditkonto", k && k.konto_id);
+    konto.disabled = !!k;
+    const zahlung = waehlen("kredit-zahlungskonto", (x) => BESTAND.has(x.art), k && k.zahlungskonto_id);
+    const zins = waehlen("kredit-zinskonto", (x) => x.art === "aufwand", k && k.zins_konto_id);
+    const rest = betrag("kredit-restschuld", k && k.restschuld);
+    const stand = datum("kredit-stand", k && k.stand_datum);
+    const satz = h("input", { type: "text", inputmode: "decimal", placeholder: "3,45", tid: "kredit-sollzins",
+      value: k ? zinsText(k.sollzins).replace(" %", "") : "" });
+    const methode = auswahl({ tid: "kredit-zinsmethode" }, ZINSMETHODEN, k ? k.zinsmethode : "30/360");
+    const rate = betrag("kredit-rate", k && k.rate);
+    const erste = datum("kredit-erste", k && k.erste_faelligkeit);
+    const aktiv = h("input", { type: "checkbox", tid: "kredit-aktiv", checked: !k || k.aktiv });
+    const bedingungen = zeilenListe("kredit-bedingungen", "Rate erkennen an",
+      "Alle Bedingungen müssen zutreffen; dazu müssen Betrag und Fälligkeit zum Plan passen.", "+ Bedingung", (b) => {
+        const f = auswahl({ "aria-label": "Feld" }, KREDIT_FELDER, b ? b.feld : "empfaenger");
+        const o = auswahl({ "aria-label": "Vergleich" }, KREDIT_OPS, b ? b.operator : "enthaelt");
+        const w = h("input", { type: "text", maxlength: "200", "aria-label": "Text", value: b ? b.wert : "" });
+        return { eingaben: [f, o, w], fokus: w, lesen: () => ({ feld: f.value, operator: o.value, wert: w.value.trim() }) };
+      }, k ? k.bedingungen : [null]);
+    const sonder = zeilenListe("kredit-sondertilgungen", "Sondertilgungen",
+      "Wirken nur im Tilgungsplan; die Zahlung selbst wird als Umbuchung auf das Kreditkonto gebucht.", "+ Sondertilgung", (x) => {
+        const t = h("input", { type: "date", "aria-label": "Datum", value: x ? x.datum : "" });
+        const b = h("input", { type: "text", inputmode: "decimal", "aria-label": "Betrag (€)", placeholder: "Betrag (€)",
+          value: betragEingabe(x && x.betrag) });
+        return { eingaben: [t, b], fokus: t, lesen: () => ({ datum: t.value, betrag: betragLesen(b.value) }) };
+      }, k ? k.sondertilgungen : []);
+    const koerper = () => {
+      const m = /^(\d+)(?:,(\d{1,4}))?$/.exec(satz.value.trim().replace(/\s*%$/, ""));
+      const body = { name: name.value.trim(), zahlungskonto_id: Number(zahlung.value), zins_konto_id: Number(zins.value),
+        restschuld: betragLesen(rest.value), stand_datum: stand.value,
+        sollzins: m ? Number(m[1]) * 10000 + Number((m[2] || "0").padEnd(4, "0")) : null, zinsmethode: methode.value,
+        rate: betragLesen(rate.value), erste_faelligkeit: erste.value, bedingungen: bedingungen.lesen(),
+        sondertilgungen: sonder.lesen(), aktiv: aktiv.checked };
+      const positiv = (x) => typeof x === "number" && x > 0;
+      const fehlt = !body.name ? "einen Namen" : !konto.value ? "ein Kreditkonto (zuerst unter „Konten“ anlegen)"
+        : !zahlung.value ? "ein Zahlungskonto" : !zins.value ? "eine Kategorie für die Zinsen"
+        : !positiv(body.restschuld) ? "die Restschuld als Betrag über 0" : !body.stand_datum ? "das Datum der Restschuld"
+        : body.sollzins === null ? "den Sollzins, z. B. 3,45" : !positiv(body.rate) ? "die Rate als Betrag über 0"
+        : !body.erste_faelligkeit ? "die erste Fälligkeit"
+        : !body.bedingungen.length || body.bedingungen.some((b) => !b.wert) ? "woran die Rate erkannt wird"
+        : body.sondertilgungen.some((x) => !x.datum || !positiv(x.betrag)) ? "je Sondertilgung Datum und Betrag" : null;
+      if (fehlt) throw new Error(`Bitte ${fehlt} angeben.`);
+      return k ? body : { ...body, konto_id: Number(konto.value) };
+    };
+    const speichern = knopf(k ? "Speichern" : "Anlegen", { class: "knopf knopf-haupt", tid: "kredit-speichern" });
     speichern.addEventListener("click", () => imDialog(d, speichern, async () => {
-      const m = /^(\d+)(?:,(\d{1,4}))?$/.exec(satz.value.trim());
-      const sollzins = m ? Number(m[1]) * 10000 + Number((m[2] || "0").padEnd(4, "0")) : null;
-      const body = { name: name.value.trim(), konto_id: Number(konto.value), zahlungskonto_id: Number(zahlung.value),
-        zins_konto_id: Number(zins.value), restschuld: betragLesen(rest.value), stand_datum: stand.value, sollzins,
-        rate: betragLesen(rate.value), erste_faelligkeit: erste.value,
-        bedingungen: empf.value.trim() ? [{ feld: "empfaenger", operator: "enthaelt", wert: empf.value.trim() }] : [] };
-      await aktion(() => api("POST", "/api/kredite", body), { stillBeiFehler: true, danach: () => d.schliessen(true), erfolg: "Kredit angelegt." });
+      const body = koerper();
+      await aktion(() => k ? api("PATCH", `/api/kredite/${k.id}`, body) : api("POST", "/api/kredite", body),
+        { stillBeiFehler: true, danach: () => d.schliessen(true), erfolg: k ? "Kredit geändert." : "Kredit angelegt." });
     }));
-    inhalt.append(feld("Name", name), feld("Kreditkonto", konto), feld("Zahlungskonto", zahlung), feld("Zinskonto", zins),
-      feld("Restschuld (€)", rest), feld("Stand am", stand), feld("Sollzins p. a. (%)", satz), feld("Rate (€)", rate),
-      feld("Erste Fälligkeit", erste), feld("Empfänger der Rate (enthält)", empf),
+    const paar = (...felder) => h("div", { class: "kredit-paar" }, felder);
+    inhalt.append(feld("Name", name), feld("Kreditkonto", konto, k ? "Nach dem Anlegen nicht mehr änderbar." : null),
+      paar(feld("Zahlungskonto", zahlung), feld("Zinskonto", zins)),
+      paar(feld("Restschuld (€)", rest), feld("Stand am", stand)),
+      ...(k ? [h("p", { class: "klein" }, "Änderungen wirken auf den Tilgungsplan und künftige Raten. Vorhandene Buchungen bleiben, wie sie sind.")] : []),
+      paar(feld("Sollzins p. a. (%)", satz), feld("Zinsmethode", methode)),
+      paar(feld("Rate (€)", rate), feld("Erste Fälligkeit", erste)),
+      bedingungen.el, sonder.el,
+      h("label", { class: "kredit-aktiv" }, aktiv, " Aktiv: Raten beim Abruf automatisch aufteilen"),
       knopfLeiste(speichern, knopf("Abbrechen", { onclick: () => d.schliessen(null) })));
+  }, { ausloeser, klasse: "dialog-breit" });
+}
+
+/** Vorhandene Buchungen als Raten zuordnen (kredite.md 4.3): erst Probelauf mit Liste, dann ausführen. */
+async function ratenZuordnen(k, ausloeser) {
+  let p;
+  try { p = await api("POST", `/api/kredite/${k.id}/zuordnen`, { trocken: true }); } catch (e) { melde("fehler", e.message); return; }
+  dialog("kredit-zuordnen-dialog", "Raten zuordnen", (inhalt, d) => {
+    const schliessen = knopf(p.anzahl ? "Abbrechen" : "Schließen", { onclick: () => d.schliessen(null) });
+    if (!p.anzahl) {
+      inhalt.append(h("p", { tid: "kredit-zuordnen-leer" }, p.geprueft
+        ? `${p.geprueft} Buchung(en) erfüllen die Bedingungen, aber keine passt in Betrag und Datum (±5 Tage) zu einer offenen Rate des Plans.`
+        : "Keine Buchung auf dem Zahlungskonto erfüllt die Bedingungen des Kredits. Schon aufgeteilte, abgestimmte und bereits zugeordnete Buchungen zählen nicht mit."),
+      knopfLeiste(schliessen));
+      return;
+    }
+    const ok = knopf(p.anzahl === 1 ? "1 Rate zuordnen" : `${p.anzahl} Raten zuordnen`, { class: "knopf knopf-haupt", tid: "kredit-zuordnen-ok" });
+    ok.addEventListener("click", () => imDialog(d, ok, () => aktion(
+      () => api("POST", `/api/kredite/${k.id}/zuordnen`, { buchung_ids: p.zuordnungen.map((z) => z.buchung_id) }),
+      { stillBeiFehler: true, danach: () => d.schliessen(true), erfolg: (a) => `${a.anzahl} Rate(n) zugeordnet.` })));
+    inhalt.append(h("p", null, "Diese Buchungen passen zu Raten des Tilgungsplans. Sie werden in Zins und Tilgung aufgeteilt; ihre bisherige Kategorie entfällt."),
+      h("div", { class: "kredit-zuordnen-liste" }, tabelle({ tid: "kredit-zuordnen-liste" }, ["Fälligkeit", "Rate", "Zins", "Tilgung"],
+        p.zuordnungen.map((z) => h("tr", { tid: `kredit-zuordnen-${z.buchung_id}` }, datumEl("td", z.faelligkeit),
+          betragEl("td", z.zins + z.tilgung, { class: "zahl" }), betragEl("td", z.zins, { class: "zahl" }),
+          betragEl("td", z.tilgung, { class: "zahl" }))), ["titel", "betrag", "info", "info"])),
+      knopfLeiste(ok, schliessen));
   }, { ausloeser });
+}
+
+async function kreditLoeschen(k, ausloeser) {
+  if (!(await bestaetigen(`Kredit „${k.name}“ löschen? Tilgungsplan, Zuordnung der Raten und Jahresabgleiche entfallen. Konto und Buchungen bleiben.`,
+    { titel: "Kredit löschen", ja: "Löschen", ausloeser }))) return;
+  try {
+    await aktion(() => api("DELETE", `/api/kredite/${k.id}`), { ohneNeuLaden: true, erfolg: "Kredit gelöscht." });
+    await oberflaeche.gehe("/kredite", true);
+    await oberflaeche.bestandGeaendert();
+  } catch (e) { /* gemeldet */ }
 }
 
 /** Ergebnis des Probelaufs eines Jahresabgleichs: Vergleich Auszug/berechnet und Vorschau der Korrekturbuchung. */
@@ -367,13 +475,25 @@ function abgleichErgebnis(a, buchen, verwerfen) {
 }
 
 export async function kredit(seite, id) {
-  const [k, plan] = await Promise.all([api("GET", `/api/kredite/${id}`), api("GET", `/api/kredite/${id}/plan`)]);
-  kopf(seite, k.name);
+  const [k, plan, staende] = await Promise.all([api("GET", `/api/kredite/${id}`), api("GET", `/api/kredite/${id}/plan`),
+    api("GET", "/api/kredite/stand")]);
+  const gebucht = staende.find((x) => x.kredit_id === k.id);
+  kopf(seite, k.name, knopf("Bearbeiten…", { tid: "kredit-bearbeiten", onclick: (e) => kreditDialog(k, e.currentTarget) }),
+    knopf("Raten zuordnen…", { tid: "kredit-zuordnen", onclick: (e) => ratenZuordnen(k, e.currentTarget) }),
+    knopf("Löschen…", { tid: "kredit-loeschen", onclick: (e) => kreditLoeschen(k, e.currentTarget) }));
+  if (!k.aktiv) seite.append(h("p", { class: "hinweis-kasten", tid: "kredit-inaktiv" },
+    "Dieser Kredit ist inaktiv: Neue Raten werden beim Abruf nicht aufgeteilt."));
+  // Geänderte Parameter buchen nichts (kredite.md 2.2): passt der gebuchte Stand am Stichtag nicht mehr, sagt es die Seite
+  if (gebucht && gebucht.restschuld_stand_datum !== k.restschuld) seite.append(h("p", { class: "hinweis-kasten", tid: "kredit-abweichung" },
+    "Am ", datumText(k.stand_datum), " sind ", betragEl("span", gebucht.restschuld_stand_datum), " Restschuld gebucht, der Kredit nennt ",
+    betragEl("span", k.restschuld), ". Bitte die Buchung „Anfangsbestand“ im ",
+    h("a", { href: `/konten/${k.konto_id}` }, "Kreditkonto"), " oder die Angaben des Kredits anpassen."));
   seite.append(abschnitt("Parameter", h("dl", { class: "werte" },
     h("dt", null, "Kreditkonto"), h("dd", null, pfadVon(k.konto_id)),
     h("dt", null, "Zahlungskonto"), h("dd", null, pfadVon(k.zahlungskonto_id)),
     h("dt", null, "Zinskonto"), h("dd", null, pfadVon(k.zins_konto_id)),
-    h("dt", null, "Restschuld"), h("dd", null, betragEl("span", k.restschuld), " am ", datumText(k.stand_datum)),
+    h("dt", null, "Restschuld heute"), h("dd", null, gebucht ? betragEl("strong", gebucht.restschuld, { tid: "kredit-restschuld-heute" }) : "–", " (gebucht)"),
+    h("dt", null, "Restschuld zu Beginn"), h("dd", null, betragEl("span", k.restschuld), " am ", datumText(k.stand_datum)),
     h("dt", null, "Sollzins"), h("dd", null, zinsText(k.sollzins), " (", k.zinsmethode, ")"),
     h("dt", null, "Rate"), h("dd", null, betragEl("span", k.rate), " ab ", datumText(k.erste_faelligkeit)))));
   // Jahresabgleich (K 10)

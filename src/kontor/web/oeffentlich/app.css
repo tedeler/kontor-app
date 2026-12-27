@@ -2169,3 +2169,21 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .share-punkte .pr-zeit { white-space: nowrap; padding-top: 0; }
 .share-punkte .pr-inhalt { flex: 1 1 8rem; }
 .share-punkte .pr-aktionen { opacity: 1; margin-left: auto; }
+
+/* Kredit anlegen und bearbeiten (Feature kredit-bearbeiten, D-357) */
+.kredit-paar { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0 .8rem; }
+.kredit-gruppe { border: 1px solid var(--rand); border-radius: 6px; margin: .3rem 0 .7rem; padding: .4rem .7rem .6rem; min-width: 0; }
+.kredit-gruppe legend { font-size: .85rem; color: var(--text-2); padding: 0 .3rem; }
+.kredit-gruppe .hinweis { display: block; margin-bottom: .4rem; }
+.kredit-gruppe .knopf-klein { margin-left: 0; }
+.kredit-zeilen { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .4rem; }
+.dialog .kredit-zeilen .bk-zeile { display: grid; grid-template-columns: 1fr 1fr auto; }
+.dialog .kredit-zeilen .bk-zeile:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr 2fr auto; }
+.kredit-zeilen .bk-zeile > :is(input, select) { min-width: 0; width: 100%; max-width: none; }
+.app[data-layout="mobil"] ~ .dialog-huelle .kredit-zeilen .bk-zeile:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr auto; }
+.app[data-layout="mobil"] ~ .dialog-huelle .kredit-zeilen .bk-zeile:has(> :nth-child(4)) > input { grid-column: 1 / 3; grid-row: 2; }
+.app[data-layout="mobil"] ~ .dialog-huelle .kredit-zeilen .bk-zeile > .knopf-flach { grid-column: 3; grid-row: 1; }
+.kredit-aktiv { display: block; margin: .3rem 0 .6rem; }
+.kredit-inaktiv { opacity: .75; }
+.kredit-marke { margin-left: .5rem; font-size: .75rem; background: var(--hg-3); border-radius: 4px; padding: 0 .3em; }
+.kredit-zuordnen-liste { max-height: 45vh; overflow: auto; }
