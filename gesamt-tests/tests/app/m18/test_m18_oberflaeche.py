@@ -181,9 +181,6 @@ def test_details_anhaengen_loesen_rueckgaengig(starte_server, neue_seite):
     for i in ids:
         expect(tid(seite, f"details-dokument-{i}")).to_be_visible()
     namen = {dokument(api, i)["dateiname"]: i for i in ids}
-    # Die Fehlermeldung zu falsch.gif bleibt stehen und kann den Knopf der Dokumentzeile verdecken: erst schließen
-    _meldung(seite, FEHLER).get_by_test_id("meldung-schliessen").click()
-    expect(_meldung(seite, FEHLER)).to_have_count(0)
     tid(seite, f"dokument-loesen-{namen['foto.png']}").click()
     expect(_meldung(seite)).to_contain_text("„foto.png“ entfernt.")
     warte_bis(lambda: len(belege(api, b1)) == 1, text="gelöst")

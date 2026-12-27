@@ -124,4 +124,3 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `hilfen/m28.py` (`KM_REIHENFOLGE`), `m18/test_m18_oberflaeche.py` (Kontextmenü) | D-357: neuer Eintrag „Aus Paperless wählen…“ | Eintrag nach „E-Mail anhängen…“ aufgenommen |
 | eigene `test_m6_eigen.py` (Schemaversion), `test_kommentare_eigen.py`, `test_konto_typ_inhaber_eigen.py` (nachgebaute ältere Sicherungen) | D-357: Schemaversion 14 mit Tabelle `dokument_paperless` | erwartet 14; die Hilfen entfernen auch diese Tabelle |
 | `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-358: neue Operation `GET /api/kredite/stand` | in `OPERATIONEN_M5` ergänzt |
-| `m18/test_m18_oberflaeche.py::test_details_anhaengen_loesen_rueckgaengig` | D-357: Die Dokumentzeile ist durch „noch in Kontor“ breiter; in der CI lag „×“ unter der stehenden Fehlermeldung | schließt die Fehlermeldung vor dem Lösen; Prüfungen unverändert |
