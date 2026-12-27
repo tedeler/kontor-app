@@ -1661,6 +1661,10 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     async def tilgungsplan(request: Request):
         return kredite.plan_rest(kredite.plan_koerper(await request.body()))
 
+    @endpunkt("GET", "/api/kredite/stand")
+    async def kredite_stand(request: Request):
+        return await lesen(kredite.staende, sync.heute().isoformat())
+
     @endpunkt("GET", "/api/kredite/{kredit_id:int}")
     async def kredit_lesen(request: Request):
         return await lesen(kredite.kredit_lesen, pid(request, "kredit_id"))

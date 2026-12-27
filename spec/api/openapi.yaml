@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.37.0
+  version: 2.38.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -3273,6 +3273,20 @@ paths:
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/kredite/stand:
+    get:
+      tags: [kredite]
+      operationId: krediteStand
+      summary: Gebuchte Restschuld je Kredit, heute und am Stichtag der Parameter (kredite.md 2.4)
+      responses:
+        "200":
+          description: Stand je Kredit, nach kredit_id aufsteigend
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: "#/components/schemas/KreditStand"}
 
   /api/kredite/{kredit_id}:
     parameters:
@@ -8971,6 +8985,16 @@ components:
         summe_tilgung: {type: integer}
         summe_sondertilgung: {type: integer, minimum: 0}
         letzte_faelligkeit: {$ref: "#/components/schemas/Datum"}
+
+    KreditStand:
+      type: object
+      additionalProperties: false
+      required: [kredit_id, stichtag, restschuld, restschuld_stand_datum]
+      properties:
+        kredit_id: {$ref: "#/components/schemas/Id"}
+        stichtag: {$ref: "#/components/schemas/Datum"}
+        restschuld: {type: integer}
+        restschuld_stand_datum: {type: integer}
 
     KreditZuordnen:
       type: object

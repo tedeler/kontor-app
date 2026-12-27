@@ -450,6 +450,20 @@ def plan_des_kredits(con, kid: int) -> dict:
     return plan_rest(parameter_von(kredit_lesen(con, kid)))
 
 
+def staende(con, heute: str) -> list[dict]:
+    """``GET /api/kredite/stand`` (kredite.md 2.4): gebuchte Restschuld heute und am Stichtag der Parameter."""
+    return [{"kredit_id": r["id"], "stichtag": heute, "restschuld": -saldo(con, r["konto_id"], heute),
+             "restschuld_stand_datum": -saldo(con, r["konto_id"], r["stand_datum"])}
+            for r in con.execute("SELECT id, konto_id, stand_datum FROM kredit ORDER BY id").fetchall()]
+
+
+def kommende_raten(k: dict, nach: str, bis: str) -> list[dict]:
+    """Zeilen des Tilgungsplans mit ``nach < faelligkeit ≤ bis``, für die noch keine Buchung zugeordnet ist."""
+    vergeben = {z["faelligkeit"] for z in k["zuordnungen"]}
+    return [z for z in plan_rest(parameter_von(k))["zeilen"]
+            if nach < z["faelligkeit"] <= bis and z["rate"] > 0 and z["faelligkeit"] not in vergeben]
+
+
 # ================================================================== Bezüge
 
 

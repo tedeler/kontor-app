@@ -125,3 +125,4 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | eigene `test_m6_eigen.py` (Schemaversion), `test_kommentare_eigen.py`, `test_konto_typ_inhaber_eigen.py` (nachgebaute ältere Sicherungen) | D-357: Schemaversion 14 mit Tabelle `dokument_paperless` | erwartet 14; die Hilfen entfernen auch diese Tabelle |
 | `m18/test_m18_oberflaeche.py::test_details_anhaengen_loesen_rueckgaengig` | Nach dem Merge von D-357 lag auf dem Runner (nicht lokal) „Lösen“ unter dem Schließen-Knopf einer Meldung | schließt die Meldungen vor dem Klick; Erwartungen unverändert |
 | `hilfen/m28.py` (`KM_REIHENFOLGE`, nur `--alle`) | D-354: Eintrag „Kommentare…“ fehlte in der Erwartung (Volllauf vom 27.12. rot) | `km-kommentar` nach `km-tags` aufgenommen |
+| `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-358: neue Operation `GET /api/kredite/stand` | in `OPERATIONEN_M5` ergänzt |

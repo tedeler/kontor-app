@@ -5600,3 +5600,21 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
   dem aktuellen Stand. Nicht gegen eine echte Instanz geprüft.
 - Datenbankschema 22, Sicherung Schemaversion 14, `openapi.yaml` 2.37.0.
 - **Offen:** Vorschläge zum passenden Dokument; Betrag und Zahldatum als Felder in Paperless; Demodaten ohne Paperless.
+
+## D-358 Kredite in der Oberfläche bearbeiten, gebuchte Restschuld, Vorschau bis Planende (Feature `kredit-bearbeiten`, 2026-12-27)
+
+- **Anlass (Auftraggeber):** Frage nach fehlenden Kreditfunktionen; daraus vereinbart: bearbeiten, deaktivieren, löschen,
+  Sondertilgungen, Zinsmethode und Raten zuordnen in der Oberfläche (bisher nur REST, D-096), dazu aktuelle Restschuld
+  und der Fehler der Vorschau.
+- **Ein Fenster für Anlegen und Bearbeiten.** Alle Bedingungen eines Kredits sind bearbeitbar, damit über REST angelegte
+  Kredite beim Speichern nichts verlieren. Pflichtangaben prüft das Fenster selbst, die Regeln weiter der Server.
+- **Gebuchte Restschuld als eigener Endpunkt** `GET /api/kredite/stand`: `Kredit` ist zugleich Protokollform und darf
+  keine Felder tragen, die sich mit Buchungen ändern (`kredite.md` 2). Kein neuer Zustand, keine neue Schemaversion.
+- **Ändern bucht weiter nichts** (`kredite.md` 2.2). Weicht dadurch der gebuchte Stand am Stichtag ab, weist die Seite
+  darauf hin; eine automatische Angleichung wurde nicht eingeführt.
+- **Vorschau:** Raten kamen aus Rate und Fälligkeitstag oder aus der erkannten Serie und liefen über das Ende des Kredits
+  hinaus. Jetzt gilt der Tilgungsplan (`berichte.md` 6.3), auch vor der Serie, wenn deren letzte Buchung zugeordnet ist.
+- **Nicht umgesetzt (offen):** Zins- und Ratenwechsel, Anschlussfinanzierung, Hinweis auf abweichende Raten, gebuchte
+  Raten im Tilgungsplan, Erkennen von Sondertilgungen.
+- **Tests:** `tests/core/test_kredit_bearbeiten.py`, `tests/test_browser_kredit_bearbeiten.py`; angepasst
+  `gesamt-tests` `spec/test_openapi.py`.

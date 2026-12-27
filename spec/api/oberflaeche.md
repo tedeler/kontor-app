@@ -4050,3 +4050,21 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   (`paperless-stand`), abgelehnten Dokumenten, „Jetzt übertragen“ (`paperless-abgleich`) und Fenster `paperless-dialog`. Liegen beim
   ersten Einrichten schon Dokumente in Kontor, fragt „Speichern“ nach, bevor sie übertragen werden.
 - **Seite `/paperless/<id>`** (`seite-paperless`): Ziel des Links in Paperless (`paperless.md` 4).
+
+## 66. Kredite bearbeiten, Raten zuordnen (Feature `kredit-bearbeiten`, D-358, ergänzt 13.4)
+
+- **Liste:** `kredit-<id>` zeigt die gebuchte Restschuld (`data-feld="restschuld"`, `kredite.md` 2.4) und trägt
+  `data-aktiv` (`ja`/`nein`); inaktive Kredite sind mit „inaktiv“ gekennzeichnet.
+- **Fenster `kredit-dialog`** zum Anlegen (`kredit-anlegen`) und Bearbeiten (`kredit-bearbeiten`): `kredit-name`,
+  `kredit-konto` (beim Bearbeiten gesperrt), `kredit-zahlungskonto`, `kredit-zinskonto`, `kredit-restschuld`,
+  `kredit-stand`, `kredit-sollzins`, `kredit-zinsmethode` (Vorgabe `30/360`), `kredit-rate`, `kredit-erste`,
+  `kredit-bedingungen` (Zeilen Feld, Vergleich, Text; `kredit-bedingungen-neu`), `kredit-sondertilgungen` (Zeilen
+  Datum, Betrag; `kredit-sondertilgungen-neu`), `kredit-aktiv`, `kredit-speichern`. Fehlende Angaben nennt
+  `dialog-fehler`, ohne etwas zu senden.
+- **Seite eines Kredits:** `kredit-restschuld-heute` (gebucht) neben der Restschuld zu Beginn. Hinweise:
+  `kredit-inaktiv`; `kredit-abweichung`, wenn die gebuchte Restschuld am `stand_datum` nicht der des Kredits
+  entspricht, mit Link ins Kreditkonto.
+- **`kredit-zuordnen`** macht einen Probelauf (`kredite.md` 4.3) und öffnet `kredit-zuordnen-dialog`: Liste
+  `kredit-zuordnen-liste` mit `kredit-zuordnen-<buchung-id>`, `kredit-zuordnen-ok` ordnet genau diese Buchungen zu; ohne
+  Treffer der Grund in `kredit-zuordnen-leer`.
+- **`kredit-loeschen`** mit Rückfrage; danach `/kredite`. Rückgängig über das Protokoll.
