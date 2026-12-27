@@ -506,3 +506,9 @@ Objektart.
   (Teil der Objektart `buchung`); `id_zaehler` kennt zusätzlich `kommentar`.
 - Für Bestände ohne Kommentare bleiben `anzahl` und Inhaltsprüfsumme gleich. Sicherungen der Schemaversion 1–12
   werden ohne Kommentare gelesen (3.4): Einspielen entfernt vorhandene Kommentare.
+
+## 19. Feature `paperless` (D-357, `paperless.md` 6)
+
+Schemaversion 14: Tabelle `dokument_paperless` (`dokument_id`, `paperless_id`), Teil der Objektart `dokument`; `dokument.sha256`
+ist bei Verweisen `null`. Prüfung beim Einspielen: Jedes Dokument hat genau eins von beidem, Inhalt oder Verweis; keine
+Nummer kommt doppelt vor. Ältere Sicherungen enthalten nur Dokumente mit Inhalt; sie liegen nach dem Einspielen im Ausgang.

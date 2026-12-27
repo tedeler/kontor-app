@@ -5581,3 +5581,22 @@ steht er als zweite, kleinere Zeile unter dem Verwendungszweck: in der schmalen 
 nur zwei, drei Buchstaben übrig. Die Zeile wird dadurch höher; das Blatt misst Zeilenhöhen ohnehin je Eintrag
 (D-353). Auf dem Handy steht er in der Marke vor dem Empfänger (höchstens 45 % der Zelle). Ab zwei Kommentaren bleibt
 es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wären. Oberfläche `oberflaeche.md` 64.
+
+## D-357 Dokumente liegen in Paperless-ngx (Feature `paperless`, 2026-12-27)
+
+- **Auftrag:** „Buchungen haben keine Anhänge mehr, sondern nur noch Referenzen nach Paperless. Und von dort gibt es einen
+  Link zur Buchung.“ Spezifikation `spec/api/paperless.md`.
+- **Entscheidung:** Das Objekt `dokument` bleibt und wird zum Verweis (`dokument_paperless`). So gelten Protokoll, Rückgängig,
+  Verknüpfung mit mehreren Buchungen und Sicherung ohne Sonderwege weiter.
+- **Ausgang statt Upload in der Anfrage:** Paperless verarbeitet Dateien asynchron und kann aus sein. Angehängtes liegt deshalb bis
+  zur bestätigten Übernahme in Kontor. Der Bestand früherer Versionen geht denselben Weg, eine eigene Übernahme entfällt.
+- **Kein Datenverlust:** Der Inhalt entfällt erst nach dem Vergleich der Prüfsumme mit dem Original in Paperless und erst
+  mit dem Kürzen des Protokolls. Abgelehntes (etwa E-Mails ohne Tika und Gotenberg) bleibt in Kontor; E-Mails in PDF
+  umzuwandeln wäre verlustbehaftet und geschieht nicht.
+- **Link:** `/paperless/<id>` statt der Adresse einer Buchung, damit er bei mehreren Buchungen und nach Verschieben stimmt. Ein
+  Abgleich von Soll und Ist (`paperless_link`) hält ihn nach, auch nach Rückgängig oder Einspielen.
+- **Token** im Geheimnisspeicher, nur an die gespeicherte Adresse; mit Geheimnisschutz ruht die Übertragung bis zum Entsperren.
+- **Schnittstelle:** Version 9 von Paperless, ältere Server ohne Versionsangabe; Formate nach dem Quelltext von 2.14, 2.20 und
+  dem aktuellen Stand. Nicht gegen eine echte Instanz geprüft.
+- Datenbankschema 22, Sicherung Schemaversion 14, `openapi.yaml` 2.37.0.
+- **Offen:** Vorschläge zum passenden Dokument; Betrag und Zahldatum als Felder in Paperless; Demodaten ohne Paperless.

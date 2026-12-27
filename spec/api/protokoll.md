@@ -718,3 +718,10 @@ Rückgängig kann mit 409 `konto_existiert` abgelehnt werden (`sammel3.md`
 - Aktionen (Quelle `manuell`, ohne Gruppe): `kommentar_anlegen`, `kommentar_aendern`, `kommentar_loeschen`,
   `mehrfach_kommentar`. Jede ist eine Änderung der betroffenen Buchungen.
 - Rückgängig stellt die Kommentare mit ihren IDs und Zeitpunkten her, auch nach dem Löschen der Buchung.
+
+## 29. Dokumente in Paperless (D-357, `paperless.md`)
+
+Neue Quelle `paperless` mit der Aktion `dokument_archivieren` (Dokument geändert: `sha256` wird `null`, `paperless_id` kommt
+dazu; bei Zusammenlegung Dokument gelöscht und Buchungen geändert). Neue Aktion `dokument_aus_paperless` (Quelle `manuell`).
+Die Form eines Dokuments enthält `paperless_id` nur an Verweisen. Rückgängig von `dokument_archivieren` geht, solange der
+Inhalt noch vorhanden ist, sonst 409 `rueckgaengig_konflikt`.

@@ -5,6 +5,7 @@
  * abgeschotteten Rahmen des Servers gezeigt (sandbox, eigene Inhaltsrichtlinie, keine externen Inhalte). */
 import { BESTAND, aktion, api, betragEl, datumText, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
 import { dialog, knopf, knopfLeiste } from "./ui.js";
+import { paperlessDialog } from "./paperless.js";
 
 export const ANNAHME = "application/pdf,.pdf,message/rfc822,.eml,image/jpeg,image/png,image/webp";
 const KAMERA_MAX_KANTE = 2400;          // Fotos der Kamera werden auf diese Kantenlänge verkleinert
@@ -322,6 +323,20 @@ export function verknuepfenDialog(dok, schonIds, ausloeser) {
   return d.ergebnis.then((w) => w === true);
 }
 
+/** D-357: Der Inhalt kommt aus Paperless; ein Fehler (nicht erreichbar, dort gelöscht) stünde im Rahmen nicht lesbar.
+ *  Liefert den Fehlertext oder null. Der Inhalt selbst wird hier nicht gelesen. */
+async function ladbar(url) {
+  const ab = new AbortController();
+  try {
+    const r = await fetch(url, { signal: ab.signal });
+    if (!r.ok) return ((await r.json()).fehler || {}).meldung || "Das Dokument konnte nicht geladen werden.";
+    ab.abort();
+    return null;
+  } catch (e) {
+    return "Das Dokument konnte nicht geladen werden.";
+  }
+}
+
 /** Betrachter für die Dokumente einer Buchung (Liste), beginnend bei index. */
 export function betrachter(dokumente, index, ausloeser) {
   let i = index || 0;
@@ -333,6 +348,7 @@ export function betrachter(dokumente, index, ausloeser) {
     const vor = knopf("›", { class: "knopf knopf-klein", tid: "betrachter-naechstes", "aria-label": "Nächstes Dokument" });
     const zaehler = h("span", { class: "klein", tid: "betrachter-zaehler" });
     const laden = h("a", { class: "knopf knopf-klein", tid: "betrachter-herunterladen" }, "Herunterladen");
+    const inPaperless = h("a", { class: "knopf knopf-klein", tid: "betrachter-paperless", target: "_blank", rel: "noopener" }, "In Paperless öffnen");
     const zurMail = knopf("Zurück zur E-Mail", { class: "knopf knopf-klein", tid: "betrachter-zur-mail" });
     const zeigen = async (dok) => {
       const url = dok.url || inhaltUrl(dok.id);
@@ -344,10 +360,18 @@ export function betrachter(dokumente, index, ausloeser) {
       zurMail.hidden = !stapel.length;
       zurueck.hidden = vor.hidden = zaehler.hidden = dokumente.length < 2 || !!stapel.length;
       zaehler.textContent = `${i + 1} / ${dokumente.length}`;
+      inPaperless.hidden = !dok.paperless_id || !!dok.url;
+      inPaperless.href = `/api/dokumente/${dok.id}/paperless`;
       let ansicht;
       if (dok.mime_typ === "application/pdf") ansicht = pdfAnsicht(url, dok.dateiname);
       else if (dok.mime_typ === "message/rfc822") ansicht = await mailAnsicht(dok, (anhang) => { stapel.push(dok); zeigen(anhang); });
-      else ansicht = bildAnsicht(url, dok.dateiname);
+      else if (/^image\/(jpeg|png|webp|gif)$/.test(dok.mime_typ) && !(dok.paperless_id && dok.mime_typ === "image/gif")) {
+        ansicht = bildAnsicht(url, dok.dateiname);
+      } else ansicht = pdfAnsicht(url, dok.dateiname);   // D-357: andere Typen zeigt Paperless als Vorschau (meist PDF)
+      if (dok.paperless_id && dok.mime_typ !== "message/rfc822") {
+        const fehler = await ladbar(url);
+        if (fehler) ansicht = h("p", { class: "fehler", role: "alert", tid: "betrachter-fehler" }, fehler);
+      }
       flaeche.replaceChildren(ansicht);
       // Anhänge einer Mail sind keine eigenen Dokumente: ohne Abschnitt „Hängt an“
       if (!dok.url) flaeche.append(await buchungenAbschnitt(dok, d));
@@ -360,7 +384,7 @@ export function betrachter(dokumente, index, ausloeser) {
       if (e.key === "ArrowLeft" && !zurueck.hidden) { e.preventDefault(); zurueck.click(); }
       if (e.key === "ArrowRight" && !vor.hidden) { e.preventDefault(); vor.click(); }
     });
-    inhalt.append(h("div", { class: "betrachter-leiste" }, zurMail, zurueck, zaehler, vor, h("span", { class: "abstand" }), laden), flaeche);
+    inhalt.append(h("div", { class: "betrachter-leiste" }, zurMail, zurueck, zaehler, vor, h("span", { class: "abstand" }), inPaperless, laden), flaeche);
     zeigen(dokumente[i]);
   }, { schliessenKnopf: "betrachter-schliessen", klasse: "dialog-betrachter", ausloeser,
     fokus: (box) => box.querySelector("[data-testid=betrachter-schliessen]") });
@@ -397,7 +421,9 @@ export function detailsAbschnitt(b) {
   h("button", { type: "button", class: "knopf-link", tid: `dokument-ansehen-${d.id}`, title: d.dateiname,
     onclick: (e) => betrachter(belege, i, e.currentTarget) }, symbol(d.mime_typ), " ", d.dateiname),
   mailDatumEl(d),
-  h("small", { class: "klein" }, " ", groesseText(d.groesse)),
+  h("small", { class: "klein" }, " ", d.groesse ? groesseText(d.groesse) : ""),
+  // D-357: im Ausgang, bis Paperless die Datei übernommen hat
+  d.paperless_id ? null : h("small", { class: "klein", tid: `dokument-ausgang-${d.id}`, title: "Noch nicht in Paperless; der Inhalt liegt in Kontor." }, " noch in Kontor"),
   h("button", { type: "button", class: "mini-knopf", tid: `dokument-loesen-${d.id}`, "aria-label": `„${d.dateiname}“ von der Buchung lösen`,
     title: "Von dieser Buchung lösen", onclick: () => loesen(d, b.id) }, "×"))))
     : h("p", { class: "klein leer" }, "Keine Dokumente. Datei hierher ziehen oder anhängen.");
@@ -407,7 +433,9 @@ export function detailsAbschnitt(b) {
     h("div", { class: "knopf-leiste details-dokumente-knoepfe" },
       knopf("Datei anhängen…", { class: "knopf knopf-klein", tid: "dokument-anhaengen", onclick: () => dateiWaehlen([b.id]) }),
       mobil ? knopf("📷 Foto aufnehmen", { class: "knopf knopf-klein", tid: "dokument-foto", onclick: () => dateiWaehlen([b.id], { kamera: true }) }) : null,
-      knopf("E-Mail…", { class: "knopf knopf-klein", tid: "dokument-mail", onclick: (e) => mailDialog([b.id], e.currentTarget) })));
+      knopf("E-Mail…", { class: "knopf knopf-klein", tid: "dokument-mail", onclick: (e) => mailDialog([b.id], e.currentTarget) }),
+      knopf("Aus Paperless…", { class: "knopf knopf-klein", tid: "dokument-paperless",
+        onclick: (e) => paperlessDialog([b.id], e.currentTarget, b.empfaenger ? b.empfaenger.name : "") })));
 }
 
 async function loesen(dok, buchungId) {

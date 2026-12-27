@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.36.0
+  version: 2.37.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -4881,6 +4881,161 @@ paths:
         "404": {$ref: "#/components/responses/NichtGefunden"}
         "422": {$ref: "#/components/responses/Validierung"}
 
+  /api/paperless:
+    get:
+      tags: [dokumente]
+      operationId: paperlessLesen
+      summary: "D-357: Einstellungen und Stand (ohne Token)"
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Paperless"}
+    put:
+      tags: [dokumente]
+      operationId: paperlessSetzen
+      summary: "D-357: einrichten oder ändern"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PaperlessEingabe"}
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Paperless"}
+        "422": {$ref: "#/components/responses/Validierung"}
+    delete:
+      tags: [dokumente]
+      operationId: paperlessEntfernen
+      summary: "D-357: Verbindung entfernen"
+      responses:
+        "204": {description: entfernt}
+
+  /api/paperless/pruefen:
+    post:
+      tags: [dokumente]
+      operationId: paperlessPruefen
+      summary: "D-357: Verbindung prüfen"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PaperlessEingabe"}
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaperlessPruefung"}
+        "422": {$ref: "#/components/responses/Validierung"}
+
+  /api/paperless/abgleich:
+    post:
+      tags: [dokumente]
+      operationId: paperlessAbgleich
+      summary: "D-357: sofort übertragen"
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Paperless"}
+        "409":
+          description: "`paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/paperless/dokumente:
+    get:
+      tags: [dokumente]
+      operationId: paperlessSuchen
+      summary: "D-357: Dokumente in Paperless suchen"
+      parameters:
+        - {name: suche, in: query, required: false, schema: {type: string}}
+        - {name: seite, in: query, required: false, schema: {type: integer, minimum: 1, default: 1}}
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaperlessTreffer"}
+        "409":
+          description: "`paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+        "502":
+          description: "Paperless nicht erreichbar oder abgelehnt (paperless.md 5)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/paperless/dokumente/{paperless_id}:
+    parameters:
+      - {name: paperless_id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [dokumente]
+      operationId: paperlessBuchungen
+      summary: "D-357: Buchungen zu einem Dokument in Paperless"
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaperlessBuchungen"}
+        "404": {$ref: "#/components/responses/NichtGefunden"}
+
+  /api/dokumente/aus-paperless:
+    post:
+      tags: [dokumente]
+      operationId: dokumentAusPaperless
+      summary: "D-357: Dokument aus Paperless an Buchungen hängen"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DokumentAusPaperless"}
+      responses:
+        "201":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Dokument"}
+        "404": {$ref: "#/components/responses/NichtGefunden"}
+        "409":
+          description: "`paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+        "502":
+          description: "Paperless nicht erreichbar oder abgelehnt (paperless.md 5)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/dokumente/{dokument_id}/paperless:
+    parameters:
+      - {$ref: "#/components/parameters/DokumentId"}
+    get:
+      tags: [dokumente]
+      operationId: dokumentInPaperless
+      summary: "D-357: Weiterleitung zum Dokument in Paperless"
+      responses:
+        "307": {description: Location zeigt auf Paperless}
+        "404": {$ref: "#/components/responses/NichtGefunden"}
+        "409":
+          description: "`dokument_im_ausgang`, `paperless_nicht_eingerichtet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
   /api/dokumente/{dokument_id}:
     parameters:
       - {$ref: "#/components/parameters/DokumentId"}
@@ -5862,6 +6017,7 @@ components:
         dateiname: {type: string}
         mime_typ: {type: string}
         groesse: {type: integer, minimum: 0}
+        paperless_id: {type: integer, minimum: 1, description: "D-357: nur an Verweisen"}
 
     Buchung:
       type: object
@@ -7942,7 +8098,7 @@ components:
 
     Aenderungsquelle:
       type: string
-      enum: [manuell, import, sync, regeln, umbuchung, rueckgaengig, lernmodell, vorlage, sicherung, kredit, mail]
+      enum: [manuell, import, sync, regeln, umbuchung, rueckgaengig, lernmodell, vorlage, sicherung, kredit, mail, paperless]
       description: "lernmodell und vorlage ab M4 (protokoll.md 9), sicherung ab M9 (protokoll.md 10), kredit ab M5 (protokoll.md 11), mail ab M20 (protokoll.md 17)"
 
     Objektart:
@@ -9401,6 +9557,115 @@ components:
               gleicher_betrag: {type: boolean}
         text: {type: string, minLength: 1}
 
+    # ---------------------------------------------------------------- D-357 Paperless (paperless.md)
+    PaperlessEingabe:
+      type: object
+      additionalProperties: false
+      required: [url]
+      properties:
+        url: {type: string, maxLength: 500}
+        token: {type: [string, "null"], maxLength: 500}
+        kontor_url: {type: [string, "null"], maxLength: 500}
+        link_url: {type: [string, "null"], maxLength: 500}
+        feld: {type: [string, "null"], maxLength: 100}
+
+    PaperlessFehler:
+      type: object
+      additionalProperties: false
+      required: [code, text]
+      properties:
+        code: {type: string}
+        text: {type: string}
+        seit: {$ref: "#/components/schemas/Zeitstempel"}
+
+    PaperlessPruefung:
+      type: object
+      additionalProperties: false
+      required: [ok, fehler]
+      properties:
+        ok: {type: boolean}
+        fehler:
+          anyOf:
+            - {$ref: "#/components/schemas/PaperlessFehler"}
+            - {type: "null"}
+
+    Paperless:
+      type: object
+      additionalProperties: false
+      required: [eingerichtet, token_gesetzt, url, link_url, kontor_url, feld, stand]
+      properties:
+        eingerichtet: {type: boolean}
+        token_gesetzt: {type: boolean}
+        url: {type: [string, "null"]}
+        link_url: {type: [string, "null"]}
+        kontor_url: {type: [string, "null"]}
+        feld: {type: string}
+        stand:
+          type: object
+          additionalProperties: false
+          required: [ausstehend, verweise, zuletzt, abgelehnt, fehler]
+          properties:
+            ausstehend: {type: integer, minimum: 0}
+            verweise: {type: integer, minimum: 0}
+            zuletzt: {type: [string, "null"]}
+            abgelehnt:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [dokument_id, dateiname, code, text]
+                properties:
+                  dokument_id: {$ref: "#/components/schemas/Id"}
+                  dateiname: {type: string}
+                  code: {type: string}
+                  text: {type: string}
+            fehler:
+              anyOf:
+                - {$ref: "#/components/schemas/PaperlessFehler"}
+                - {type: "null"}
+
+    PaperlessTreffer:
+      type: object
+      additionalProperties: false
+      required: [gesamt, treffer]
+      properties:
+        gesamt: {type: integer, minimum: 0}
+        treffer:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [paperless_id, titel, datum, korrespondent]
+            properties:
+              paperless_id: {type: integer, minimum: 1}
+              titel: {type: string}
+              datum: {type: [string, "null"]}
+              korrespondent: {type: [string, "null"]}
+
+    PaperlessBuchungen:
+      type: object
+      additionalProperties: false
+      required: [paperless_id, dokument_id, dateiname, buchung_ids]
+      properties:
+        paperless_id: {type: integer, minimum: 1}
+        dokument_id: {$ref: "#/components/schemas/Id"}
+        dateiname: {type: string}
+        buchung_ids:
+          type: array
+          minItems: 1
+          items: {$ref: "#/components/schemas/Id"}
+
+    DokumentAusPaperless:
+      type: object
+      additionalProperties: false
+      required: [paperless_id, buchung_ids]
+      properties:
+        paperless_id: {type: integer, minimum: 1}
+        buchung_ids:
+          type: array
+          minItems: 1
+          items: {type: integer}
+
     # ---------------------------------------------------------------- M18 Dokumente (dokumente.md)
     Dokumenttyp:
       type: string
@@ -9409,15 +9674,16 @@ components:
     DokumentZustand:
       type: object
       additionalProperties: false
-      description: Protokollform eines Dokuments (protokoll.md 15.1, dokumente.md 3.1)
+      description: Protokollform eines Dokuments (protokoll.md 15.1, 29); paperless_id nur an Verweisen, dann sha256 null
       required: [id, dateiname, mime_typ, groesse, sha256, quelle, erstellt_am]
       properties:
         id: {$ref: "#/components/schemas/Id"}
         dateiname: {type: string, minLength: 1, maxLength: 200}
-        mime_typ: {$ref: "#/components/schemas/Dokumenttyp"}
-        groesse: {type: integer, minimum: 1}
-        sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
-        quelle: {type: string, enum: [upload, kamera, mail]}
+        mime_typ: {type: string, minLength: 1, maxLength: 100, description: "im Ausgang ein Dokumenttyp, an Verweisen frei"}
+        groesse: {type: integer, minimum: 0}
+        sha256: {type: [string, "null"], pattern: "^[0-9a-f]{64}$"}
+        paperless_id: {type: integer, minimum: 1}
+        quelle: {type: string, enum: [upload, kamera, mail, paperless]}
         erstellt_am: {$ref: "#/components/schemas/Zeitstempel"}
 
     Dokument:
@@ -9428,10 +9694,11 @@ components:
       properties:
         id: {$ref: "#/components/schemas/Id"}
         dateiname: {type: string, minLength: 1, maxLength: 200}
-        mime_typ: {$ref: "#/components/schemas/Dokumenttyp"}
-        groesse: {type: integer, minimum: 1}
-        sha256: {type: string, pattern: "^[0-9a-f]{64}$"}
-        quelle: {type: string, enum: [upload, kamera, mail]}
+        mime_typ: {type: string, minLength: 1, maxLength: 100, description: "im Ausgang ein Dokumenttyp, an Verweisen frei"}
+        groesse: {type: integer, minimum: 0}
+        sha256: {type: [string, "null"], pattern: "^[0-9a-f]{64}$"}
+        paperless_id: {type: integer, minimum: 1}
+        quelle: {type: string, enum: [upload, kamera, mail, paperless]}
         erstellt_am: {$ref: "#/components/schemas/Zeitstempel"}
         buchung_ids:
           type: array

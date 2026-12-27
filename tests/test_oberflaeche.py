@@ -25,6 +25,7 @@ NAV_GRUPPEN = [("buchhaltung", "Buchhaltung"), ("zahlungen", "Zahlungen"), ("aus
 REST = ["/api/status", "/api/geraet",  # D-345
         "/api/ausdruck", "/api/benutzer",  # D-185, D-324
         "/api/kommentare",  # D-354
+        "/api/paperless",  # D-357
         "/api/konten", "/api/kontenuebersicht", "/api/buchungen", "/api/tags", "/api/empfaenger",
         "/api/version", "/api/import/kmymoney", "/api/import/gnucash", "/api/dubletten", "/api/regeln", "/api/sync", "/api/tan-anforderungen",
         "/api/benachrichtigungen", "/api/aenderungen", "/api/abstimmungen", "/api/suche", "/api/umbuchungen/erkennen",
