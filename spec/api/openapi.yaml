@@ -9699,6 +9699,9 @@ components:
       type: object
       additionalProperties: false
       required: [paperless_id, dokument_id, dateiname, buchung_ids]
+      anyOf:
+        - {properties: {buchung_ids: {type: array, minItems: 1}}}
+        - {required: [erwartung_ids]}
       properties:
         paperless_id: {type: integer, minimum: 1}
         dokument_id: {$ref: "#/components/schemas/Id"}
@@ -9753,6 +9756,9 @@ components:
       additionalProperties: false
       description: Dokument (dokumente.md 1.1); buchung_ids nur in REST-Antworten
       required: [id, dateiname, mime_typ, groesse, sha256, quelle, erstellt_am, buchung_ids]
+      anyOf:
+        - {properties: {buchung_ids: {type: array, minItems: 1}}}
+        - {required: [erwartung_ids]}
       properties:
         id: {$ref: "#/components/schemas/Id"}
         dateiname: {type: string, minLength: 1, maxLength: 200}
