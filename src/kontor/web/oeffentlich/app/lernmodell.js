@@ -1,7 +1,7 @@
 /* Kontor – Seite „Lernmodell“ (/lernmodell, D-183): Stand, Güte auf den eigenen Daten, Schwelle, Verlässlichkeit der
  * Prozentangabe, Kategorien mit Verwechslungen und stärksten Merkmalen. Lesezugriffe; Einstellungen der Instanz über
  * PUT /api/lernmodell/einstellungen (nicht im Änderungsprotokoll, wie D-137). */
-import { aktion, api, datumText, h, melde, mobilKarten, pfadVon } from "./kern.js";
+import { sym, aktion, api, datumText, h, melde, mobilKarten, pfadVon } from "./kern.js";
 import { knopf } from "./ui.js";
 
 const prozent = (z, n) => (n ? `${Math.round((100 * z) / n)} %` : "–");
@@ -119,7 +119,7 @@ function kategorienKarte(u) {
         h("td", null, k.pruef ? `${k.richtig}\u00a0(${prozent(k.richtig, k.pruef).replace(" ", "\u00a0")})` : "–"),
         h("td", null, k.verwechslungen.length ? k.verwechslungen.map((v) => `${pfadVon(v.kategorie_id)} (${v.anzahl})`).join(", ") : "–"),
         h("td", null, k.merkmale.map((m) => h("span", { class: "lern-chip", title: `${m.anzahl_kategorie} von ${m.anzahl} Buchungen` },
-          m.art === "empfaenger" ? `👤 ${m.text}` : m.text))))))), ["titel", "info", "info", "info", "info", "zeile"]));
+          m.art === "empfaenger" ? [sym("empfaenger"), " ", m.text] : m.text))))))), ["titel", "info", "info", "info", "info", "zeile"]));
 }
 
 export async function lernmodellSeite(seite) {

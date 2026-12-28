@@ -2549,7 +2549,7 @@ Die Navigation besteht aus fünf Gruppen, je ein Abschnitt mit Überschrift (`h2
 - `nav-wiederkehrend` entfällt. Der Versionsknopf (M13) bleibt das letzte Element der Navigation.
 - Die Links in Dokumentreihenfolge (alle `a[data-testid]` der Navigation) sind genau die 16 obigen in
   dieser Reihenfolge; `aria-current="page"` wie bisher am Link der aktuellen Seite.
-- Jede Gruppe hat einen eigenen Farbton (nicht getestet).
+- Jede Gruppe hat einen eigenen Farbton (nicht getestet; seit 70 an den Symbolen, nicht als Fläche).
 - **Alt+1 … Alt+7**: Finanzübersicht, Konten, Kategorien, Kredite, Berichte, Import, Einstellungen.
   **Alt+8 hat keine Wirkung mehr** (bisher wiederkehrende Buchungen).
 - Befehlspalette: „Gehe zu“-Einträge in dieser Reihenfolge: `befehl-gehe-uebersicht`, `-konten`,
@@ -4107,3 +4107,19 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   `mb-fluss-karte` ganz, die Tabellen zeigen dieselben Beträge.
 - Empfänger am Handy: Lange Namen brechen vor den Knöpfen um. Benachrichtigungen: Zeitpunkt mit Abstand neben dem Titel.
 - Alle Seiten bestehen die axe-Prüfung nach WCAG 2.2 AA mit den in D-361 genannten Ausnahmen.
+
+## 70. Gestaltung und Startseite (`optik`, D-362, ergänzt 6 und 32.2)
+
+- **Startseite `/`**, zusätzlich zu 6 und 22.1; `kachel-erwartet` bleibt das letzte Element der Seite:
+  - `start-vermoegen`: `start-netto` (`data-betrag` = `summe_bestand`), Veränderung seit zwölf Monaten, Guthaben, Schulden und der
+    Verlauf (`role="img"`, `aria-label` mit Zeitraum) aus `GET /api/berichte/vermoegen`. Zeigen nennt Monat und Stand. Verweis zum Bericht.
+  - `start-monat`: `start-einnahmen`, `start-ausgaben` des laufenden Monats aus `GET /api/kategorien/uebersicht`, Marke = ganzer
+    Vormonat; `start-uebrig` ist der Betrag des Unterschieds, die Beschriftung nennt die Richtung („Übrig“, „Mehr ausgegeben“).
+  - `start-naechste`: höchstens fünf Ereignisse aus `GET /api/berichte/vorschau`; Hinweis bei `erster_tag_negativ`. Ohne Ereignisse
+    entfällt die Karte.
+  - `start-offen`: Verweis auf „Unkategorisiert“ mit der Zahl der Buchungen; nur, wenn es welche gibt.
+  - Die ersten drei tragen `data-geladen="ja"`, sobald sie gefüllt sind; sie verzögern `data-geladen` der Seite nicht. Schlägt eine
+    Abfrage fehl, entfällt nur die Karte. Ohne Bestandskonten steht stattdessen `start-leer` mit Verweisen auf Konten und Import.
+- **Symbole** (`.sym`, `aria-hidden="true"`) statt Emojis; der Name steht im Knopf (`aria-label`) oder daneben. Betroffene Texte:
+  `beleg-marke-<id>` enthält nur noch die Anzahl (ab zwei), `erwartung-wiederholung-<id>` nur den Rhythmus.
+- Schriftgrößen und Eckenradien nur aus den Variablen `--t-…` und `--radius…`.

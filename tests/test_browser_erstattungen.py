@@ -126,7 +126,7 @@ def test_antrag_als_datei_und_aus_paperless(tmp_path, browser):
         expect(tid(page, "erwartung-aus-paperless-liste")).to_contain_text("Reisekostenantrag")
         _bild(page, "antrag-dialog")
         tid(page, "erwartung-ok").click()
-        expect(tid(page, "erwartet-tabelle")).to_contain_text("📎")
+        expect(tid(page, "erwartet-tabelle").locator(".sym-klammer")).to_have_count(1)
         (e,) = _get(url + "/api/erwartungen")["eintraege"]
 
         # Einzelheiten: beide Unterlagen; der Link aus Paperless führt zur Erstattung

@@ -2,7 +2,7 @@
 // Tagen, Quelle als farbige Marke, Filter nach Quelle, Rückgängig je Zeile und „Bis hierher“; dazu das Fenster mit
 // den Einzelheiten einer Änderung (D-237: je Objekt vorher → nachher). Alle Texte aus dem Buchbestand laufen über
 // h()/textContent.
-import { api, betragText, datumText, h, kontoNach, kontoPfad, melde, oberflaeche, stamm, zeitText } from "./kern.js";
+import { sym, api, betragText, datumText, h, kontoNach, kontoPfad, melde, oberflaeche, stamm, zeitText } from "./kern.js";
 import { bestaetigen, dialog, knopf, knopfLeiste } from "./ui.js";
 
 const OBJEKT_NAMEN = { konto: ["Konto", "Konten"], empfaenger: ["Empfänger", "Empfänger"], tag: ["Tag", "Tags"],
@@ -298,7 +298,7 @@ export async function protokollSeite(seite) {
         try { await api("POST", `/api/aenderungen/${a.id}/rueckgaengig`); melde("erfolg", "Rückgängig gemacht."); await oberflaeche.neuLaden(); }
         catch (e) { melde("fehler", e.message); }
       } }) : null;
-    if (rueck) rueck.prepend(h("span", { class: "pr-symbol", "aria-hidden": "true" }, "↶"));
+    if (rueck) rueck.prepend(sym("zurueck", "pr-symbol"));
     return h("li", { tid: `aenderung-${a.id}`, "data-id": String(a.id), "data-quelle": a.quelle,
       "data-wirksam": wirksam ? "ja" : "nein", class: "aenderung pr-zeile" + (wirksam ? "" : " unwirksam") },
     h("time", { class: "pr-zeit", datetime: a.zeitpunkt, "data-zeitpunkt": a.zeitpunkt, title: zeitText(a.zeitpunkt) }, uhrzeit(a.zeitpunkt)),

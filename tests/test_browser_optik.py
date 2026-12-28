@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
+import json
+import urllib.request
+
 from .test_browser import DESKTOP, HANDY, bereit, browser, expect, seite, server, tid  # noqa: F401
-from .test_browser import _get
 from .test_browser_befund_korrekturen import _demo
+
+
+def _get(adresse: str):
+    with urllib.request.urlopen(adresse, timeout=30) as r:
+        return json.load(r)
 
 
 def test_startseite_zeigt_vermoegen_monat_und_naechste_zahlungen(tmp_path, browser):  # noqa: F811
@@ -45,3 +52,18 @@ def test_startseite_ohne_buchungen_bleibt_schlicht(tmp_path, browser):  # noqa: 
         expect(tid(page, "start-leer")).to_contain_text("Konto anlegen")
         for karte in ("start-vermoegen", "start-monat", "start-naechste"):
             expect(tid(page, karte)).to_have_count(0)
+
+
+def test_kontextmenue_bleibt_in_niedrigen_fenstern_erreichbar(tmp_path, browser):  # noqa: F811
+    """D-362: Das lange Menü einer Buchung ragte unter 740 px Höhe unten hinaus und ließ sich nicht scrollen."""
+    niedrig = {**DESKTOP, "viewport": {"width": 1200, "height": 560}}
+    with server(tmp_path) as (url, _), seite(browser, url, person="Klaus", **niedrig) as page:
+        page.goto(url + "/")
+        bereit(page, "uebersicht")
+        page.locator('[data-testid^="uebersicht-konto-"] [data-feld="name"]', has_text="Giro").click()
+        bereit(page, "konto")
+        page.locator('[data-testid="buchungsliste"] .zeile').first.click(button="right")
+        letzter = page.locator(".kontextmenue .menue-eintrag:visible").last
+        letzter.scroll_into_view_if_needed()
+        kasten = letzter.bounding_box()
+        assert kasten["y"] >= 0 and kasten["y"] + kasten["height"] <= 560

@@ -5675,3 +5675,21 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Offen:** optische Überarbeitung (SVG-Symbole, Navigation, Schriftgrößen, Finanzübersicht); `httpx2` für den TestClient.
 - **Tests:** `tests/core/test_schnittstelle_vollstaendig.py`, `tests/test_browser_befund_korrekturen.py`; angepasst:
   `gesamt-tests/AENDERUNGEN.md`.
+
+## D-362 Optische Überarbeitung: Startseite, Symbole, Navigation, Schriftskala (`optik`, 2026-12-28)
+
+- **Anlass (Auftraggeber):** Die Oberfläche soll dem Stand der Technik entsprechen (Befund vom 28.12.); Umfang: Symbole, Navigation,
+  Schriftgrößen, Startseite. Keine Änderung an REST, Datenmodell oder Bedienung.
+- **Startseite:** Vermögen abzüglich Schulden mit Verlauf, laufender Monat gegen den Vormonat, die nächsten fünf Zahlungen mit
+  Hinweis auf einen drohenden Minusstand, Buchungen ohne Kategorie. Alles aus vorhandenen Abfragen (`berichte/vermoegen`,
+  `berichte/vorschau`, `kategorien/uebersicht`). Die Karten laden nach der Kontentabelle und halten ihren Platz frei; schlägt eine
+  Abfrage fehl, entfällt nur ihre Karte. Verlauf als eigenes SVG, damit die Startseite Plotly nicht laden muss.
+- **Symbole:** eigener Satz in `symbole.css` als Masken in Schriftfarbe statt Emojis, die je Gerät anders aussehen. Ein Weg für
+  HTML, Skript und CSS, keine zusätzliche Anfrage je Symbol. Pfeile und Haken im Text bleiben Schrift; der geteilte Text
+  (`teilen.js`) behält seine Zeichen, weil er in fremde Messenger geht.
+- **Navigation:** Die farbigen Flächen der Gruppen entfallen; der Farbton je Gruppe (32.2) bleibt als Farbe der Symbole.
+- **Skala:** sechs Schriftgrößen (`--t-…`) und drei Eckenradien statt über 30 bzw. 12 Werten; keine Versalien mehr in Beschriftungen.
+- **Summen** in Tabellen stehen wie im Kontorbuch zwischen einfacher und doppelter Linie.
+- **Behoben:** Der Schriftzug „Kontor“ im Kopf wurde von der gleichnamigen Klasse der Listenschilder verkleinert. Das Kontextmenü
+  einer Buchung ragte in Fenstern unter 740 px Höhe unten hinaus; es scrollt jetzt.
+- **Tests:** `tests/core/test_gestaltung.py`, `tests/test_browser_optik.py`; angepasst: `gesamt-tests/AENDERUNGEN.md`.

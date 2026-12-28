@@ -32,7 +32,7 @@ def test_geplante_zahlung_mit_wiederholung_anlegen_und_in_der_vorschau_sehen(tmp
         (e,) = c.get("/api/erwartungen").json()["eintraege"]
         assert e["wiederholung"] == {"rhythmus": "monatlich", "bis": "2024-08-31"} and e["betrag"] == 4800
         marke = tid(page, f"erwartung-wiederholung-{e['id']}")
-        expect(marke).to_have_text("↻ monatlich")
+        expect(marke).to_have_text("monatlich")
         expect(tid(page, f"erwartung-{e['id']}")).to_have_attribute("data-grund", "manuell")
         # Vorschau: beide Fälligkeiten stehen als „Geplant“ in den erwarteten Zahlungen
         page.goto(url + "/berichte?art=vorschau")

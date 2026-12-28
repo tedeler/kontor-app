@@ -42,6 +42,8 @@ export function anhaengen(el, kinder) {
   return el;
 }
 
+/** Symbol aus symbole.css; für Vorleser unsichtbar, der Knopf braucht also einen eigenen Namen (D-362). */
+export const sym = (name, klasse) => h("span", { class: `sym sym-${name}${klasse ? ` ${klasse}` : ""}`, "aria-hidden": "true" });
 export const $ = (sel, wurzel) => (wurzel || document).querySelector(sel);
 export const tid = (x, wurzel) => (wurzel || document).querySelector(`[data-testid="${x}"]`);
 

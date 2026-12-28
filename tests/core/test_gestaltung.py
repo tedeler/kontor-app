@@ -6,8 +6,6 @@ from __future__ import annotations
 import pathlib
 import re
 
-import pytest
-
 import kontor
 
 WEB = pathlib.Path(kontor.__file__).parent / "web"
@@ -35,14 +33,16 @@ def test_jedes_benutzte_symbol_ist_definiert_und_jedes_definierte_benutzt():
     assert benutzt == definiert
 
 
-@pytest.mark.parametrize("datei", [WEB / "index.html", CSS, *JS], ids=lambda d: d.name)
-def test_keine_emojis_als_symbole(datei):
-    if datei.name == "teilen.js":
-        pytest.skip("der geteilte Text geht in fremde Messenger und behält seine Zeichen")
-    text = _ohne_kommentare(datei.read_text(encoding="utf-8"))
-    # „Strg/⌘“ in Hilfetexten ist die Beschriftung der Taste
-    text = re.sub(r"(Strg/⌘|⌘\+K)", "", text)
-    assert EMOJI.findall(text) == []
+def test_keine_emojis_als_symbole():
+    gefunden = {}
+    for datei in [WEB / "index.html", CSS, *JS]:
+        if datei.name == "teilen.js":  # der geteilte Text geht in fremde Messenger und behält seine Zeichen
+            continue
+        # „Strg/⌘“ in Hilfetexten ist die Beschriftung der Taste
+        text = re.sub(r"(Strg/⌘|⌘\+K)", "", _ohne_kommentare(datei.read_text(encoding="utf-8")))
+        if zeichen := EMOJI.findall(text):
+            gefunden[datei.name] = zeichen
+    assert gefunden == {}
 
 
 def test_schriftgroessen_und_radien_nur_aus_der_skala():

@@ -1,4 +1,5 @@
 /* Kontor – Seiten außer der Kontoansicht (oberflaeche.md 6, 13, 14). */
+import { monatKarte, naechsteKarte, offenKarte, startLeer, vermoegenKarte } from "./start.js";
 import {
   BESTAND, STATUS_TEXT, abfrage, aktion, anmeldung, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
   datumText, h, kategorien, kontoNach, kontoPfad, melde, mobilKarten, nachName, nameAnzeige, neueId, oberflaeche, ohnePersonText, PERSONEN, personFarbe, personLesen, personTag, personVonTag, pfadVon, sichtbar, stamm, tid, zeitEl,
@@ -122,23 +123,28 @@ export async function uebersicht(seite) {
     langeBeruehrung(t, (x) => x.closest("tr[tabindex]"), (tr, x, y) => tr.dispatchEvent(new MouseEvent("contextmenu",
       { bubbles: true, cancelable: true, clientX: x, clientY: y })));
   }
-  seite.append(h("label", { class: "wahl" }, geschlossene, " geschlossene Konten anzeigen"),
+  const neben = h("div", { class: "start-neben" });
+  if (bestand.length) neben.append(monatKarte(), naechsteKarte(), offenKarte(u.konten));
+  seite.append(h("div", { class: "start-raster" }, h("div", { class: "start-haupt" },
+    bestand.length ? vermoegenKarte(u.summe_bestand) : startLeer(),
+    h("section", { class: "karte" }, h("div", { class: "start-kopf" }, h("h2", null, "Konten"),
+      h("label", { class: "wahl" }, geschlossene, " geschlossene Konten anzeigen")),
     uebTabelle = mobilKarten(h("table", { role: "treegrid", class: "tabelle", tid: "uebersicht-tabelle" },
       kopfZeile(["Konto", "Art", "Saldo", "Buchungen"], [2, 3]),
       tbody,
       h("tfoot", null, h("tr", null, h("th", { scope: "row", colspan: "2" }, "Summe der Bestandskonten"),
         betragEl("td", u.summe_bestand, { tid: "uebersicht-summe", class: "zahl" }), h("td")))), UEB_ROLLEN),
     h("p", { class: "klein" }, "Saldo = Summe aller Splits je Konto einschließlich Unterkonten. Kreditkonten erscheinen mit dem Vorzeichen,"
-      + " mit dem sie in die Summe eingehen (Schulden negativ)."),
+      + " mit dem sie in die Summe eingehen (Schulden negativ).")),
     h("section", { class: "karte uebersicht-kategorien", tid: "uebersicht-kategorien" },
       h("div", { class: "seiten-kopf" }, h("h2", null, "Kategorien"), umschalten),
       kategorienInhalt,
-      h("p", { class: "klein" }, "Ausgaben, Einnahmen und Sonstige über alle Buchungen; Einnahmen positiv angezeigt.")));
+      h("p", { class: "klein" }, "Ausgaben, Einnahmen und Sonstige über alle Buchungen; Einnahmen positiv angezeigt."))), neben));
   // D-128: Kachel „Was kommt noch?“ (mit eingeschaltetem Mail-Abgleich oder offenen Einträgen), auch der Zugang auf dem Handy
   try {
     const e = await api("GET", "/api/erwartungen?grund=bestellung&grund=paypal&grund=rueckerstattung&grund=manuell");
     if (e.aktiv || e.anzahl) {   // D-359: geplante Zahlungen auch ohne Mail-Abgleich
-      seite.append(h("a", { href: "/erwartet", class: "karte kachel-erwartet", tid: "kachel-erwartet" },
+      neben.append(h("a", { href: "/erwartet", class: "karte kachel-erwartet", tid: "kachel-erwartet" },
         h("strong", null, "Was kommt noch?"), h("span", { class: "kachel-zahl" }, `${e.anzahl} offen`), e.ueberfaellig ? h("span", { class: "warnung" }, ` · ${e.ueberfaellig} überfällig`) : "",
         " · ", betragEl("span", e.summe_offen)));
     }

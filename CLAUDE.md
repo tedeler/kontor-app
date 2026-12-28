@@ -201,6 +201,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   `danach: () => d.schliessen(true)` vor dem Neuladen schließen; Fehler in Dialogen über `imDialog`.
 - Neue REST-Endpunkte in `openapi.yaml` eintragen (`tests/core/test_schnittstelle_vollstaendig.py` vergleicht beide Seiten). Neue Seiten in
   `SEITEN` von `tests/test_browser_befund_korrekturen.py` (axe-Prüfung, D-361).
+- Gestaltung (D-362): Symbole nur aus `symbole.css` (`sym("name")` in `kern.js`, `var(--sym-name)` in CSS), nie Emojis; Schriftgrößen
+  und Radien nur über `--t-…`/`--radius…`. `tests/core/test_gestaltung.py` prüft das. Karten der Startseite: `app/start.js`.
 - Neue Routen in `SPA_ROUTEN` (`app.py`) **und** in `ROUTEN` (`haupt.js`) eintragen; neue Moduldateien in
   `DATEIEN` von `sw.js` (eigener Test). Keine Sammelroute für GET (würde 405 der REST-Pfade verdecken).
 - Browsertests: eigene `tests/test_browser*.py`, dazu `cd gesamt-tests && python -m pytest -m browser -n 2`.
