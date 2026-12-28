@@ -607,6 +607,13 @@ html[data-geraet="verdeckt"] body { background: var(--hg); }
 .beleg-marke { flex: none; border: 0; background: none; cursor: pointer; padding: 0 .25rem; margin-left: .3rem; font-size: .9em;
   color: var(--text); border-radius: 3px; }
 .beleg-marke:hover, .beleg-marke:focus-visible { background: var(--hg-3); }
+/* Erstattungen (D-359): offen, überfällig (Warnfarbe) oder erstattet (zurückgenommen) */
+.erstattung-marke { flex: none; border: 1px solid var(--rand); background: none; cursor: pointer; padding: 0 .3rem; margin-left: .3rem;
+  font-size: .8em; line-height: 1.3; color: var(--text); border-radius: 3px; }
+.erstattung-marke:hover, .erstattung-marke:focus-visible { background: var(--hg-3); }
+.erstattung-marke[data-stand="ueberfaellig"] { border-color: currentColor; color: var(--gefahr); font-weight: 700; }
+.erstattung-marke[data-stand="erstattet"] { opacity: .65; }
+[data-layout="mobil"] .erstattung-marke { min-height: 0; min-width: 0; }
 /* Kommentare (D-354): Marke links vor dem Verwendungszweck */
 .kommentar-marke { flex: none; border: 0; background: none; cursor: pointer; padding: 0 .2rem; margin-right: .3rem;
   font-size: .85em; color: var(--text); border-radius: 3px; line-height: 1.2; }

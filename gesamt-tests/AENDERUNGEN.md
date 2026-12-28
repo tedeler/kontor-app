@@ -128,3 +128,7 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-358: neue Operation `GET /api/kredite/stand` | in `OPERATIONEN_M5` ergänzt |
 | eigene `test_browser.py::test_sammelpaket_loeschen_verschieben_bis` | wartete auf „Rückgängig“, das als Knopf schon im Eintrag steht, und verließ die Seite in der CI vor dem Ende der Anfrage | wartet auf den neuen Eintrag im Protokoll |
 | alle Tests in `tests/` (`conftest.py`) | Core-Tests in der CI bei 31 bis 38 s statt höchstens 30 s | neue Testdatenbanken beginnen als Kopie einer leeren Vorlage; Erwartungen unverändert |
+| `hilfen/m28.py` (Reihenfolge des Kontextmenüs) | D-359: neuer Eintrag „Erstattung erwarten…“ nach „Als Sonderposten markieren“ | `km-erstattung` ergänzt |
+| `m28/test_m28_person_navigation.py` (Navigation mobil) | D-359: „Was kommt noch?“ steht auch auf dem Handy im Menü | erwartet den Link mobil sichtbar und folgt ihm |
+| eigene `test_kommentare_eigen.py`, `test_konto_typ_inhaber_eigen.py`, `test_m6_eigen.py` | D-359: Sicherung Schemaversion 15 mit Tabelle `erwartung_erstattung` | Tabelle beim Bau älterer Sicherungen entfernt, Version 15 erwartet |
+| `spec/test_openapi.py` (`test_m20_schemas`, `test_m24_schemas`) | D-359: freiwilliges Feld `erstattung` an Erwartungen (`openapi.yaml` 2.39.0) | wie `wiederholung` von den Pflichtfeldern ausgenommen |

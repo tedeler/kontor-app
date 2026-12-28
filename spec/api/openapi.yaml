@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.38.0
+  version: 2.39.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -5784,6 +5784,8 @@ components:
                 Ab M32 zusätzlich: konto_existiert (409, `details.konto_ids`,
                 `sammel3.md` 1.2), wiederholung_nur_geplant,
                 wiederholung_fehlt (422, `sammel3.md` 14.1).
+                Ab D-359 zusätzlich: erstattung_nur_eingang,
+                auslage_ungueltig (422, `erwartungen.md` 16.1).
                 Ab D-312 zusätzlich: art_ungueltig, inhaber_ungueltig (422,
                 `datenmodell.md` 21).
                 Ab M29 zusätzlich: bankzugang_nicht_aenderbar,
@@ -9968,6 +9970,9 @@ components:
         wiederholung:
           description: "M32 (sammel3.md 14.1): nur bei Erwartungen mit Wiederholung"
           $ref: "#/components/schemas/ErwartungWiederholung"
+        erstattung:
+          description: "D-359 (erwartungen.md 16): nur bei Eingängen mit Ausgaben oder Kategorie"
+          $ref: "#/components/schemas/ErwartungErstattung"
 
     Erwartung:
       type: object
@@ -10006,10 +10011,24 @@ components:
         wiederholung:
           description: "M32 (sammel3.md 14.1): nur bei Erwartungen mit Wiederholung"
           $ref: "#/components/schemas/ErwartungWiederholung"
+        erstattung:
+          description: "D-359 (erwartungen.md 16): nur bei Eingängen mit Ausgaben oder Kategorie"
+          $ref: "#/components/schemas/ErwartungErstattung"
         zugeordnet: {type: integer, minimum: 0}
         offen_betrag: {type: integer, minimum: 0}
         ueberfaellig: {type: boolean}
         vorzeichen_betrag: {type: integer}
+
+    ErwartungErstattung:
+      type: object
+      additionalProperties: false
+      required: [auslage_ids, kategorie_id]
+      properties:
+        auslage_ids: {type: array, items: {$ref: "#/components/schemas/Id"}}
+        kategorie_id:
+          oneOf:
+            - {$ref: "#/components/schemas/Id"}
+            - {type: "null"}
 
     ErwartungDetail:
       type: object
@@ -10048,11 +10067,29 @@ components:
         wiederholung:
           description: "M32 (sammel3.md 14.1): nur bei Erwartungen mit Wiederholung"
           $ref: "#/components/schemas/ErwartungWiederholung"
+        erstattung:
+          description: "D-359 (erwartungen.md 16): nur bei Eingängen mit Ausgaben oder Kategorie"
+          $ref: "#/components/schemas/ErwartungErstattung"
         zugeordnet: {type: integer, minimum: 0}
         offen_betrag: {type: integer, minimum: 0}
         ueberfaellig: {type: boolean}
         vorzeichen_betrag: {type: integer}
         buchungen:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, datum, betrag, konto_id, konto, empfaenger, verwendungszweck]
+            properties:
+              id: {$ref: "#/components/schemas/Id"}
+              datum: {$ref: "#/components/schemas/Datum"}
+              betrag: {$ref: "#/components/schemas/Betrag"}
+              konto_id: {$ref: "#/components/schemas/Id"}
+              konto: {type: string}
+              empfaenger: {type: [string, "null"]}
+              verwendungszweck: {type: string}
+        auslagen:
+          description: "D-359: Ausgaben der Erstattung, Form wie buchungen; nur wenn vorhanden"
           type: array
           items:
             type: object
@@ -10120,6 +10157,18 @@ components:
           oneOf:
             - {$ref: "#/components/schemas/Datum"}
             - {type: "null"}
+        auslage_ids:
+          description: "D-359 (erwartungen.md 16): Ausgaben, auf die sich die Erstattung bezieht; nur Eingänge"
+          type: array
+          maxItems: 500
+          uniqueItems: true
+          items: {type: integer}
+        kategorie_id:
+          description: "D-359: Kategorie (aufwand/ertrag) des Eingangs oder null; nicht zusammen mit erstattung_unter"
+          type: [integer, "null"]
+        erstattung_unter:
+          description: "D-359: Kategorie, deren Unterkategorie „Erstattung“ gilt; fehlt sie, entsteht sie in derselben Änderung"
+          type: [integer, "null"]
 
     ErwartungAenderung:
       type: object
@@ -10140,6 +10189,18 @@ components:
           oneOf:
             - {$ref: "#/components/schemas/Datum"}
             - {type: "null"}
+        auslage_ids:
+          description: "D-359 (erwartungen.md 16): Ausgaben, auf die sich die Erstattung bezieht; nur Eingänge"
+          type: array
+          maxItems: 500
+          uniqueItems: true
+          items: {type: integer}
+        kategorie_id:
+          description: "D-359: Kategorie (aufwand/ertrag) des Eingangs oder null; nicht zusammen mit erstattung_unter"
+          type: [integer, "null"]
+        erstattung_unter:
+          description: "D-359: Kategorie, deren Unterkategorie „Erstattung“ gilt; fehlt sie, entsteht sie in derselben Änderung"
+          type: [integer, "null"]
 
     ErwartungZustandWechsel:
       type: object

@@ -5618,3 +5618,24 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
   Raten im Tilgungsplan, Erkennen von Sondertilgungen.
 - **Tests:** `tests/core/test_kredit_bearbeiten.py`, `tests/test_browser_kredit_bearbeiten.py`; angepasst
   `gesamt-tests` `spec/test_openapi.py`.
+
+## D-359 Erstattungen: Geld, das zurückkommen soll (Feature `erstattungen`, 2026-12-28)
+
+- **Anlass (Auftraggeber):** Geplante Buchungen von Hand eintragen, etwa die Erstattung beruflicher Ausgaben, sobald der Betrag
+  nach dem Antrag feststeht; ebenso Geld, das Bekannte schulden. Gewünscht: mit Ausgaben verknüpft **und** als freier Eintrag,
+  Eingang in einer eigenen Unterkategorie.
+- **Keine neue Objektart:** Geplante Eingänge gab es schon (D-238). Sie bekommen freiwillige Zusatzangaben (Ausgaben,
+  Kategorie) in `erwartung_erstattung`; Bestände ohne sie behalten Formen und Prüfsummen. Spezifikation `erwartungen.md` 16,
+  `oberflaeche.md` 67.
+- **Unterkategorie „Erstattung“** unter der Kategorie der Ausgaben, vorgewählt und bei Bedarf in derselben Änderung angelegt.
+  So hebt sie die Ausgaben in der Summe der übergeordneten Kategorie auf und bleibt einzeln sichtbar.
+- **Kategorie beim Zuordnen** ersetzt auch einen Vorschlag (Regel, Lernmodell), weil die Erstattung ausdrücklich gewählt ist; eine
+  selbst gewählte Kategorie nie.
+- **Ohne Mail-Abgleich:** Zuordnung und Meldung geplanter Zahlungen hingen am Mail-Abgleich, der ausgeliefert aus ist. Beides
+  läuft jetzt für von Hand Geplantes immer. Der Knopf „Jetzt abgleichen“ bleibt dem Mail-Abgleich vorbehalten.
+- **180 Tage** Zeitfenster für einmalige Eingänge; bei Wiederholungen bleiben 45, sonst träfe eine spätere Zahlung die frühere.
+- Datenbankschema 23, Sicherung Schemaversion 15, `openapi.yaml` 2.39.0.
+- **Offen:** eine Bankbuchung für mehrere Erstattungen (Sammelüberweisung); Ausgaben nachträglich zu einer bestehenden Erstattung
+  hinzufügen (bisher nur über REST); Demodaten.
+- **Tests:** `tests/core/test_erstattungen.py`, `tests/test_browser_erstattungen.py`; angepasst: Schemaversionen,
+  Kontextmenü und Navigation (`gesamt-tests/AENDERUNGEN.md`).

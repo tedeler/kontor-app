@@ -876,8 +876,8 @@ def test_m20_schemas(dok):
             "erstellt_am"}
     abgeleitet = {"zugeordnet", "offen_betrag", "ueberfaellig", "vorzeichen_betrag"}
     # M32 (E-294): optionales Feld wiederholung nur bei Erwartungen mit Wiederholung
-    assert set(s["ErwartungZustand"]["required"]) == set(s["ErwartungZustand"]["properties"]) - {"wiederholung"} == form
-    assert set(s["Erwartung"]["required"]) == set(s["Erwartung"]["properties"]) - {"wiederholung"} == form | abgeleitet
+    assert set(s["ErwartungZustand"]["required"]) == set(s["ErwartungZustand"]["properties"]) - {"wiederholung", "erstattung"} == form
+    assert set(s["Erwartung"]["required"]) == set(s["Erwartung"]["properties"]) - {"wiederholung", "erstattung"} == form | abgeleitet
     assert set(s["ErwartungDetail"]["required"]) == form | abgeleitet | {"buchungen", "mail_eintraege"}
     for name in ("ErwartungZustand", "Erwartung", "ErwartungDetail", "ErwartungListe", "ErwartungNeu",
                  "ErwartungAenderung", "Kandidat", "ErwartungMail"):
@@ -932,7 +932,7 @@ def test_m24_schemas(dok):
         {"$ref": "#/components/schemas/Erwartung"}, {"$ref": "#/components/schemas/ErwartungSerie"}]
     e = s["ErwartungSerie"]
     assert e["additionalProperties"] is False
-    assert set(e["required"]) == set(e["properties"]) == (set(s["Erwartung"]["properties"]) - {"wiederholung"}
+    assert set(e["required"]) == set(e["properties"]) == (set(s["Erwartung"]["properties"]) - {"wiederholung", "erstattung"}
                                                           | {"konto_id", "serie"})  # M32: wiederholung (E-294)
     v = Draft202012Validator({**s["ErwartungListe"], "components": dok["components"]})
     serie = {"id": "serie:1:1:ausgabe", "grund": "serie", "richtung": "ausgabe", "anbieter": None, "kennung": "",

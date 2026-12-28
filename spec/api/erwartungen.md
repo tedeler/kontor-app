@@ -662,3 +662,40 @@ Mails zählen in `stand` und im Filter `zuordnung` als `zugeordnet` (mail.md
 - Geplante Zahlungen (Grund `manuell`): Wiederholung, Fortsetzung, Zuordnung
   nach Namen, Vorschau, Sicherung `schemaversion` ≥ 10: `sammel3.md` 14
   (E-303).
+
+## 16. Erstattungen und Abgleich ohne Mails (Feature `erstattungen`, D-359) [kern]
+
+Eine Erstattung ist eine von Hand geplante Zahlung (`grund = manuell`) mit `richtung = eingang`: Der Arbeitgeber
+erstattet Auslagen, Bekannte zahlen ihren Anteil. Alles Folgende ist freiwillig.
+
+### 16.1 Angaben
+
+- `POST`/`PATCH /api/erwartungen` nehmen zusätzlich `auslage_ids` (Ausgaben, auf die sich die Erstattung bezieht, höchstens
+  500, ohne Doppelte), `kategorie_id` (Kategorie des Eingangs oder `null`) und `erstattung_unter` (Kategorie, deren
+  Unterkategorie „Erstattung“ gilt; fehlt sie, entsteht sie in derselben Änderung, gleiche Art wie die übergeordnete).
+- Antwort und Protokollform tragen `erstattung: {auslage_ids (aufsteigend), kategorie_id}` nur, wenn eines davon gesetzt
+  ist; das Detail zusätzlich `auslagen` (Form wie `buchungen`), wenn es Ausgaben gibt.
+- Eine Ausgabe darf zu mehreren Erstattungen gehören (geteilte Rechnung). Der Betrag ist frei, auch ungleich der Summe.
+- Fehler (422): `erstattung_nur_eingang` (bei `richtung = ausgabe`), `referenz_unbekannt` und `auslage_ungueltig` (keine
+  Ausgabe genau eines Bestandskontos), beide mit `details.buchung_ids`; `kategorie_ungueltig` (nicht `aufwand`/`ertrag`);
+  `validierung` (`kategorie_id` und `erstattung_unter` zugleich).
+- Gelöschte Ausgaben und Kategorien entfallen in derselben Änderung; beim Zusammenführen und Löschen mit Umleiten zieht die
+  Kategorie um. Bei einer Wiederholung übernimmt die nächste Zahlung die Kategorie, nicht die Ausgaben.
+
+### 16.2 Zuordnen
+
+- Beim Zuordnen (von Hand oder automatisch) bekommt die Bankbuchung die Kategorie der Erstattung und wird „vorläufig“,
+  wenn sie genau zwei Splits hat, nicht gesperrt ist und bisher „Unkategorisiert“ ist oder nur einen Vorschlag trägt. Eine
+  selbst gewählte Kategorie bleibt. Lösen ändert die Kategorie nicht.
+- Zeitfenster (ergänzt 5.1): für einmalige, von Hand geplante Eingänge bis 180 statt 45 Tage nach dem Datum.
+
+### 16.3 Abgleich ohne Mail-Abgleich (ersetzt für `grund = manuell` den Satz „Ausgeschaltet“ in 1)
+
+Mit `mail_abgleich = false` werden zu denselben Zeitpunkten (4.1) offene geplante Zahlungen nach 5.2 zugeordnet (Aktion
+`erwartung_zuordnen`, `quelle = "sync"`) und Überfällige nach 4.2 gemeldet. Aus Mails erkannte Erwartungen bleiben
+unberührt; `POST /api/erwartungen/abgleich` antwortet weiter mit 409.
+
+### 16.4 Speicherung
+
+Tabelle `erwartung_erstattung` (Teil der Objektart `erwartung`), Datenbankschema 23, Sicherungsdatei Schemaversion 15; ältere
+Sicherungen werden ohne diese Angaben gelesen.
