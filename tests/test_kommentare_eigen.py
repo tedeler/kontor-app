@@ -27,6 +27,7 @@ def _als_version_12(datei: bytes, tmp_path) -> bytes:
     con = sqlite3.connect(p)
     con.execute("DROP TABLE buchung_kommentar")
     con.execute("DROP TABLE dokument_paperless")   # ab Schemaversion 14 (D-357)
+    con.execute("DROP TABLE erwartung_erstattung")   # ab Schemaversion 15 (D-359)
     con.execute("DELETE FROM id_zaehler WHERE objekt = 'kommentar'")
     con.commit()
     con.execute("VACUUM")

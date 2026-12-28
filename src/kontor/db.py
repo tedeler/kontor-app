@@ -18,7 +18,7 @@ from .text import norm
 
 _log = logging.getLogger("kontor.db")
 
-SCHEMA_VERSION = 22
+SCHEMA_VERSION = 23
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -532,6 +532,15 @@ CREATE TABLE IF NOT EXISTS erwartung_wiederholung (
     tag INTEGER NOT NULL CHECK (tag BETWEEN 1 AND 31),
     bis TEXT,
     vorgaenger_id INTEGER
+);
+
+-- ------------------------------------------------------------ Erstattungen (D-359)
+-- Gehört zur Objektart ``erwartung`` (nur Eingänge): Ausgaben, auf die sich die Erstattung bezieht (JSON-Liste), und
+-- Kategorie, die der Eingang bekommt. Verweise ohne Fremdschlüssel; Gelöschtes räumt ``erstattung.py`` ab.
+CREATE TABLE IF NOT EXISTS erwartung_erstattung (
+    erwartung_id INTEGER PRIMARY KEY REFERENCES erwartung(id) ON DELETE CASCADE,
+    auslage_ids TEXT NOT NULL DEFAULT '[]',
+    kategorie_id INTEGER
 );
 
 -- ------------------------------------------------------------ Kontoinhaber (D-312)

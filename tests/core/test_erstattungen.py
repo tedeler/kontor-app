@@ -17,7 +17,7 @@ import types
 import pytest
 from fastapi.testclient import TestClient
 
-from kontor import abgleich
+from kontor import abgleich, buch, db
 from kontor.app import create_app
 from kontor.config import KontorConfig
 
@@ -40,7 +40,10 @@ def w(tmp_path):
     c = TestClient(create_app(config))
     konto = lambda name, art: ok(c.post("/api/konten", json={"name": name, "art": art}), 201)["id"]  # noqa: E731
     giro, reise, essen = konto("Giro", "girokonto"), konto("Reisekosten", "aufwand"), konto("Essen", "aufwand")
-    unkat = next((k["id"] for k in ok(c.get("/api/konten")) if k["extern_id"] == "kontor:unkategorisiert"), None)
+    con = db.verbinde(config.aktive_datenbank)   # „Unkategorisiert“ entsteht sonst erst beim ersten Bankabruf
+    with db.transaktion(con):
+        unkat = buch.technisches_konto(con, "Unkategorisiert", buch.UNKATEGORISIERT)
+    con.close()
 
     def buchen(datum, betrag, zweck, kat):
         return ok(c.post("/api/buchungen", json={"datum": datum, "verwendungszweck": zweck, "splits": [
@@ -61,7 +64,9 @@ def w(tmp_path):
 
 
 def _rueckgaengig(c):
-    letzte = ok(c.get("/api/aenderungen", params={"pro_seite": 1}))["eintraege"][0]
+    """Nimmt die jüngste noch wirksame Änderung zurück."""
+    letzte = next(a for a in ok(c.get("/api/aenderungen", params={"pro_seite": 10}))["eintraege"]
+                  if a["quelle"] != "rueckgaengig" and a["rueckgaengig_durch"] is None)
     ok(c.post(f"/api/aenderungen/{letzte['id']}/rueckgaengig"))
 
 
@@ -113,6 +118,16 @@ def test_eingang_wird_ohne_mail_abgleich_zugeordnet_und_kategorisiert(w):
     assert w.kategorie(b) == e["erstattung"]["kategorie_id"]
     _rueckgaengig(w.c)
     assert w.lesen(e)["zustand"] == "offen" and w.kategorie(b) == w.unkat
+
+
+def test_vorschlag_einer_regel_weicht_der_kategorie_der_erstattung(w):
+    ok(w.c.post("/api/regeln", json={"name": "Werk", "kategorie_id": w.reise, "ausdruck": '"Musterwerk" in verwendungszweck'}), 201)
+    e = w.planen(kategorie_id=w.essen)
+    b = w.buchen("2026-06-15", 15000, "Musterwerk", w.unkat)
+    ok(w.c.post("/api/regeln/anwenden", json={}))
+    assert ok(w.c.get(f"/api/buchungen/{b}"))["vorschlag"] is not None and w.kategorie(b) == w.reise
+    ok(w.c.post(f"/api/erwartungen/{e['id']}/buchungen", json={"buchung_ids": [b]}))
+    assert ok(w.c.get(f"/api/buchungen/{b}"))["vorschlag"] is None and w.kategorie(b) == w.essen
 
 
 def test_eigene_kategorie_bleibt_beim_zuordnen(w):

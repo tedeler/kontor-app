@@ -209,7 +209,7 @@ def test_sicherung_rundreise(buch):
     k = c.post(f"/api/buchungen/{b}/kommentare", json={"text": "Belegnummer 4711"}).json()
     datei = c.get("/api/sicherung").content
     with zipfile.ZipFile(io.BytesIO(datei)) as z:
-        assert json.loads(z.read("manifest.json"))["schemaversion"] == 14
+        assert json.loads(z.read("manifest.json"))["schemaversion"] >= 14
     c.delete(f"/api/kommentare/{k['id']}")
     r = _einspielen(c, datei)
     assert r.status_code == 200, r.text

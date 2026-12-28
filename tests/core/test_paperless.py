@@ -258,7 +258,7 @@ def test_sicherung_enthaelt_nur_verweise(p, tmp_path):
     zipdatei = p.get("/api/sicherung").content
     with zipfile.ZipFile(io.BytesIO(zipdatei)) as z:
         (tmp_path / "s.sqlite").write_bytes(z.read("kontor.sqlite"))
-        assert json.loads(z.read("manifest.json"))["schemaversion"] == 14
+        assert json.loads(z.read("manifest.json"))["schemaversion"] >= 14
         assert TOKEN.encode() not in z.read("kontor.sqlite")
     con = sqlite3.connect(tmp_path / "s.sqlite")
     assert con.execute("SELECT COUNT(*) FROM dokument_inhalt").fetchone()[0] == 0

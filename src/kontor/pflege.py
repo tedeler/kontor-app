@@ -13,7 +13,7 @@ import functools
 import unicodedata
 from collections import defaultdict
 
-from . import buch, kontonamen, regeln
+from . import buch, erstattung, kontonamen, regeln
 from .buch import BESTAND, KATEGORIEARTEN, ApiFehler, nicht_gefunden, sichere_id
 from .protokoll import abstimmung_dict
 from .text import ekey, iban_gueltig, iban_normalisieren, norm
@@ -612,6 +612,8 @@ def _loeschen_ausfuehren(con, k: dict, variante: str, konflikte: str, betroffen:
     # M4 (loeschen.md 6): Split-Vorlagen wie Regeln
     from . import vorlagen
     vorlagen.konto_loeschen(con, kid, ziel if umleiten else None)
+    if umleiten:   # D-359: Kategorie erwarteter Erstattungen; ohne Umleiten entfällt sie von selbst
+        erstattung.kategorie_ersetzen(con, kid, ziel)
     # 3.5 Standardkategorien
     empf = [r["id"] for r in con.execute("SELECT id FROM empfaenger WHERE standardkategorie_id = ? ORDER BY id",
                                          (kid,))]
