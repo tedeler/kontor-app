@@ -47,7 +47,7 @@ CI-Jobs stehen im Abschnitt „CI“.
 
 ## CI
 
-`.github/workflows/release.yml`: bei jedem Push auf main fünf parallele Jobs, danach (nur bei Grün) das Release. Seit 2026-11-28
+`.github/workflows/release.yml`: bei jedem Push auf main sechs parallele Jobs, danach (nur bei Grün) das Release. Seit 2026-11-28
 (D-325) ist der frühere Job `browser` in `browser-eigene` (eigene Browsertests) und `browser-gesamt` (Gesamtsuite mit
 Browser) geteilt: zusammen brauchten sie zuletzt 5:34 bis 6:42 min.
 
@@ -64,8 +64,9 @@ Bis alle Tests fertig waren, vergingen 3:51 min; mit dem Release danach 4:36 min
 
 - Im Browser-Job ist ein übersprungener Test ein Fehler (`KONTOR_TESTS_BROWSER_PFLICHT=1`), damit ein fehlender
   Browser nicht unbemerkt bleibt.
-- 12 eigene Tests verlangen root und werden in der CI übersprungen (`test_https_skript_eigen.py`,
-  `test_testinstanz_skript_eigen.py`); das war schon vor dem Umbau so.
+- Seit D-361: eigene Browsertests in zwei Jobs (`--teil K/N` auch für `tests/`); die Tests, die root verlangen
+  (`test_https_skript_eigen.py`, `test_testinstanz_skript_eigen.py`), laufen im Job `eigene` in einem eigenen Schritt; die Schritte
+  nach den Core-Tests laufen auch, wenn diese rot sind.
 - Wächst ein Job über 5 Minuten: zuerst kürzen oder abwählen; die Gesamtsuite lässt sich mit `--teil K/N` auch in
   mehr Teile schneiden.
 
