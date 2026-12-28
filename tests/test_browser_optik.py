@@ -57,7 +57,7 @@ def test_startseite_ohne_buchungen_bleibt_schlicht(tmp_path, browser):  # noqa: 
 def test_kontextmenue_bleibt_in_niedrigen_fenstern_erreichbar(tmp_path, browser):  # noqa: F811
     """D-362: Das lange Menü einer Buchung ragte unter 740 px Höhe unten hinaus und ließ sich nicht scrollen."""
     niedrig = {**DESKTOP, "viewport": {"width": 1200, "height": 560}}
-    with server(tmp_path) as (url, _), seite(browser, url, person="Klaus", **niedrig) as page:
+    with server(tmp_path) as (url, _), seite(browser, url, **niedrig) as page:
         page.goto(url + "/")
         bereit(page, "uebersicht")
         page.locator('[data-testid^="uebersicht-konto-"] [data-feld="name"]', has_text="Giro").click()
