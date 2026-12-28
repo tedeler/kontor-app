@@ -4,7 +4,8 @@ import {
   stamm, tid,
 } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste, kontextmenue, menuePosition } from "./ui.js";
-import { betrachter } from "./dokumente.js";
+import { ANNAHME, betrachter, hochladen, unterlagenAbschnitt } from "./dokumente.js";
+import { paperlessDialog } from "./paperless.js";
 
 const GRUND = { bestellung: "Bestellung", paypal: "PayPal", rueckerstattung: "Rückerstattung",
   manuell: "Geplant" };
@@ -105,6 +106,15 @@ export function zahlungDialog(e, ausloeser, o = {}) {
     wdh.addEventListener("change", zeigen);
     richtung.addEventListener("change", zeigen);
     zeigen();
+    // D-360: Unterlagen gleich beim Anlegen, als Datei oder aus Paperless; später über die Einzelheiten (dort auch E-Mail)
+    const unterlagen = h("input", { type: "file", tid: "erwartung-unterlagen-datei", accept: ANNAHME, multiple: true });
+    const ausPaperless = new Map();
+    const gemerkt = h("ul", { class: "details-dokumente-liste", tid: "erwartung-aus-paperless-liste" });
+    const gemerktZeichnen = () => gemerkt.replaceChildren(...[...ausPaperless.values()].map((t) => h("li", { class: "details-dokument" },
+      `📄 ${t.titel || "(ohne Titel)"}`, h("button", { type: "button", class: "mini-knopf", "aria-label": `„${t.titel}“ doch nicht anhängen`,
+        onclick: () => { ausPaperless.delete(t.paperless_id); gemerktZeichnen(); } }, "×"))));
+    const paperlessKnopf = knopf("Aus Paperless wählen…", { class: "knopf knopf-klein", tid: "erwartung-aus-paperless", onclick: (ev) =>
+      paperlessDialog({ merken: (t) => { ausPaperless.set(t.paperless_id, t); gemerktZeichnen(); } }, ev.currentTarget, "") });
     const ok = knopf(e ? "Speichern" : "Anlegen", { tid: "erwartung-ok", class: "knopf knopf-haupt" });
     ok.addEventListener("click", () => imDialog(d, ok, async () => {
       const wert = betragLesen(betrag.value);
@@ -122,8 +132,14 @@ export function zahlungDialog(e, ausloeser, o = {}) {
         if (kategorie.value.startsWith("unter-")) k.erstattung_unter = Number(kategorie.value.slice(6));
         else if (kategorie.value || (e && e.erstattung)) k.kategorie_id = kategorie.value ? Number(kategorie.value) : null;
       }
-      await aktion(() => (e ? api("PATCH", `/api/erwartungen/${e.id}`, k)
+      const dateien = [...unterlagen.files];
+      const neu = await aktion(() => (e ? api("PATCH", `/api/erwartungen/${e.id}`, k)
         : api("POST", "/api/erwartungen", { ...k, richtung: richtung.value })), { danach: () => d.schliessen(true) });
+      if (!e && dateien.length) await hochladen({ erwartung: neu.id }, dateien, "upload");
+      for (const t of ausPaperless.values()) {
+        // Schlägt es fehl, steht die Zahlung schon; die Meldung kommt von aktion()
+        try { await aktion(() => api("POST", "/api/dokumente/aus-paperless", { paperless_id: t.paperless_id, erwartung_id: neu.id })); } catch { /* gemeldet */ }
+      }
       if (o.danach) await o.danach();
     }));
     inhalt.append(...(auslagen ? [h("p", { tid: "erwartung-auslagen-info" },
@@ -132,6 +148,7 @@ export function zahlungDialog(e, ausloeser, o = {}) {
     ...(auslagen ? [] : [feld("Richtung", richtung)]), feld("Von wem oder an wen", haendler, "Händler, Arbeitgeber, Bekannte – so, wie der Name in der Bankbuchung steht"),
     feld("Betrag (Bankanteil)", betrag), feld("Datum", datum, "leer: heute; darf in der Zukunft liegen"),
     feld("Fällig bis", frist, "leer: Datum + Frist aus den Einstellungen"), kategorieZeile, feld("Beschreibung", beschreibung),
+    ...(e ? [] : [feld("Unterlagen", unterlagen, "z. B. der Erstattungsantrag. Kontor überträgt sie nach Paperless, wenn es eingerichtet ist; beim Zuordnen gehen sie an die Buchung."), paperlessKnopf, gemerkt]),
     ...(geplant && !auslagen ? [feld("Wiederholung", wdh, "Ist die Zahlung da oder erledigt, entsteht die nächste. „Storniert“ beendet die Wiederholung."), wdhBisFeld] : []),
     knopfLeiste(ok, knopf("Abbrechen", { onclick: () => d.schliessen(null) })));
   }, { ausloeser, ...(auslagen ? { fokus: (box) => tid("erwartung-haendler", box) } : {}) });
@@ -207,6 +224,7 @@ export async function erwartetSeite(seite, _param, suche) {
       e.wiederholung ? h("span", { class: "marke e-wiederholung", tid: `erwartung-wiederholung-${e.id}`,
         title: e.wiederholung.bis ? `wiederholt sich bis ${datumText(e.wiederholung.bis)}` : "wiederholt sich ohne Ende" },
       `↻ ${WIEDERHOLUNG[e.wiederholung.rhythmus] || e.wiederholung.rhythmus}`) : null),
+    e.dokument_ids && e.dokument_ids.length ? h("span", { class: "klein", tid: `erwartung-unterlagen-${e.id}`, title: `${e.dokument_ids.length} Unterlage(n)` }, " 📎") : null,
     e.beschreibung ? h("small", { class: "klein" }, e.beschreibung) : null),
     h("td", { class: "e-kennung" }, e.kennung || e.referenz || ""),
     betragEl("td", e.vorzeichen_betrag, { class: "zahl e-betrag" }), h("td", { class: "e-zustand" }, zustandText),
@@ -301,7 +319,9 @@ export async function erwartetSeite(seite, _param, suche) {
           d.schliessen(null); await laden(); details(e.id, ausloeser);
         } }))));
       inhalt.append(h("h3", null, "Zugeordnete Buchungen"), e.buchungen.length ? buchungen : h("p", { class: "leer" }, "Noch keine."));
-      if (e.dokument_ids.length) {
+      if (e.grund === "manuell") {
+        inhalt.append(unterlagenAbschnitt(e, ausloeser, async () => { d.schliessen(null); await laden(); details(e.id, ausloeser); }));
+      } else if (e.dokument_ids.length) {
         inhalt.append(knopf(`Belege ansehen (${e.dokument_ids.length})`, { tid: "erwartung-belege", onclick: async (ev) => {
           const liste = [];
           for (const did of e.dokument_ids) { try { liste.push(await api("GET", `/api/dokumente/${did}`)); } catch { /* entfernt */ } }

@@ -5639,3 +5639,17 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
   hinzufügen (bisher nur über REST); Demodaten.
 - **Tests:** `tests/core/test_erstattungen.py`, `tests/test_browser_erstattungen.py`; angepasst: Schemaversionen,
   Kontextmenü und Navigation (`gesamt-tests/AENDERUNGEN.md`).
+
+## D-360 Erstattungsantrag an der Erstattung (Feature `erstattung-antrag`, 2026-12-28)
+
+- **Anlass (Auftraggeber):** Der Antrag soll an der Erstattung hängen und nach dem Abgleich an die Buchung gehen, auch aus
+  Paperless. Spezifikation `erwartungen.md` 17, `oberflaeche.md` 68.
+- **Bestehender Weg:** Beim Zuordnen gingen die Dokumente einer erwarteten Zahlung schon an die Buchung (D-128). Neu ist nur, dass
+  ein Dokument an einer von Hand geplanten Zahlung ohne Buchung besteht; bisher entfiel es am Ende jeder Änderung.
+- **An der Buchung und an der Erstattung:** Der Antrag wird verknüpft, nicht verschoben. So bleibt er an der Erstattung lesbar und
+  geht beim Lösen einer falschen Zuordnung nicht verloren.
+- **Nur die eingehende Buchung** bekommt ihn, nicht die Ausgaben. Er gilt für alle geplanten Zahlungen, also auch für die
+  Rechnung einer geplanten Ausgabe.
+- **Zahlungen aus Mails** ausgenommen (409): Ihre Dokumente sind die Mails selbst und entstehen erst beim Zuordnen.
+- Kein neues Schema; `openapi.yaml` 2.40.0. Kontor bis 1.18 lehnt Sicherungen ab, in denen ein Dokument noch ohne Buchung steht.
+- **Tests:** `tests/core/test_erstattungen.py`, `tests/test_browser_erstattungen.py`; angepasst `gesamt-tests` `spec/test_openapi.py`.

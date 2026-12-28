@@ -140,8 +140,10 @@ def buchungen_zu(con, pid: int) -> dict:
                     " WHERE p.paperless_id = ?", (buch.sichere_id(pid),)).fetchone()
     if r is None:
         raise buch.nicht_gefunden("Eine Buchung zu diesem Dokument")
+    erwartungen = dokumente.erwartungen_von(con, r["id"])
     return {"paperless_id": pid, "dokument_id": r["id"], "dateiname": r["dateiname"],
-            "buchung_ids": dokumente._buchungen_von(con, r["id"])}
+            "buchung_ids": dokumente._buchungen_von(con, r["id"]),
+            **({"erwartung_ids": erwartungen} if erwartungen else {})}
 
 
 # ====================================================================================== Abgleich
@@ -368,11 +370,11 @@ def zum_verweis(con, did: int, sha: str, pid: int) -> None:
     con.execute("DELETE FROM dokument WHERE id = ?", (did,))
 
 
-def verweis_anlegen(con, pid: int, info: dict, buchung_ids, zeitpunkt: str) -> dict:
-    ids = dokumente._buchungen_pruefen(con, buchung_ids)
+def verweis_anlegen(con, pid: int, info: dict, buchung_ids, zeitpunkt: str, leer: bool = False) -> dict:
+    ids = dokumente._buchungen_pruefen(con, buchung_ids, leer)
     da = con.execute("SELECT dokument_id FROM dokument_paperless WHERE paperless_id = ?", (pid,)).fetchone()
     if da is not None:
-        return dokumente.verknuepfen(con, da["dokument_id"], ids)
+        return dokumente.verknuepfen(con, da["dokument_id"], ids, leer)
     did = con.execute("INSERT INTO dokument (dateiname, mime_typ, groesse, quelle, erstellt_am)"
                       " VALUES (?, ?, ?, 'paperless', ?)",
                       (dokumente.titel_saeubern(info["titel"]), info["mime_typ"][:100], info["groesse"],

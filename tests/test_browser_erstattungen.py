@@ -93,3 +93,64 @@ def test_erstattung_lebenslauf(tmp_path, browser, geraet):
         page.goto(url + "/")
         bereit(page, "uebersicht")
         expect(tid(page, "kachel-erwartet")).to_contain_text("1 offen")
+
+
+def test_antrag_als_datei_und_aus_paperless(tmp_path, browser):
+    from kontor.plugins.paperless import MockPaperless
+
+    from .test_dokumente_eigen import PDF
+    antrag = tmp_path / "Antrag.pdf"
+    antrag.write_bytes(PDF)
+    with server(tmp_path, daten=False, mail_abgleich=False) as (url, _), \
+            seite(browser, url, erfolgsmeldung=False, **DESKTOP) as page:
+        giro = _post(url + "/api/konten", name="Giro", art="girokonto")["id"]
+        reise = _post(url + "/api/konten", name="Reisekosten", art="aufwand")["id"]
+        with httpx.Client(trust_env=False) as c:
+            r = c.put(url + "/api/paperless", json={"url": "http://paperless.example.invalid", "token": "t",
+                                                    "kontor_url": "https://kontor.example.invalid"})
+            assert r.status_code == 200, r.text
+            c.post(url + "/api/paperless/abgleich")
+        pid = MockPaperless(next(tmp_path.glob("**/*.paperless-mock"))).anlegen("Reisekostenantrag", PDF + b"x", "r.pdf")
+
+        # beim Anlegen: eine Datei und ein Dokument aus Paperless
+        page.goto(url + "/erwartet")
+        bereit(page, "erwartet")
+        tid(page, "erwartet-neu").click()
+        tid(page, "erwartung-richtung").select_option("eingang")
+        tid(page, "erwartung-haendler").fill("Musterwerk GmbH")
+        tid(page, "erwartung-betrag").fill("100,00")
+        tid(page, "erwartung-datum").fill("2024-06-15")
+        tid(page, "erwartung-unterlagen-datei").set_input_files(str(antrag))
+        tid(page, "erwartung-aus-paperless").click()
+        tid(page, f"paperless-dokument-{pid}").click()
+        expect(tid(page, "erwartung-aus-paperless-liste")).to_contain_text("Reisekostenantrag")
+        _bild(page, "antrag-dialog")
+        tid(page, "erwartung-ok").click()
+        expect(tid(page, "erwartet-tabelle")).to_contain_text("📎")
+        (e,) = _get(url + "/api/erwartungen")["eintraege"]
+
+        # Einzelheiten: beide Unterlagen; der Link aus Paperless führt zur Erstattung
+        page.goto(f"{url}/paperless/{pid}")
+        tid(page, f"paperless-zur-erwartung-{e['id']}").click()
+        expect(tid(page, "erwartung-unterlagen")).to_have_attribute("data-anzahl", "2")
+        with page.expect_file_chooser() as wahl:
+            tid(page, "erwartung-dokument-anhaengen").click()
+        zweite = tmp_path / "Beleg.pdf"
+        zweite.write_bytes(PDF + b"y")
+        wahl.value.set_files(str(zweite))
+        expect(tid(page, "erwartung-unterlagen")).to_have_attribute("data-anzahl", "3")
+        _bild(page, "antrag-details")
+        beleg = next(d["id"] for d in _get(url + f"/api/erwartungen/{e['id']}")["belege"] if d["dateiname"] == "Beleg.pdf")
+        tid(page, f"erwartung-dokument-entfernen-{beleg}").click()
+        expect(tid(page, "erwartung-unterlagen")).to_have_attribute("data-anzahl", "2")
+
+        # Zuordnen: beide hängen an der Buchung
+        b = _post(url + "/api/buchungen", datum="2024-06-28", verwendungszweck="Musterwerk", splits=[
+            {"konto_id": giro, "betrag": 10000}, {"konto_id": reise, "betrag": -10000}])["id"]
+        page.goto(url + f"/erwartet?id={e['id']}")
+        tid(page, f"kandidat-zuordnen-{b}").click()
+        expect(tid(page, "erwartet-leer")).to_be_visible()
+        assert len(_get(url + f"/api/buchungen/{b}")["belege"]) == 2
+        page.goto(url + f"/konten/{giro}")
+        bereit(page, "konto")
+        expect(tid(page, f"beleg-marke-{b}")).to_have_attribute("data-anzahl", "2")

@@ -37,7 +37,7 @@ selbst erzeugt: minimale PDF-Datei beginnend mit `%PDF-`, 1×1-PNG usw.).
 | `buchung_ids` | Liste int | **nur in REST-Antworten** (nicht in der Protokollform): IDs der verknüpften Buchungen, aufsteigend, nie leer |
 
 - Ein Dokument hängt an **mindestens einer** Buchung; dasselbe Dokument kann an mehreren
-  Buchungen hängen (auch kontoübergreifend). Ein Dokument ohne Buchung existiert nie:
+  Buchungen hängen (auch kontoübergreifend). Ein Dokument ohne Buchung existiert nie (Ausnahme ab D-360: an von Hand geplanten Zahlungen, `erwartungen.md` 17):
   Wird die letzte Verknüpfung entfernt (Lösen, Löschen der Buchung, Verschieben/Löschen
   über andere Operationen), entfällt das Dokument **in derselben Änderung**.
 - Gleicher Inhalt (gleiche Bytes) wird nur einmal gespeichert; zwei Uploads derselben

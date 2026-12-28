@@ -160,6 +160,14 @@ def _zeile(con, did: int):
     return r
 
 
+# D-360: Dokumente von Hand geplanter Zahlungen bestehen auch ohne Buchung
+_AN_GEPLANTEN = "FROM erwartung e, json_each(e.dokument_ids) j WHERE e.grund = 'manuell'"
+
+
+def erwartungen_von(con, did: int) -> list[int]:
+    return [r[0] for r in con.execute(f"SELECT e.id {_AN_GEPLANTEN} AND j.value = ? ORDER BY 1", (did,))]
+
+
 def _buchungen_von(con, did: int) -> list[int]:
     return [r[0] for r in con.execute("SELECT buchung_id FROM dokument_buchung WHERE dokument_id = ? ORDER BY 1",
                                       (did,))]
@@ -167,7 +175,11 @@ def _buchungen_von(con, did: int) -> list[int]:
 
 def dokument_lesen(con, did: int) -> dict:
     r = _zeile(con, did)
-    return dokument_dict(r, _buchungen_von(con, r["id"]))
+    aus = dokument_dict(r, _buchungen_von(con, r["id"]))
+    erwartungen = erwartungen_von(con, r["id"])
+    if erwartungen:   # D-360: Feld nur, wenn das Dokument an geplanten Zahlungen hängt
+        aus["erwartung_ids"] = erwartungen
+    return aus
 
 
 def inhalt_lesen(con, did: int) -> tuple[dict, bytes | None]:
@@ -206,7 +218,10 @@ def dokumente_liste(con, buchung_id: int) -> list[dict]:
 # ================================================================ Schreiben (immer in protokolliert)
 
 
-def _buchungen_pruefen(con, buchung_ids) -> list[int]:
+def _buchungen_pruefen(con, buchung_ids, leer: bool = False) -> list[int]:
+    """``leer``: Das Dokument hängt an einer erwarteten Zahlung und braucht keine Buchung (D-360)."""
+    if leer and buchung_ids == []:
+        return []
     if not isinstance(buchung_ids, list) or not buchung_ids or not all(type(b) is int for b in buchung_ids):
         raise Validierungsfehler([fehler_eintrag(["body", "buchung_ids"],
                                                  "Mindestens eine Buchungs-ID (ganze Zahl) erwartet.")])
@@ -218,11 +233,12 @@ def _buchungen_pruefen(con, buchung_ids) -> list[int]:
     return ids
 
 
-def anlegen(con, roh: bytes, dateiname: str | None, buchung_ids: list[int], quelle: str, zeitpunkt: str) -> dict:
+def anlegen(con, roh: bytes, dateiname: str | None, buchung_ids: list[int], quelle: str, zeitpunkt: str,
+            leer: bool = False) -> dict:
     """Neues Dokument aus ``roh`` an ``buchung_ids``. Gleicher Inhalt wird nur einmal gespeichert."""
     if quelle not in QUELLEN:
         raise Validierungsfehler([fehler_eintrag(["query", "quelle"], "Unbekannte Quelle.")])
-    ids = _buchungen_pruefen(con, buchung_ids)
+    ids = _buchungen_pruefen(con, buchung_ids, leer)
     if not roh:
         raise _fehler("dokument_leer", "Die Datei ist leer.")
     typ = typ_erkennen(roh)
@@ -239,9 +255,9 @@ def anlegen(con, roh: bytes, dateiname: str | None, buchung_ids: list[int], quel
     return dokument_lesen(con, did)
 
 
-def verknuepfen(con, did: int, buchung_ids: list[int]) -> dict:
+def verknuepfen(con, did: int, buchung_ids: list[int], leer: bool = False) -> dict:
     r = _zeile(con, did)
-    ids = _buchungen_pruefen(con, buchung_ids)
+    ids = _buchungen_pruefen(con, buchung_ids, leer)
     con.executemany("INSERT OR IGNORE INTO dokument_buchung (dokument_id, buchung_id) VALUES (?, ?)",
                     [(r["id"], b) for b in ids])
     return dokument_lesen(con, r["id"])
@@ -255,7 +271,7 @@ def loesen(con, did: int, buchung_id: int) -> dict:
     if not n:
         raise buch.nicht_gefunden("Die Verknüpfung von Dokument und Buchung")
     rest = _buchungen_von(con, r["id"])
-    return {"dokument_id": r["id"], "buchung_ids": rest, "geloescht": not rest}
+    return {"dokument_id": r["id"], "buchung_ids": rest, "geloescht": not rest and not erwartungen_von(con, r["id"])}
 
 
 def umbenennen(con, did: int, dateiname) -> dict:
@@ -275,9 +291,10 @@ def loeschen(con, did: int) -> None:
 
 
 def verwaiste_entfernen(con) -> None:
-    """Am Ende jeder protokollierten Operation: Dokumente ohne Buchung entfallen (Inhalt bleibt)."""
+    """Am Ende jeder protokollierten Operation: Dokumente ohne Buchung entfallen (Inhalt bleibt) – außer sie hängen
+    an einer von Hand geplanten Zahlung, etwa der Antrag an einer Erstattung (D-360)."""
     con.execute("DELETE FROM dokument WHERE NOT EXISTS (SELECT 1 FROM dokument_buchung db"
-                " WHERE db.dokument_id = dokument.id)")
+                f" WHERE db.dokument_id = dokument.id) AND id NOT IN (SELECT j.value {_AN_GEPLANTEN})")
 
 
 def _verweis_eintragen(con, f: dict) -> None:
@@ -362,12 +379,12 @@ def mail_roh_aus_spiegel(con, r) -> bytes:
     return m.as_bytes(policy=email.policy.SMTP)
 
 
-def aus_mail(con, nachricht_id: int, buchung_ids: list[int], zeitpunkt: str) -> dict:
+def aus_mail(con, nachricht_id: int, buchung_ids: list[int], zeitpunkt: str, leer: bool = False) -> dict:
     r = con.execute("SELECT * FROM mail_nachricht WHERE id = ?", (buch.sichere_id(nachricht_id),)).fetchone()
     if r is None:
         raise buch.nicht_gefunden("Die E-Mail")
     roh = mail_roh_aus_spiegel(con, r)
-    erg = anlegen(con, roh, (r["betreff"] or "E-Mail")[:MAX_NAME - 4], buchung_ids, "mail", zeitpunkt)
+    erg = anlegen(con, roh, (r["betreff"] or "E-Mail")[:MAX_NAME - 4], buchung_ids, "mail", zeitpunkt, leer)
     spiegel_verweisen(con, r["id"], roh)
     return erg
 

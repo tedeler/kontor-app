@@ -2059,24 +2059,45 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         except paperless.PaperlessFehler as f:
             raise paperless_fehler(f) from None
 
+    def dokument_ziel(d: dict) -> int | None:
+        """D-360: ``erwartung_id`` statt ``buchung_ids`` hängt das Dokument an eine geplante Zahlung."""
+        eid = d.get("erwartung_id")
+        if "erwartung_id" in d and (type(eid) is not int or "buchung_ids" in d):
+            raise Validierungsfehler([fehler_eintrag(["body", "erwartung_id"],
+                                                     "Ganze Zahl erwartet, nicht zusammen mit „buchung_ids“.")])
+        return eid
+
+    def dokument_an(con, eid: int | None, buchung_ids, erzeugen) -> dict:
+        if eid is None:
+            return erzeugen(buchung_ids, False)
+        return erwartung.dokument_anhaengen(con, eid, lambda ids: erzeugen(ids, True))
+
     @endpunkt("POST", "/api/dokumente/aus-paperless", 201)
     async def dokument_aus_paperless(request: Request):
         d = json_koerper(await request.body())
         if not isinstance(d, dict) or type(d.get("paperless_id")) is not int or not 1 <= d["paperless_id"] < 2 ** 53:
             raise Validierungsfehler([fehler_eintrag(["body", "paperless_id"], "Ganze Zahl ab 1 erwartet.")])
-        if set(d) - {"paperless_id", "buchung_ids"}:
-            raise Validierungsfehler([fehler_eintrag(["body"], "Nur die Felder 'paperless_id' und 'buchung_ids'.")])
-        await lesen(dokumente._buchungen_pruefen, d.get("buchung_ids"))
+        if set(d) - {"paperless_id", "buchung_ids", "erwartung_id"}:
+            raise Validierungsfehler([fehler_eintrag(["body"], "Nur die Felder 'paperless_id' und 'buchung_ids' oder 'erwartung_id'.")])
+        eid = dokument_ziel(d)
+        if eid is None:
+            await lesen(dokumente._buchungen_pruefen, d.get("buchung_ids"))
+        else:
+            await lesen(erwartung.lesen, eid, _heute())
         info = await paperless_ruf(lambda c: c.dokument(d["paperless_id"]))
         return await aendern("dokument_aus_paperless", mit_uhr(
-            lambda con, z: paperless.verweis_anlegen(con, d["paperless_id"], info, d["buchung_ids"], z)))
+            lambda con, z: dokument_an(con, eid, d.get("buchung_ids"), lambda ids, leer: paperless.verweis_anlegen(
+                con, d["paperless_id"], info, ids, z, leer))))
 
     @endpunkt("POST", "/api/dokumente", 201)
     async def dokument_hochladen(request: Request):
         q = Query(request.query_params)
         ids = q.ganzzahlen("buchung_id")
+        eid = q.ganzzahl("erwartung_id")
+        if eid is not None and ids:
+            q.fehler.append(fehler_eintrag(["query", "erwartung_id"], "Entweder „buchung_id“ oder „erwartung_id“ angeben."))
         quelle = q.auswahl("quelle", dokumente.QUELLEN) or "upload"
-        for name in sorted(set(request.query_params) - {"buchung_id", "quelle"}):
+        for name in sorted(set(request.query_params) - {"buchung_id", "erwartung_id", "quelle"}):
             q.fehler.append(fehler_eintrag(["query", name], "Unbekannter Parameter."))
         q.pruefen()
         try:
@@ -2088,17 +2109,20 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             raise Validierungsfehler([fehler_eintrag(["body", "datei"], "Die Datei fehlt (Feld 'datei').")])
         roh = await datei.read()
         return await aendern("dokument_anhaengen", mit_uhr(
-            lambda con, z: dokumente.anlegen(con, roh, datei.filename or None, ids, quelle, z)))
+            lambda con, z: dokument_an(con, eid, ids, lambda b, leer: dokumente.anlegen(
+                con, roh, datei.filename or None, b, quelle, z, leer))))
 
     @endpunkt("POST", "/api/dokumente/aus-mail", 201)
     async def dokument_aus_mail(request: Request):
         d = json_koerper(await request.body())
         if not isinstance(d, dict) or type(d.get("nachricht_id")) is not int:
             raise Validierungsfehler([fehler_eintrag(["body", "nachricht_id"], "Ganze Zahl erwartet.")])
-        if set(d) - {"nachricht_id", "buchung_ids"}:
-            raise Validierungsfehler([fehler_eintrag(["body"], "Nur die Felder 'nachricht_id' und 'buchung_ids'.")])
+        if set(d) - {"nachricht_id", "buchung_ids", "erwartung_id"}:
+            raise Validierungsfehler([fehler_eintrag(["body"], "Nur die Felder 'nachricht_id' und 'buchung_ids' oder 'erwartung_id'.")])
+        eid = dokument_ziel(d)
         return await aendern("dokument_aus_mail", mit_uhr(
-            lambda con, z: dokumente.aus_mail(con, d["nachricht_id"], d.get("buchung_ids"), z)))
+            lambda con, z: dokument_an(con, eid, d.get("buchung_ids"), lambda ids, leer: dokumente.aus_mail(
+                con, d["nachricht_id"], ids, z, leer))))
 
     @endpunkt("GET", "/api/dokumente/{dokument_id:int}")
     async def dokument_lesen(request: Request):
@@ -2128,6 +2152,11 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     async def dokument_loesen(request: Request):
         did, bid = pid(request, "dokument_id"), pid(request, "buchung_id")
         return await aendern("dokument_loesen", lambda con: dokumente.loesen(con, did, bid))
+
+    @endpunkt("DELETE", "/api/dokumente/{dokument_id:int}/erwartungen/{erwartung_id:int}")
+    async def dokument_von_erwartung_loesen(request: Request):
+        did, eid = pid(request, "dokument_id"), pid(request, "erwartung_id")
+        return await aendern("dokument_loesen", lambda con: erwartung.dokument_loesen(con, eid, did))
 
     @endpunkt("GET", "/api/buchungen/{buchung_id:int}/dokumente")
     async def buchung_dokumente(request: Request):

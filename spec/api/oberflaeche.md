@@ -4083,3 +4083,13 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   `erwartung-auslage-entfernen-<id>`.
 - Ohne Mail-Abgleich ist `erwartet-abgleichen` ausgeblendet; `kachel-erwartet` erscheint auch ohne ihn, sobald etwas offen ist.
   `navlink-erwartet` steht auch auf dem Handy im Menü (ersetzt „mobil ausgeblendet“ in 30).
+
+## 68. Unterlagen geplanter Zahlungen (Feature `erstattung-antrag`, D-360, ergänzt 30 und 67)
+
+- `erwartung-dialog` beim Anlegen: `erwartung-unterlagen-datei` (mehrere Dateien) und `erwartung-aus-paperless` (Auswahl wie 65,
+  gemerkt in `erwartung-aus-paperless-liste`); angehängt wird nach dem Anlegen der Zahlung.
+- `erwartung-details` von Hand geplanter Zahlungen: Abschnitt `erwartung-unterlagen` (`data-anzahl`) mit
+  `erwartung-dokument-ansehen-<id>`, `erwartung-dokument-entfernen-<id>` und den Knöpfen `erwartung-dokument-anhaengen`, `-foto` (nur
+  Handy), `-mail`, `-paperless`. Bei Zahlungen aus Mails bleibt `erwartung-belege`.
+- Liste: „📎“ (`erwartung-unterlagen-<id>`) an Zahlungen mit Dokumenten. Betrachter: Link zur geplanten Zahlung
+  (`betrachter-zur-erwartung-<id>`). Seite `/paperless/<id>`: `paperless-zur-erwartung-<id>`.

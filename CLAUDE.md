@@ -243,6 +243,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 - Erstattungen (D-359): `erstattung.py`, Tabelle `erwartung_erstattung` (Teil der Objektart `erwartung`; Feld `erstattung` nur, wenn
   vorhanden). Geplante Zahlungen gleicht `abgleich._geplante` auch ohne `mail_abgleich` ab. Der Dialog `zahlungDialog`
   (`app/erwartet.js`) dient Seite und Kontoblatt.
+- Dokumente bestehen ohne Buchung nur an von Hand geplanten Zahlungen (D-360, `dokumente._AN_GEPLANTEN`); wer „hängt an keiner
+  Buchung“ prüft, bedenkt das. Ziel beim Anhängen in der Oberfläche über `dokumentZiel` (`kern.js`).
 - Änderungsprotokoll: Seite `/protokoll` und Einzelheiten je Änderung liegen in `app/aenderung.js` (D-237, D-294;
   Quellen mit Bezeichnung und Farbton in `QUELLEN`, Filter in `FILTER`). Neue Felder der Protokollform
   bekommen dort einen Namen in `FELD_NAMEN` (sonst erscheint der Schlüssel) und ggf. eine Deutung in `wertText`.
