@@ -179,7 +179,8 @@ OPERATIONEN_D357 = {("get", "/api/paperless"), ("put", "/api/paperless"), ("dele
                     ("post", "/api/paperless/pruefen"), ("post", "/api/paperless/abgleich"),
                     ("get", "/api/paperless/dokumente"), ("get", "/api/paperless/dokumente/{paperless_id}"),
                     ("post", "/api/dokumente/aus-paperless"), ("get", "/api/dokumente/{dokument_id}/paperless")}
-ERWARTETE_OPERATIONEN = (OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
+OPERATIONEN_D360 = {("delete", "/api/dokumente/{dokument_id}/erwartungen/{erwartung_id}")}
+ERWARTETE_OPERATIONEN = (OPERATIONEN_D360 | OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
                          | OPERATIONEN_M5 | OPERATIONEN_M6 | OPERATIONEN_M7 | OPERATIONEN_M8 | OPERATIONEN_M12
                          | OPERATIONEN_M13 | OPERATIONEN_M15 | OPERATIONEN_M16 | OPERATIONEN_M18
                          | OPERATIONEN_M19 | OPERATIONEN_M20 | OPERATIONEN_M23 | OPERATIONEN_M25 | OPERATIONEN_M27
@@ -808,7 +809,7 @@ def test_m18_schemas(dok):
     assert tuple(map(int, dok["info"]["version"].split("."))) >= (2, 15, 0)
     felder = {"id", "dateiname", "mime_typ", "groesse", "sha256", "quelle", "erstellt_am"}
     assert set(s["DokumentZustand"]["required"]) == set(s["DokumentZustand"]["properties"]) - {"paperless_id"} == felder
-    assert set(s["Dokument"]["required"]) == set(s["Dokument"]["properties"]) - {"paperless_id"} == felder | {"buchung_ids"}
+    assert set(s["Dokument"]["required"]) == set(s["Dokument"]["properties"]) - {"paperless_id", "erwartung_ids"} == felder | {"buchung_ids"}
     assert s["Dokumenttyp"]["enum"] == ["application/pdf", "image/jpeg", "image/png", "image/webp", "message/rfc822"]
     assert set(s["DokumentGeloest"]["required"]) == {"dokument_id", "buchung_ids", "geloescht"}
     assert set(s["MailAnsicht"]["required"]) == set(s["MailAnsicht"]["properties"]) == {

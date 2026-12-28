@@ -3,14 +3,15 @@
  * Auswahl eines vorhandenen Dokuments aus Paperless für Buchungen, Abschnitt der Einstellungen (Verbindung, Stand der
  * Übertragung) und die Seite /paperless/<id>, auf die der Link in Paperless zeigt. Das Token wird nur gesendet, nie
  * angezeigt. Alle Texte über h()/textContent. */
-import { BESTAND, aktion, api, betragEl, datumText, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
+import { BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
 
 const dokumente = (n) => (n === 1 ? "1 Dokument" : `${n} Dokumente`);
 
 // ---------------------------------------------------------------- Auswahl für Buchungen
 
-/** Dokument aus Paperless an Buchungen hängen; vorschlag = Suchtext, mit dem die Liste beginnt. */
+/** Dokument aus Paperless an Buchungen oder eine geplante Zahlung (`dokumentZiel`) hängen – oder nur
+ *  merken (`{ merken: (treffer) => … }`); vorschlag = Suchtext, mit dem die Liste beginnt. */
 export function paperlessDialog(buchungIds, ausloeser, vorschlag) {
   return dialog("paperless-auswahl-dialog", "Aus Paperless wählen", (inhalt, d) => {
     const suche = h("input", { type: "search", tid: "paperless-suche", placeholder: "Titel oder Inhalt", value: vorschlag || "",
@@ -22,9 +23,10 @@ export function paperlessDialog(buchungIds, ausloeser, vorschlag) {
     let seite = 1;
     let gezeigt = 0;
     const waehlen = async (t) => {
+      if (buchungIds.merken) { buchungIds.merken(t); d.schliessen(true); return; }   // D-360: erst beim Anlegen verknüpfen
       d.sperren(true);
       try {
-        await aktion(() => api("POST", "/api/dokumente/aus-paperless", { paperless_id: t.paperless_id, buchung_ids: buchungIds }), {
+        await aktion(() => api("POST", "/api/dokumente/aus-paperless", { paperless_id: t.paperless_id, ...dokumentZiel(buchungIds).koerper }), {
           erfolg: `„${t.titel}“ verknüpft.`, danach: () => d.schliessen(true) });
       } catch (e) {
         d.sperren(false);
@@ -83,6 +85,14 @@ export async function paperlessSeite(seite, id) {
     return { titel: "Dokument aus Paperless" };
   }
   const buchungen = await Promise.all(ziel.buchung_ids.map((b) => api("GET", `/api/buchungen/${b}`)));
+  // D-360: hängt (noch) nur an geplanten Zahlungen, etwa der Antrag an einer Erstattung
+  const erwartungen = await Promise.all((ziel.erwartung_ids || []).map((e) => api("GET", `/api/erwartungen/${e}`)));
+  if (erwartungen.length) {
+    seite.append(h("section", { class: "karte" }, h("h3", null, erwartungen.length === 1 ? "Geplante Zahlung" : `${erwartungen.length} geplante Zahlungen`),
+      h("ul", { class: "betrachter-buchungen-liste" }, erwartungen.map((e) => h("li", null, h("a", { href: `/erwartet?id=${e.id}`, tid: `paperless-zur-erwartung-${e.id}` },
+        e.haendler, " · ", betragEl("span", e.vorzeichen_betrag)))))));
+  }
+  if (!buchungen.length) return { titel: ziel.dateiname };
   const konto = (b) => (b.splits.find((s) => { const k = kontoNach(s.konto_id); return k && BESTAND.has(k.art); }) || b.splits[0]).konto_id;
   const adresse = (b) => `/konten/${konto(b)}?buchung=${b.id}`;
   seite.append(h("section", { class: "karte" }, h("h3", null, buchungen.length === 1 ? "Buchung" : `${buchungen.length} Buchungen`),

@@ -217,6 +217,10 @@ def lesen(con, eid: int, heute: str) -> dict:
     aus = erwartung_dict(con, _zeile(con, eid), heute)
     aus["buchungen"] = list(_bankbuchungen(con, aus["buchung_ids"]).values())
     aus["mail_eintraege"] = _mails_lesen(con, aus["mails"])
+    if aus["dokument_ids"]:   # D-360
+        dok = dokumente.formen(con, aus["dokument_ids"])
+        aus["belege"] = [{k: d[k] for k in ("id", "dateiname", "mime_typ", "groesse", "paperless_id") if k in d}
+                         for _, d in sorted(dok.items())]
     if aus.get("erstattung", {}).get("auslage_ids"):
         aus["auslagen"] = list(_bankbuchungen(con, aus["erstattung"]["auslage_ids"]).values())
     return aus
@@ -517,6 +521,32 @@ def _dokumente_anhaengen(con, z, buchung_id: int, zeitpunkt: str) -> list[int]:
             if dokumente.typ_erkennen(inhalt) == dokumente.PDF:
                 ids.append(dokumente.anlegen(con, inhalt, name, [buchung_id], "mail", zeitpunkt)["id"])
     return ids
+
+
+def dokument_anhaengen(con, eid: int, erzeugen) -> dict:
+    """D-360: Unterlage (etwa der Erstattungsantrag) an eine von Hand geplante Zahlung. ``erzeugen(buchung_ids)`` legt
+    das Dokument an; schon zugeordnete Buchungen bekommen es gleich, spätere beim Zuordnen."""
+    z = _zeile(con, eid)
+    if z["grund"] != "manuell":
+        raise _fehler("dokument_nur_geplant", "Dokumente lassen sich nur an von Hand geplante Zahlungen hängen.", 409)
+    d = erzeugen(json.loads(z["buchung_ids"]))
+    ids = sorted(set(json.loads(z["dokument_ids"])) | {d["id"]})
+    con.execute("UPDATE erwartung SET dokument_ids = ? WHERE id = ?", (json.dumps(ids), z["id"]))
+    return dokumente.dokument_lesen(con, d["id"])
+
+
+def dokument_loesen(con, eid: int, did: int) -> dict:
+    """D-360: Unterlage von der geplanten Zahlung entfernen; an ihren Buchungen bleibt sie."""
+    z = _zeile(con, eid)
+    ids = json.loads(z["dokument_ids"])
+    if did not in ids:
+        raise buch.nicht_gefunden("Das Dokument an dieser Zahlung")
+    if z["grund"] != "manuell":
+        raise _fehler("dokument_nur_geplant", "Dokumente aus Mails gehören fest zur erwarteten Zahlung.", 409)
+    ids.remove(did)
+    con.execute("UPDATE erwartung SET dokument_ids = ? WHERE id = ?", (json.dumps(ids), z["id"]))
+    rest = dokumente._buchungen_von(con, did)
+    return {"dokument_id": did, "buchung_ids": rest, "geloescht": not rest and not dokumente.erwartungen_von(con, did)}
 
 
 def _kategorie_der_ursprungsbuchung(con, z) -> int | None:

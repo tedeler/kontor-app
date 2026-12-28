@@ -699,3 +699,24 @@ unberührt; `POST /api/erwartungen/abgleich` antwortet weiter mit 409.
 
 Tabelle `erwartung_erstattung` (Teil der Objektart `erwartung`), Datenbankschema 23, Sicherungsdatei Schemaversion 15; ältere
 Sicherungen werden ohne diese Angaben gelesen.
+
+## 17. Unterlagen, etwa der Erstattungsantrag (Feature `erstattung-antrag`, D-360) [kern]
+
+An von Hand geplante Zahlungen (`grund = manuell`) lassen sich Dokumente hängen, bevor es eine Buchung gibt (ergänzt
+`dokumente.md` 1 und `paperless.md` 1).
+
+- `POST /api/dokumente?erwartung_id=…`, `POST /api/dokumente/aus-mail` und `…/aus-paperless` mit `erwartung_id` statt
+  `buchung_id`/`buchung_ids`; beides zugleich → 422 `validierung`, unbekannte Zahlung → 404, Zahlung aus einer Mail → 409
+  `dokument_nur_geplant`. Aktionen wie beim Anhängen an Buchungen; `dokument_ids` der Zahlung ändert sich in derselben Änderung.
+- **Zuordnen:** Die Unterlagen werden mit der Bankbuchung verknüpft (5.3) und bleiben auch an der Zahlung. Ist schon eine
+  Buchung zugeordnet, bekommt sie neue Unterlagen sofort. Ausgaben (16.1) bekommen sie nicht. Lösen der Zuordnung nimmt sie von der
+  Buchung, nicht von der Zahlung.
+- Ein Dokument besteht, solange es an einer Buchung **oder** einer von Hand geplanten Zahlung hängt. `geloescht` beim Lösen
+  richtet sich danach.
+- `DELETE /api/dokumente/{id}/erwartungen/{erwartung_id}` (Aktion `dokument_loesen`) entfernt es von der Zahlung; an Buchungen
+  bleibt es.
+- `Dokument` trägt `erwartung_ids`, das Detail der Zahlung `belege` (Form `Beleg`), beides nur, wenn vorhanden.
+- **Paperless:** Unterlagen werden wie andere Dokumente übertragen. `GET /api/paperless/dokumente/{paperless_id}` nennt
+  `erwartung_ids`; der Link aus Paperless führt ohne Buchung zur geplanten Zahlung, danach zur Buchung.
+- Die Folge einer Wiederholung übernimmt keine Unterlagen. Sicherung unverändert (Schemaversion 15); solche Dokumente dürfen dort
+  ohne Buchung stehen.

@@ -639,6 +639,10 @@ def _inhalt_pruefen(zeilen: dict[str, list[tuple]]) -> dict[str, dict[int, dict]
                 or dokumente.dateiname_saeubern(d["dateiname"], d["mime_typ"]) != d["dateiname"]):
             schlecht("Dokument")
     verknuepft = {r[0] for r in zeilen["dokument_buchung"]}
+    spalte = {name: i for i, (name, _, _) in enumerate(SPALTEN["erwartung"])}
+    for r in zeilen["erwartung"]:   # D-360: Unterlagen geplanter Zahlungen brauchen keine Buchung
+        if r[spalte["grund"]] == "manuell":
+            verknuepft |= set(json.loads(r[spalte["dokument_ids"]]))
     if any(r[0] not in verknuepft for r in zeilen["dokument"]):
         schlecht("Dokument ohne Buchung")
 

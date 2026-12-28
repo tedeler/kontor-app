@@ -3,7 +3,7 @@
  * Anhängen per Dateiauswahl, Kamera (mobil), Ziehen auf eine Buchung und aus einem Postfach; Betrachter für PDF,
  * Bilder und E-Mails. Jede Änderung läuft über aktion() (Rückgängig, Neuladen). HTML von E-Mails wird nur im
  * abgeschotteten Rahmen des Servers gezeigt (sandbox, eigene Inhaltsrichtlinie, keine externen Inhalte). */
-import { BESTAND, aktion, api, betragEl, datumText, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
+import { BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
 import { dialog, knopf, knopfLeiste } from "./ui.js";
 import { paperlessDialog } from "./paperless.js";
 
@@ -45,37 +45,40 @@ async function kameraVerkleinern(datei) {
   }
 }
 
-/** Dateien an Buchungen hängen: je Datei eine Änderung (einzeln rückgängig zu machen). */
+/** Dateien an Buchungen oder eine geplante Zahlung (`dokumentZiel`) hängen: je Datei eine Änderung (einzeln rückgängig
+ *  zu machen). */
 export async function hochladen(buchungIds, dateien, quelle) {
   const liste = [...dateien];
-  if (!liste.length || !buchungIds.length) return;
+  const z = dokumentZiel(buchungIds);
+  if (!liste.length || z.leer) return;
   for (let i = 0; i < liste.length; i++) {
     let datei = liste[i];
     if (quelle === "kamera") datei = await kameraVerkleinern(datei);
     const fd = new FormData();
     fd.append("datei", datei, datei.name || (quelle === "kamera" ? "Foto.jpg" : "Dokument"));
-    const ziel = `/api/dokumente?${buchungIds.map((b) => `buchung_id=${b}`).join("&")}&quelle=${quelle || "upload"}`;
+    const ziel = `/api/dokumente?${z.abfrage}&quelle=${quelle || "upload"}`;
     const letzte = i === liste.length - 1;
     try {
       await aktion(() => api("POST", ziel, undefined, { formular: fd }), {
-        erfolg: (d) => `„${d.dateiname}“ angehängt${buchungIds.length > 1 ? ` (${buchungIds.length} Buchungen)` : ""}.`,
+        erfolg: (d) => `„${d.dateiname}“ angehängt${z.anzahl > 1 ? ` (${z.anzahl} Buchungen)` : ""}.`,
         ohneNeuLaden: !letzte,
       });
     } catch (e) { /* Meldung kam von aktion(); nächste Datei trotzdem */ }
   }
 }
 
-/** Unsichtbare Dateiauswahl öffnen. kamera: Rückkamera direkt (mobil). */
+/** Unsichtbare Dateiauswahl öffnen. kamera: Rückkamera direkt (mobil); danach: nach dem Hochladen. */
 export function dateiWaehlen(buchungIds, optionen) {
   const o = optionen || {};
   const eingabe = h("input", { type: "file", accept: o.kamera ? "image/*" : ANNAHME, hidden: true,
     tid: o.kamera ? "dokument-kamera-eingabe" : "dokument-datei-eingabe" });
   if (o.kamera) eingabe.setAttribute("capture", "environment");
   else eingabe.multiple = true;
-  eingabe.addEventListener("change", () => {
+  eingabe.addEventListener("change", async () => {
     const dateien = [...eingabe.files];
     eingabe.remove();
-    hochladen(buchungIds, dateien, o.kamera ? "kamera" : "upload");
+    await hochladen(buchungIds, dateien, o.kamera ? "kamera" : "upload");
+    if (o.danach) o.danach();
   });
   eingabe.addEventListener("cancel", () => eingabe.remove());
   document.body.append(eingabe);
@@ -85,7 +88,7 @@ export function dateiWaehlen(buchungIds, optionen) {
 // ---------------------------------------------------------------- E-Mail aus Postfach
 
 export function mailDialog(buchungIds, ausloeser) {
-  dialog("mail-auswahl-dialog", "E-Mail anhängen", async (inhalt, d) => {
+  return dialog("mail-auswahl-dialog", "E-Mail anhängen", async (inhalt, d) => {
     const suche = h("input", { type: "search", tid: "mail-auswahl-suche", placeholder: "Absender oder Betreff",
       "aria-label": "E-Mails durchsuchen" });
     const liste = h("ul", { class: "mail-auswahl", tid: "mail-auswahl-liste", role: "listbox", "aria-label": "E-Mails" },
@@ -120,7 +123,7 @@ export function mailDialog(buchungIds, ausloeser) {
         const waehlen = async () => {
           d.sperren(true);
           try {
-            await aktion(() => api("POST", "/api/dokumente/aus-mail", { nachricht_id: m.id, buchung_ids: buchungIds }), {
+            await aktion(() => api("POST", "/api/dokumente/aus-mail", { nachricht_id: m.id, ...dokumentZiel(buchungIds).koerper }), {
               erfolg: "E-Mail angehängt.", danach: () => d.schliessen(true) });
           } catch (e) {
             d.sperren(false);
@@ -258,6 +261,9 @@ async function buchungenAbschnitt(dok, d) {
       const buchungen = await Promise.all(info.buchung_ids.map((id) => api("GET", `/api/buchungen/${id}`)));
       el.dataset.anzahl = String(buchungen.length);
       el.replaceChildren(h("h3", { class: "klein" }, buchungen.length === 1 ? "Hängt an 1 Buchung" : `Hängt an ${buchungen.length} Buchungen`),
+        // D-360: Unterlagen einer geplanten Zahlung
+        (info.erwartung_ids || []).map((eid) => h("p", { class: "klein" }, h("a", { href: `/erwartet?id=${eid}`, tid: `betrachter-zur-erwartung-${eid}`,
+          onclick: () => d.schliessen(null) }, "Hängt an einer geplanten Zahlung"), buchungen.length ? "" : " und geht beim Zuordnen an die Buchung.")),
         h("ul", { class: "betrachter-buchungen-liste" }, buchungen.map((b) => h("li", { tid: `betrachter-buchung-${b.id}` },
           h("button", { type: "button", class: "knopf-link", tid: `betrachter-zur-buchung-${b.id}`, title: "Zur Buchung",
             onclick: () => { d.schliessen(null); oberflaeche.zurBuchung(sprungKonto(b), b.id); } }, ...buchungKurz(b), betragEl("span", b.betrag)),
@@ -335,6 +341,35 @@ async function ladbar(url) {
   } catch (e) {
     return "Das Dokument konnte nicht geladen werden.";
   }
+}
+
+/** Unterlagen einer von Hand geplanten Zahlung, etwa der Erstattungsantrag (D-360). `danach` zeichnet das Fenster neu. */
+export function unterlagenAbschnitt(e, ausloeser, danach) {
+  const belege = e.belege || [];
+  const ziel = { erwartung: e.id };
+  const nach = (d) => d.ergebnis.then((r) => { if (r) danach(); });
+  return h("div", { class: "details-dokumente", tid: "erwartung-unterlagen", "data-anzahl": String(belege.length) },
+    h("h3", null, "Unterlagen"),
+    belege.length ? h("ul", { class: "details-dokumente-liste" }, belege.map((d, i) => h("li", { tid: `erwartung-dokument-${d.id}`, class: "details-dokument" },
+      h("button", { type: "button", class: "knopf-link", tid: `erwartung-dokument-ansehen-${d.id}`, title: d.dateiname,
+        onclick: (ev) => betrachter(belege, i, ev.currentTarget) }, symbol(d.mime_typ), " ", d.dateiname),
+      h("small", { class: "klein" }, " ", d.groesse ? groesseText(d.groesse) : ""),
+      d.paperless_id ? null : h("small", { class: "klein", title: "Noch nicht in Paperless; der Inhalt liegt in Kontor." }, " noch in Kontor"),
+      h("button", { type: "button", class: "mini-knopf", tid: `erwartung-dokument-entfernen-${d.id}`, title: "Von dieser Zahlung entfernen",
+        "aria-label": `„${d.dateiname}“ von der Zahlung entfernen`, onclick: async () => {
+          try { await aktion(() => api("DELETE", `/api/dokumente/${d.id}/erwartungen/${e.id}`), { erfolg: `„${d.dateiname}“ entfernt.` }); }
+          catch (err) { return; /* Meldung kam von aktion() */ }
+          danach();
+        } }, "×")))) : null,
+    h("p", { class: "klein" }, e.buchungen.length ? "Neue Unterlagen gehen gleich an die zugeordnete Buchung."
+      : e.richtung === "eingang" ? "Zum Beispiel der Erstattungsantrag. Beim Zuordnen gehen die Unterlagen an die Buchung."
+        : "Zum Beispiel die Rechnung. Beim Zuordnen gehen die Unterlagen an die Buchung."),
+    h("div", { class: "knopf-leiste details-dokumente-knoepfe" },
+      knopf("Datei anhängen…", { class: "knopf knopf-klein", tid: "erwartung-dokument-anhaengen", onclick: () => dateiWaehlen(ziel, { danach }) }),
+      oberflaeche.istMobil() ? knopf("📷 Foto aufnehmen", { class: "knopf knopf-klein", tid: "erwartung-dokument-foto",
+        onclick: () => dateiWaehlen(ziel, { kamera: true, danach }) }) : null,
+      knopf("E-Mail…", { class: "knopf knopf-klein", tid: "erwartung-dokument-mail", onclick: () => nach(mailDialog(ziel, ausloeser)) }),
+      knopf("Aus Paperless…", { class: "knopf knopf-klein", tid: "erwartung-dokument-paperless", onclick: () => nach(paperlessDialog(ziel, ausloeser, "")) })));
 }
 
 /** Betrachter für die Dokumente einer Buchung (Liste), beginnend bei index. */

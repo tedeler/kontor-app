@@ -404,6 +404,11 @@ export function baumFolge(konten) {
   return aus;
 }
 
+/** Ziel beim Anhängen von Dokumenten: Liste von Buchungs-IDs oder `{ erwartung: id }` für eine geplante Zahlung (D-360). */
+export const dokumentZiel = (z) => (Array.isArray(z)
+  ? { leer: !z.length, anzahl: z.length, abfrage: z.map((b) => `buchung_id=${b}`).join("&"), koerper: { buchung_ids: z } }
+  : { leer: false, anzahl: 1, abfrage: `erwartung_id=${z.erwartung}`, koerper: { erwartung_id: z.erwartung } });
+
 export const kategorien = () => baumFolge(stamm.konten.filter((k) => k.art === "aufwand" || k.art === "ertrag"));
 
 /** Klasse eines Kontos (datenmodell.md 2): Bestand, Aufwand, Ertrag, Eigenkapital. */

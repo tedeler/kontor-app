@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.39.0
+  version: 2.40.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -4841,12 +4841,17 @@ paths:
         - name: buchung_id
           in: query
           required: false
-          description: wiederholbar, mindestens einmal (sonst 422); Doppelte zählen einmal
+          description: wiederholbar, mindestens einmal (sonst 422), außer mit erwartung_id; Doppelte zählen einmal
           schema:
             type: array
             items: {type: integer}
           style: form
           explode: true
+        - name: erwartung_id
+          in: query
+          required: false
+          description: "D-360: statt buchung_id an eine von Hand geplante Zahlung (erwartungen.md 17)"
+          schema: {type: integer}
         - name: quelle
           in: query
           required: false
@@ -5124,6 +5129,27 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/DokumentGeloest"}
         "404": {$ref: "#/components/responses/NichtGefunden"}
+
+  /api/dokumente/{dokument_id}/erwartungen/{erwartung_id}:
+    parameters:
+      - {$ref: "#/components/parameters/DokumentId"}
+      - {name: erwartung_id, in: path, required: true, schema: {type: integer}}
+    delete:
+      tags: [dokumente]
+      operationId: dokumentVonErwartungLoesen
+      summary: "D-360: Unterlage von einer geplanten Zahlung entfernen (erwartungen.md 17)"
+      responses:
+        "200":
+          description: verbleibende Buchungen
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/DokumentGeloest"}
+        "404": {$ref: "#/components/responses/NichtGefunden"}
+        "409":
+          description: "`dokument_nur_geplant`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
 
   /api/buchungen/{buchung_id}/dokumente:
     parameters:
@@ -5786,6 +5812,7 @@ components:
                 wiederholung_fehlt (422, `sammel3.md` 14.1).
                 Ab D-359 zusätzlich: erstattung_nur_eingang,
                 auslage_ungueltig (422, `erwartungen.md` 16.1).
+                Ab D-360 zusätzlich: dokument_nur_geplant (409, `erwartungen.md` 17).
                 Ab D-312 zusätzlich: art_ungueltig, inhaber_ungueltig (422,
                 `datenmodell.md` 21).
                 Ab M29 zusätzlich: bankzugang_nicht_aenderbar,
@@ -9678,15 +9705,24 @@ components:
         dateiname: {type: string}
         buchung_ids:
           type: array
-          minItems: 1
+          description: "leer nur mit erwartung_ids (D-360)"
+          items: {$ref: "#/components/schemas/Id"}
+        erwartung_ids:
+          description: "D-360: geplante Zahlungen, an denen das Dokument hängt; nur wenn vorhanden"
+          type: array
           items: {$ref: "#/components/schemas/Id"}
 
     DokumentAusPaperless:
       type: object
       additionalProperties: false
-      required: [paperless_id, buchung_ids]
+      description: genau eins von buchung_ids und erwartung_id (D-360)
+      required: [paperless_id]
+      oneOf:
+        - {required: [buchung_ids]}
+        - {required: [erwartung_id]}
       properties:
         paperless_id: {type: integer, minimum: 1}
+        erwartung_id: {type: integer, description: "D-360: von Hand geplante Zahlung"}
         buchung_ids:
           type: array
           minItems: 1
@@ -9728,7 +9764,11 @@ components:
         erstellt_am: {$ref: "#/components/schemas/Zeitstempel"}
         buchung_ids:
           type: array
-          minItems: 1
+          description: "leer nur mit erwartung_ids (D-360)"
+          items: {$ref: "#/components/schemas/Id"}
+        erwartung_ids:
+          description: "D-360: geplante Zahlungen, an denen das Dokument hängt; nur wenn vorhanden"
+          type: array
           items: {$ref: "#/components/schemas/Id"}
 
     DokumentListe:
@@ -9743,9 +9783,14 @@ components:
     DokumentAusMail:
       type: object
       additionalProperties: false
-      required: [nachricht_id, buchung_ids]
+      description: genau eins von buchung_ids und erwartung_id (D-360)
+      required: [nachricht_id]
+      oneOf:
+        - {required: [buchung_ids]}
+        - {required: [erwartung_id]}
       properties:
         nachricht_id: {type: integer}
+        erwartung_id: {type: integer, description: "D-360: von Hand geplante Zahlung"}
         buchung_ids:
           type: array
           minItems: 1
@@ -10088,6 +10133,10 @@ components:
               konto: {type: string}
               empfaenger: {type: [string, "null"]}
               verwendungszweck: {type: string}
+        belege:
+          description: "D-360: Dokumente aus dokument_ids; nur wenn vorhanden"
+          type: array
+          items: {$ref: "#/components/schemas/Beleg"}
         auslagen:
           description: "D-359: Ausgaben der Erstattung, Form wie buchungen; nur wenn vorhanden"
           type: array
