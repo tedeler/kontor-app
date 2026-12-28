@@ -180,7 +180,13 @@ OPERATIONEN_D357 = {("get", "/api/paperless"), ("put", "/api/paperless"), ("dele
                     ("get", "/api/paperless/dokumente"), ("get", "/api/paperless/dokumente/{paperless_id}"),
                     ("post", "/api/dokumente/aus-paperless"), ("get", "/api/dokumente/{dokument_id}/paperless")}
 OPERATIONEN_D360 = {("delete", "/api/dokumente/{dokument_id}/erwartungen/{erwartung_id}")}
-ERWARTETE_OPERATIONEN = (OPERATIONEN_D360 | OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
+# D-361: Endpunkte, die bis dahin in openapi.yaml fehlten
+OPERATIONEN_D361 = {("get", "/api/bestand/stand"), ("get", "/api/update"), ("post", "/api/update/pruefen"),
+                    ("post", "/api/update/installieren"), ("get", "/api/kategorien/uebersicht"),
+                    ("get", "/api/export/nachweis.pdf"), ("get", "/api/export/nachweis/angaben"),
+                    ("get", "/api/mail/abruf/stand"), ("get", "/api/buchungen/{buchung_id}/gegenbuchungen"),
+                    ("post", "/api/mail/nachrichten/{nachricht_id}/inhalt")}
+ERWARTETE_OPERATIONEN = (OPERATIONEN_D361 | OPERATIONEN_D360 | OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
                          | OPERATIONEN_M5 | OPERATIONEN_M6 | OPERATIONEN_M7 | OPERATIONEN_M8 | OPERATIONEN_M12
                          | OPERATIONEN_M13 | OPERATIONEN_M15 | OPERATIONEN_M16 | OPERATIONEN_M18
                          | OPERATIONEN_M19 | OPERATIONEN_M20 | OPERATIONEN_M23 | OPERATIONEN_M25 | OPERATIONEN_M27

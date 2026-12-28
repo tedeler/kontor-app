@@ -135,3 +135,13 @@ M13 (E-177).
 - Auf `main` und in Releases bleibt alles wie in 1–5 und `oberflaeche.md`
   24 (kein `zweig-link`, kein `ueber-zweig`). `GET /api/version` bleibt
   unverändert.
+
+## 7. Aktualisierung (D-107, nachgetragen mit D-361)
+
+- `GET /api/update` → 200 `UpdateStatus`: Stand der letzten Suche und des Update-Dienstes; nur lesend, ohne Netz.
+  `installierbar` = neuere Version bekannt, Update-Dienst eingerichtet und keine Aktualisierung im Gang.
+- `POST /api/update/pruefen` (Körper leer oder `{}`) sucht sofort. Ist die Gegenstelle nicht erreichbar, bleibt es bei
+  200 mit einem Text in `fehler`. Im Mock-Modus 409 `update_mock`, ohne Netzzugriff.
+- `POST /api/update/installieren` `{version}` → 202: legt den Auftrag für den Update-Dienst ab. 409 `update_mock`,
+  `update_nicht_eingerichtet`, `update_laeuft` oder `update_nicht_verfuegbar` (nicht die neueste bekannte Version).
+- Ohne Wirkung auf den Buchbestand, ohne Protokolleintrag.
