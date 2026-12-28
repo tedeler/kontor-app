@@ -177,3 +177,91 @@ def test_sicherung_rundreise(w, tmp_path):
                  files={"datei": ("k.zip", datei, "application/zip")})
     assert r.status_code == 200, r.text
     assert ok(neu.get(f"/api/erwartungen/{e['id']}"))["erstattung"] == e["erstattung"]
+
+
+# ---------------------------------------------------------------- Unterlagen, etwa der Antrag (D-360)
+
+ANTRAG = b"%PDF-1.4\n% Erstattungsantrag (fiktiv)\n%%EOF\n"
+
+
+def _anhaengen(w, e, status=201):
+    r = w.c.post("/api/dokumente", params={"erwartung_id": e["id"]}, files={"datei": ("Antrag.pdf", ANTRAG, "x/y")})
+    return ok(r, 201) if status == 201 else r
+
+
+def _belege(w, b):
+    return [d["id"] for d in ok(w.c.get(f"/api/buchungen/{b}"))["belege"]]
+
+
+def test_antrag_haengt_an_der_erstattung_und_geht_an_die_buchung(w):
+    e = w.planen(auslage_ids=[w.bahn])
+    d = _anhaengen(w, e)
+    assert d["buchung_ids"] == [] and d["erwartung_ids"] == [e["id"]]
+    assert [x["dateiname"] for x in w.lesen(e)["belege"]] == ["Antrag.pdf"]
+    # bleibt auch nach weiteren Änderungen ohne Buchung bestehen
+    b = w.buchen("2026-06-18", 15000, "MUSTERWERK Reisekosten", w.unkat)
+    assert w.c.get(f"/api/dokumente/{d['id']}/inhalt").content == ANTRAG
+    assert w.abgleich()["zugeordnet"] == 1
+    assert _belege(w, b) == [d["id"]] and _belege(w, w.bahn) == []
+    assert [x["id"] for x in w.lesen(e)["belege"]] == [d["id"]]
+    # Zuordnung gelöst: der Antrag bleibt an der Erstattung
+    ok(w.c.delete(f"/api/erwartungen/{e['id']}/buchungen/{b}"))
+    assert _belege(w, b) == [] and w.lesen(e)["dokument_ids"] == [d["id"]]
+
+
+def test_antrag_nach_dem_abgleich_geht_gleich_an_die_buchung(w):
+    e = w.planen()
+    b = w.buchen("2026-06-18", 15000, "Musterwerk", w.reise)
+    ok(w.c.post(f"/api/erwartungen/{e['id']}/buchungen", json={"buchung_ids": [b]}))
+    d = _anhaengen(w, e)
+    assert d["buchung_ids"] == [b] and _belege(w, b) == [d["id"]]
+    # von der Buchung gelöst bleibt er an der Erstattung, dort entfernt entfällt er
+    assert ok(w.c.delete(f"/api/dokumente/{d['id']}/buchungen/{b}"))["geloescht"] is False
+    assert ok(w.c.delete(f"/api/dokumente/{d['id']}/erwartungen/{e['id']}"))["geloescht"] is True
+    assert w.c.get(f"/api/dokumente/{d['id']}").status_code == 404
+    _rueckgaengig(w.c)
+    assert w.lesen(e)["dokument_ids"] == [d["id"]]
+
+
+def test_antrag_entfaellt_mit_der_erstattung_und_kommt_mit_ihr_zurueck(w):
+    e = w.planen()
+    d = _anhaengen(w, e)
+    assert w.c.delete(f"/api/erwartungen/{e['id']}").status_code == 204
+    assert w.c.get(f"/api/dokumente/{d['id']}").status_code == 404
+    _rueckgaengig(w.c)
+    assert w.lesen(e)["dokument_ids"] == [d["id"]]
+    assert w.c.get(f"/api/dokumente/{d['id']}/inhalt").content == ANTRAG
+
+
+def test_antrag_ungueltiges_ziel(w):
+    e = w.planen()
+    datei = {"datei": ("a.pdf", ANTRAG, "x/y")}
+    assert w.c.post("/api/dokumente", params={"erwartung_id": 999}, files=datei).status_code == 404
+    assert _code(w.c.post("/api/dokumente", params={"erwartung_id": e["id"], "buchung_id": w.bahn}, files=datei)) == (
+        422, "validierung")
+    assert w.c.delete(f"/api/dokumente/999/erwartungen/{e['id']}").status_code == 404
+
+
+def test_antrag_in_der_sicherung(w, tmp_path):
+    e = w.planen()
+    d = _anhaengen(w, e)
+    datei = w.c.get("/api/sicherung").content
+    neu = TestClient(create_app(KontorConfig(datenbank=tmp_path / "neu.sqlite3", mock_modus=True, planer_starten=False)))
+    ok(neu.post("/api/sicherung/einspielen", params={"bestaetigt": "true"}, files={"datei": ("k.zip", datei, "application/zip")}))
+    assert ok(neu.get(f"/api/erwartungen/{e['id']}"))["dokument_ids"] == [d["id"]]
+    assert neu.get(f"/api/dokumente/{d['id']}/inhalt").content == ANTRAG
+
+
+def test_antrag_wandert_nach_paperless_und_bleibt_verknuepft(w):
+    e = w.planen()
+    d = _anhaengen(w, e)
+    ok(w.c.put("/api/paperless", json={"url": "http://paperless.example.invalid:8000", "token": "token-fiktiv",
+                                       "kontor_url": "https://kontor.example.invalid"}))
+    ok(w.c.post("/api/paperless/abgleich"))
+    pid = w.lesen(e)["belege"][0]["paperless_id"]
+    ziel = ok(w.c.get(f"/api/paperless/dokumente/{pid}"))
+    assert ziel["buchung_ids"] == [] and ziel["erwartung_ids"] == [e["id"]]
+    # dasselbe Dokument aus Paperless an eine zweite Erstattung hängen
+    zweite = w.planen(haendler="Erika Beispiel")
+    r = ok(w.c.post("/api/dokumente/aus-paperless", json={"paperless_id": pid, "erwartung_id": zweite["id"]}), 201)
+    assert r["id"] == d["id"] and r["erwartung_ids"] == [e["id"], zweite["id"]]
