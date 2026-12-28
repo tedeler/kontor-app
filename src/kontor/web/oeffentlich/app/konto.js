@@ -17,6 +17,7 @@ import { paperlessDialog } from "./paperless.js";
 import { AusdruckEingabe, markiert, sprache } from "./ausdruck.js";
 import { Baukasten, ausdruckFeld, baukastenAusBaum, regelEditor } from "./regeleditor.js";
 import { zweckZerlegen } from "./zweck.js";
+import { zahlungDialog } from "./erwartet.js";
 import { teilenText } from "./teilen.js";
 
 const PRO_SEITE = 200;
@@ -416,6 +417,13 @@ function erwartungText(e) {
   return [GRUND_TEXT[e.grund] || e.grund, e.haendler, e.kennung].filter(Boolean).join(" ");
 }
 
+/** Erstattung einer Ausgabe für Marke und Einzelheiten (D-359): `stand` offen, ueberfaellig oder erstattet. */
+function erstattungKurz(e) {
+  const stand = e.ueberfaellig ? "ueberfaellig" : e.zustand === "offen" ? "offen" : "erstattet";
+  const text = { offen: "Erstattung offen", ueberfaellig: "Erstattung überfällig", erstattet: "Erstattet" }[stand];
+  return { id: e.id, stand, text: `${text}: ${e.haendler}, ${betragText(e.betrag)}${stand === "erstattet" ? "" : ` bis ${datumText(e.frist)}`}` };
+}
+
 // ------------------------------------------------------------------ Layout der Panels (15, E-141)
 const LAYOUT_SCHLUESSEL = "kontor.layout";
 const VORGABE = () => ({ version: 1, panels: {
@@ -779,7 +787,8 @@ class Kontoansicht {
     const basis = { konto_id: this.konto.id, ...this.filter, sortierung, pro_seite: proSeite, verdacht: "ja" };
     delete basis.gruppierung;
     // D-130: Buchungen, die einer aus Mails erkannten Erwartung zugeordnet sind (Mail-Abgleich, D-128)
-    const erwartungen = api("GET", "/api/erwartungen" + abfrage({ grund: MAIL_GRUENDE, zustand: ERWARTUNG_ZUSTAENDE }))
+    // D-359: dazu von Hand geplante Eingänge, die sich auf Ausgaben beziehen (Erstattungen)
+    const erwartungen = api("GET", "/api/erwartungen" + abfrage({ grund: [...MAIL_GRUENDE, "manuell"], zustand: ERWARTUNG_ZUSTAENDE }))
       .then((e) => e.eintraege, () => []);
     const eintraege = [];
     let gesamt = 0;
@@ -803,7 +812,14 @@ class Kontoansicht {
     try { verdachte = await api("GET", "/api/dubletten?status=offen&vorschlaege=ja"); } catch (e) { verdachte = []; }
     await this.regelnLaden(eintraege);
     const mail = new Map();
-    for (const e of await erwartungen) for (const id of e.buchung_ids) if (!mail.has(id)) mail.set(id, erwartungText(e));
+    const erstattungen = new Map();
+    for (const e of await erwartungen) {
+      if (e.grund !== "manuell") for (const id of e.buchung_ids) if (!mail.has(id)) mail.set(id, erwartungText(e));
+      if (e.erstattung && e.zustand !== "storniert") {
+        for (const id of e.erstattung.auslage_ids) erstattungen.set(id, [...(erstattungen.get(id) || []), erstattungKurz(e)]);
+      }
+    }
+    for (const b of eintraege) if (erstattungen.has(b.id)) b.erstattungen = erstattungen.get(b.id);
     if (nr !== this.ladeNr) return;
     if (vz < 0) for (const b of eintraege) { b.betrag = -(b.betrag || 0); if (b.saldo !== null) b.saldo = -b.saldo; }
     summe *= vz;
@@ -1589,6 +1605,7 @@ class Kontoansicht {
             : h("span", { class: "leer" }, "keine")),
           this.stift("tags", "Tags bearbeiten", (el) => this.tagsDialog([b.id], el), false)),
         this.bestaetigungZeile(b)),
+      this.erstattungAbschnitt(b),
       this.kommentarAbschnitt(b),
       detailsAbschnitt(b),
       b.extern_ids.length ? h("p", { class: "dk-herkunft klein", title: b.extern_ids.join("\n") },
@@ -2192,11 +2209,12 @@ class Kontoansicht {
     const kommentarMarke = this.kommentarMarke(b, kompakt);
     const zweiteZeile = !kompakt && kommentarMarke && (b.kommentare || []).length === 1;
     // mobil ist die Spalte Verwendungszweck ausgeblendet: Marken dann beim Empfänger
-    if (belegMarke || kommentarMarke) {
+    const erstattungMarke = this.erstattungMarke(b);
+    if (belegMarke || kommentarMarke || erstattungMarke) {
       const zelle = kompakt ? empf : zweckZelle;
       // Text kürzen, Marken bleiben am Zellenrand sichtbar und anklickbar
       zelle.replaceChildren(...[zweiteZeile ? null : kommentarMarke, h("span", { class: "zelle-text" }, ...zelle.childNodes),
-        belegMarke, zweiteZeile ? kommentarMarke : null].filter(Boolean));
+        erstattungMarke, belegMarke, zweiteZeile ? kommentarMarke : null].filter(Boolean));
       zelle.classList.add("mit-marke");
       if (zweiteZeile) zelle.classList.add("mit-kommentarzeile");
     }
@@ -3151,6 +3169,7 @@ class Kontoansicht {
       { tid: "km-status", kuerzel: "s", text: "Status setzen…", tun: () => this.statusWaehlen(ids, ausloeser) },
       this.bestaetigenEintrag(ids),
       this.sonderpostenEintrag(ids),
+      this.erstattungEintrag(ids, ausloeser),
       this.filterEintrag(b),
       { tid: "km-mehrfach", kuerzel: "e", text: "Bearbeiten…", tun: () => this.mehrfachDialog(ids, ausloeser) },
       this.nachweisMoeglich ? { tid: "km-nachweis", kuerzel: "v p", text: "Nachweis als PDF",
@@ -3281,6 +3300,46 @@ class Kontoansicht {
     this.mittigHalten(id);
     z.classList.add("sprung-ziel");
     setTimeout(() => z.classList.remove("sprung-ziel"), 2000);
+  }
+
+  // ---------------------------------------------------------------- Erstattungen (D-359)
+  /** ↩ an einer Ausgabe, deren Geld zurückkommen soll; Klick öffnet die Erstattung. Bei mehreren zählt die dringendste. */
+  erstattungMarke(b) {
+    const es = b.erstattungen || [];
+    if (!es.length) return null;
+    const e = ["ueberfaellig", "offen", "erstattet"].map((s) => es.find((x) => x.stand === s)).find(Boolean);
+    const text = es.map((x) => x.text).join("\n");
+    return h("button", { type: "button", class: "erstattung-marke", tid: `erstattung-marke-${b.id}`, "data-stand": e.stand,
+      "data-nicht-ziehen": "", tabindex: "-1", title: text, "aria-label": text,
+      onclick: (ev) => { ev.stopPropagation(); oberflaeche.gehe(`/erwartet?id=${e.id}`); } }, "↩", e.stand === "erstattet" ? "✓" : "");
+  }
+
+  erstattungAbschnitt(b) {
+    if (!b.erstattungen) return null;
+    return h("section", { class: "dk-abschnitt", tid: "dk-erstattungen" },
+      h("div", { class: "details-feld dk-block" }, h("span", { class: "details-name" }, "Erstattung"),
+        b.erstattungen.map((e) => h("a", { class: "details-wert", href: `/erwartet?id=${e.id}`, "data-stand": e.stand }, e.text))));
+  }
+
+  /** Betrag einer Ausgabe aus Sicht des Bankkontos (negativ); null, wenn sie keine Ausgabe genau eines Bankkontos ist. */
+  auslageBetrag(b) {
+    const bank = (b.splits || []).filter((s) => { const k = kontoNach(s.konto_id); return !!k && BESTAND.has(k.art); });
+    return bank.length === 1 && bank[0].betrag < 0 ? bank[0].betrag : null;
+  }
+
+  erstattungEintrag(ids, ausloeser) {
+    const buchungen = ids.map((id) => this.eintraege.find((b) => b.id === id));
+    const betraege = buchungen.map((b) => (b ? this.auslageBetrag(b) : null));
+    const geht = ids.length > 0 && betraege.every((x) => x !== null);
+    return { tid: "km-erstattung", text: "Erstattung erwarten…", aktiv: geht, tun: () => {
+      const gegen = new Set(buchungen.map((b) => {
+        const andere = b.splits.filter((s) => { const k = kontoNach(s.konto_id); return !!k && (k.art === "aufwand" || k.art === "ertrag"); });
+        return andere.length === 1 ? andere[0].konto_id : null;
+      }));
+      const [kategorie] = gegen;
+      zahlungDialog(null, ausloeser, { auslagen: { ids, summe: -betraege.reduce((x, y) => x + y, 0),
+        kategorie: gegen.size === 1 ? kategorie : null } });
+    } };
   }
 
   // ---------------------------------------------------------------- Kommentare (D-354)

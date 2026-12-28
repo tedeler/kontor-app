@@ -82,7 +82,7 @@ def test_sicherung_der_schemaversion_2_einspielbar_und_postfach_bleibt_erhalten(
     assert z.get("/api/mail/postfaecher").json() == []
     # … Empfänger-Bestätigung (D-156), automatische Regeln (D-179), Regel-Tags (D-215), Wiederholung geplanter Zahlungen
     # (D-238), Einstellungen (D-302), Kontoinhaber (D-312), Kommentare (D-354)
-    assert sicherung.SCHEMAVERSION == 14
+    assert sicherung.SCHEMAVERSION == 15
 
 
 def test_spiegel_bleibt_bei_gleicher_adresse(tmp_path):

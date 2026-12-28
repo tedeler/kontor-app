@@ -1,6 +1,7 @@
 /* Kontor – „Was kommt noch?“: erwartete Zahlungen aus Bestell- und Zahlungsmails (Feature mail-abgleich, D-128). */
 import {
-  aktion, api, betragEl, betragLesen, betragText, datumEl, datumText, h, melde, oberflaeche, tid,
+  aktion, api, betragEl, betragLesen, betragText, datumEl, datumText, h, kategorien, kontoNach, kontoPfad, melde, oberflaeche,
+  stamm, tid,
 } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste, kontextmenue, menuePosition } from "./ui.js";
 import { betrachter } from "./dokumente.js";
@@ -14,6 +15,7 @@ const ZUSTAND = { offen: "offen", erfuellt: "erfüllt", guthaben: "aus Guthaben"
 // Schnellfilter „Zustand“: Vorgabe ist „Offen“ (enthält die überfälligen); „Erledigt“ fasst die Abschlüsse zusammen
 const ZUSTAND_CHIPS = [["offen", "Offen", ["offen"]], ["ueberfaellig", "Überfällig", ["ueberfaellig"]],
   ["erfuellt", "Erfüllt", ["erfuellt"]], ["geschlossen", "Geschlossen", ["guthaben", "storniert", "erledigt"]]];
+const ERSTATTUNG_FRIST = 30;   // Tage bis „überfällig“, Vorgabe bei Erstattungen (D-359)
 const FAELLIG = [["", "Alle"], ["0", "Heute"], ["7", "7 Tage"], ["30", "30 Tage"]];
 
 const plusTage = (tage) => {
@@ -52,6 +54,88 @@ function apiParameter(f) {
 
 const chip = (text, an, tidWert, onclick) => h("button", { type: "button", class: "chip" + (an ? " an" : ""),
   "aria-pressed": an ? "true" : "false", tid: tidWert, onclick }, text);
+
+// ------------------------------------------------------------------ Anlegen/Bearbeiten
+/** Kategorie des Eingangs (D-359). Werte: Konto-ID, `unter-<id>` (Unterkategorie „Erstattung“, entsteht bei Bedarf)
+ *  oder leer. `vorschlag` ist die gemeinsame Kategorie der Ausgaben. */
+function kategorieFeld(e, vorschlag) {
+  const gewaehlt = e && e.erstattung ? e.erstattung.kategorie_id : null;
+  const wahl = h("select", { tid: "erwartung-kategorie" }, h("option", { value: "" }, "nicht festlegen"));
+  if (vorschlag) {
+    const vorhanden = stamm.konten.find((k) => k.eltern_id === vorschlag && k.name.trim().toLowerCase() === "erstattung");
+    if (!vorhanden) {
+      wahl.append(h("option", { value: `unter-${vorschlag}` }, `${kontoPfad(kontoNach(vorschlag))}:Erstattung (neu)`));
+    }
+    wahl.dataset.vorgabe = vorhanden ? String(vorhanden.id) : `unter-${vorschlag}`;
+  }
+  wahl.append(...kategorien().map(({ konto }) => h("option", { value: String(konto.id) }, kontoPfad(konto))));
+  wahl.value = gewaehlt ? String(gewaehlt) : (!e && wahl.dataset.vorgabe) || "";
+  return wahl;
+}
+
+/** Zahlung planen oder bearbeiten. `o.auslagen`: `{ ids, summe, kategorie }` – daraus wird eine erwartete Erstattung
+ *  dieser Ausgaben (D-359); `o.danach` läuft nach dem Speichern. */
+export function zahlungDialog(e, ausloeser, o = {}) {
+  const auslagen = o.auslagen || null;
+  const titel = e ? "Erwartete Zahlung bearbeiten" : auslagen ? "Erstattung erwarten" : "Zahlung planen";
+  return dialog("erwartung-dialog", titel, (inhalt, d) => {
+    const richtung = h("select", { tid: "erwartung-richtung", disabled: !!e || !!auslagen },
+      h("option", { value: "ausgabe" }, "Ausgabe (Geld geht ab)"), h("option", { value: "eingang" }, "Eingang (Erstattung)"));
+    richtung.value = e ? e.richtung : auslagen ? "eingang" : "ausgabe";
+    const haendler = h("input", { tid: "erwartung-haendler", value: e ? e.haendler : "", maxlength: "200" });
+    const cent = e ? e.betrag : auslagen ? auslagen.summe : null;
+    const betrag = h("input", { tid: "erwartung-betrag", inputmode: "decimal",
+      value: cent ? betragText(cent).replace(/\s?€$/, "").replace(/\./g, "") : "" });
+    const datum = h("input", { type: "date", tid: "erwartung-datum", value: e ? e.datum : "" });
+    const frist = h("input", { type: "date", tid: "erwartung-frist", value: e ? e.frist : auslagen ? plusTage(ERSTATTUNG_FRIST) : "" });
+    const beschreibung = h("input", { tid: "erwartung-beschreibung", value: e ? e.beschreibung : "", maxlength: "2000" });
+    const kategorie = kategorieFeld(e, auslagen && auslagen.kategorie);
+    const kategorieZeile = feld("Kategorie des Eingangs", kategorie, "Bekommt die Bankbuchung beim Zuordnen, wenn sie noch keine eigene hat.");
+    // D-238: Wiederholung nur für von Hand angelegte Zahlungen
+    const geplant = !e || e.grund === "manuell";
+    const wdh = h("select", { tid: "erwartung-wiederholung" },
+      Object.entries(WIEDERHOLUNG).map(([w, t]) => h("option", { value: w }, t)));
+    wdh.value = e && e.wiederholung ? e.wiederholung.rhythmus : "keine";
+    const wdhBis = h("input", { type: "date", tid: "erwartung-wiederholung-bis", value: e && e.wiederholung && e.wiederholung.bis ? e.wiederholung.bis : "" });
+    const wdhBisFeld = feld("Wiederholen bis", wdhBis, "leer: ohne Ende");
+    const zeigen = () => {
+      wdhBisFeld.hidden = wdh.value === "keine";
+      kategorieZeile.hidden = !geplant || richtung.value !== "eingang";
+    };
+    wdh.addEventListener("change", zeigen);
+    richtung.addEventListener("change", zeigen);
+    zeigen();
+    const ok = knopf(e ? "Speichern" : "Anlegen", { tid: "erwartung-ok", class: "knopf knopf-haupt" });
+    ok.addEventListener("click", () => imDialog(d, ok, async () => {
+      const wert = betragLesen(betrag.value);
+      if (wert === null || wert === "" || wert <= 0) throw new Error("Bitte einen positiven Betrag eingeben.");
+      const k = { haendler: haendler.value, betrag: wert, beschreibung: beschreibung.value };
+      if (datum.value) k.datum = datum.value;
+      if (frist.value) k.frist = frist.value;
+      const hatte = !!(e && e.wiederholung);
+      if (geplant && (wdh.value !== "keine" || hatte)) {
+        k.wiederholung = wdh.value;
+        if (wdh.value !== "keine" && (wdhBis.value || (hatte && e.wiederholung.bis))) k.wiederholung_bis = wdhBis.value || null;
+      }
+      if (auslagen) k.auslage_ids = auslagen.ids;
+      if (!kategorieZeile.hidden) {
+        if (kategorie.value.startsWith("unter-")) k.erstattung_unter = Number(kategorie.value.slice(6));
+        else if (kategorie.value || (e && e.erstattung)) k.kategorie_id = kategorie.value ? Number(kategorie.value) : null;
+      }
+      await aktion(() => (e ? api("PATCH", `/api/erwartungen/${e.id}`, k)
+        : api("POST", "/api/erwartungen", { ...k, richtung: richtung.value })), { danach: () => d.schliessen(true) });
+      if (o.danach) await o.danach();
+    }));
+    inhalt.append(...(auslagen ? [h("p", { tid: "erwartung-auslagen-info" },
+      `Für ${auslagen.ids.length === 1 ? "eine Ausgabe" : `${auslagen.ids.length} Ausgaben`} über ${betragText(auslagen.summe)}. `
+      + "Bekommst du nur einen Teil zurück, passe den Betrag an.")] : []),
+    ...(auslagen ? [] : [feld("Richtung", richtung)]), feld("Von wem oder an wen", haendler, "Händler, Arbeitgeber, Bekannte – so, wie der Name in der Bankbuchung steht"),
+    feld("Betrag (Bankanteil)", betrag), feld("Datum", datum, "leer: heute; darf in der Zukunft liegen"),
+    feld("Fällig bis", frist, "leer: Datum + Frist aus den Einstellungen"), kategorieZeile, feld("Beschreibung", beschreibung),
+    ...(geplant && !auslagen ? [feld("Wiederholung", wdh, "Ist die Zahlung da oder erledigt, entsteht die nächste. „Storniert“ beendet die Wiederholung."), wdhBisFeld] : []),
+    knopfLeiste(ok, knopf("Abbrechen", { onclick: () => d.schliessen(null) })));
+  }, { ausloeser, ...(auslagen ? { fokus: (box) => tid("erwartung-haendler", box) } : {}) });
+}
 
 // ------------------------------------------------------------------ Seite
 export async function erwartetSeite(seite, _param, suche) {
@@ -95,6 +179,7 @@ export async function erwartetSeite(seite, _param, suche) {
   async function laden() {
     const daten = await api("GET", "/api/erwartungen?" + apiParameter(f));
     seite.dataset.aktiv = daten.aktiv ? "ja" : "nein";
+    tid("erwartet-abgleichen", kopfEl).hidden = !daten.aktiv;   // geplante Zahlungen ordnet Kontor von selbst zu (D-359)
     infoEl.replaceChildren(
       daten.aktiv ? "" : h("strong", null, "Der Mail-Abgleich ist ausgeschaltet (KONTOR_MAIL_ABGLEICH=1 schaltet ihn ein). "),
       `${daten.anzahl} ${daten.anzahl === 1 ? "Eintrag" : "Einträge"}`,
@@ -175,51 +260,7 @@ export async function erwartetSeite(seite, _param, suche) {
     await laden();
   }
 
-  // ---------------------------------------------------------------- Anlegen/Bearbeiten
-  function bearbeiten(e, ausloeser) {
-    dialog("erwartung-dialog", e ? "Erwartete Zahlung bearbeiten" : "Zahlung planen", (inhalt, d) => {
-      const richtung = h("select", { tid: "erwartung-richtung", disabled: !!e },
-        h("option", { value: "ausgabe" }, "Ausgabe (Geld geht ab)"), h("option", { value: "eingang" }, "Eingang (Erstattung)"));
-      if (e) richtung.value = e.richtung;
-      const haendler = h("input", { tid: "erwartung-haendler", value: e ? e.haendler : "", maxlength: "200" });
-      const betrag = h("input", { tid: "erwartung-betrag", inputmode: "decimal",
-        value: e ? betragText(e.betrag).replace(/\s?€$/, "").replace(/\./g, "") : "" });
-      const datum = h("input", { type: "date", tid: "erwartung-datum", value: e ? e.datum : "" });
-      const frist = h("input", { type: "date", tid: "erwartung-frist", value: e ? e.frist : "" });
-      const beschreibung = h("input", { tid: "erwartung-beschreibung", value: e ? e.beschreibung : "", maxlength: "2000" });
-      // D-238: Wiederholung nur für von Hand angelegte Zahlungen
-      const geplant = !e || e.grund === "manuell";
-      const wdh = h("select", { tid: "erwartung-wiederholung" },
-        Object.entries(WIEDERHOLUNG).map(([w, t]) => h("option", { value: w }, t)));
-      wdh.value = e && e.wiederholung ? e.wiederholung.rhythmus : "keine";
-      const wdhBis = h("input", { type: "date", tid: "erwartung-wiederholung-bis", value: e && e.wiederholung && e.wiederholung.bis ? e.wiederholung.bis : "" });
-      const wdhBisFeld = feld("Wiederholen bis", wdhBis, "leer: ohne Ende");
-      const wdhZeigen = () => { wdhBisFeld.hidden = wdh.value === "keine"; };
-      wdh.addEventListener("change", wdhZeigen);
-      wdhZeigen();
-      const ok = knopf(e ? "Speichern" : "Anlegen", { tid: "erwartung-ok", class: "knopf knopf-haupt" });
-      ok.addEventListener("click", () => imDialog(d, ok, async () => {
-        const cent = betragLesen(betrag.value);
-        if (cent === null || cent === "" || cent <= 0) throw new Error("Bitte einen positiven Betrag eingeben.");
-        const k = { haendler: haendler.value, betrag: cent, beschreibung: beschreibung.value };
-        if (datum.value) k.datum = datum.value;
-        if (frist.value) k.frist = frist.value;
-        const hatte = !!(e && e.wiederholung);
-        if (geplant && (wdh.value !== "keine" || hatte)) {
-          k.wiederholung = wdh.value;
-          if (wdh.value !== "keine" && (wdhBis.value || (hatte && e.wiederholung.bis))) k.wiederholung_bis = wdhBis.value || null;
-        }
-        await aktion(() => (e ? api("PATCH", `/api/erwartungen/${e.id}`, k)
-          : api("POST", "/api/erwartungen", { ...k, richtung: richtung.value })), { danach: () => d.schliessen(true) });
-        await laden();
-      }));
-      inhalt.append(feld("Richtung", richtung), feld("Händler / Zahlungsempfänger", haendler),
-        feld("Betrag (Bankanteil)", betrag), feld("Datum", datum, "leer: heute; darf in der Zukunft liegen"),
-        feld("Fällig bis", frist, "leer: Datum + Frist aus den Einstellungen"), feld("Beschreibung", beschreibung),
-        ...(geplant ? [feld("Wiederholung", wdh, "Ist die Zahlung da oder erledigt, entsteht die nächste. „Storniert“ beendet die Wiederholung."), wdhBisFeld] : []),
-        knopfLeiste(ok, knopf("Abbrechen", { onclick: () => d.schliessen(null) })));
-    }, { ausloeser });
-  }
+  const bearbeiten = (e, ausloeser) => zahlungDialog(e, ausloeser, { danach: laden });
 
   // ---------------------------------------------------------------- Details, Zuordnung
   async function details(id, ausloeser) {
@@ -233,7 +274,19 @@ export async function erwartetSeite(seite, _param, suche) {
         h("dt", null, "Zustand"), h("dd", { tid: "erwartung-zustand" }, e.ueberfaellig ? "überfällig" : ZUSTAND[e.zustand]),
         e.kennung ? [h("dt", null, "Kennung"), h("dd", null, e.kennung)] : null,
         e.referenz ? [h("dt", null, "Bestellnummer beim Händler"), h("dd", null, e.referenz)] : null,
-        e.beschreibung ? [h("dt", null, "Artikel / Beschreibung"), h("dd", null, e.beschreibung)] : null));
+        e.beschreibung ? [h("dt", null, "Artikel / Beschreibung"), h("dd", null, e.beschreibung)] : null,
+        e.erstattung && e.erstattung.kategorie_id ? [h("dt", null, "Kategorie des Eingangs"),
+          h("dd", { tid: "erwartung-kategorie-text" }, kontoPfad(kontoNach(e.erstattung.kategorie_id)))] : null));
+      if (e.auslagen) {
+        inhalt.append(h("h3", null, "Ausgaben dazu"), h("ul", { tid: "erwartung-auslagen" }, e.auslagen.map((b) => h("li", null,
+          `${datumText(b.datum)} · ${b.konto || "Konto"} · `, betragEl("span", b.betrag), ` · ${b.empfaenger || b.verwendungszweck || ""} `,
+          knopf("Zeigen", { class: "knopf-flach", onclick: () => { d.schliessen(null); oberflaeche.gehe(`/konten/${b.konto_id}?buchung=${b.id}`); } }),
+          knopf("Entfernen", { class: "knopf-flach", tid: `erwartung-auslage-entfernen-${b.id}`, onclick: async () => {
+            const ids = e.erstattung.auslage_ids.filter((x) => x !== b.id);
+            try { await aktion(() => api("PATCH", `/api/erwartungen/${e.id}`, { auslage_ids: ids })); } catch (err) { d.fehler(err.message); return; }
+            d.schliessen(null); await laden(); details(e.id, ausloeser);
+          } })))));
+      }
       if (e.mail_eintraege.length) {
         inhalt.append(h("h3", null, "Mails"), h("ul", { tid: "erwartung-mails" }, e.mail_eintraege.map((m) =>
           h("li", null, `${datumText(m.empfangen)} – ${m.betreff || "(ohne Betreff)"}`,
@@ -267,10 +320,10 @@ export async function erwartetSeite(seite, _param, suche) {
             knopf("Zuordnen", { class: "knopf knopf-haupt", tid: `kandidat-zuordnen-${b.id}`, onclick: async () => {
               try { await aktion(() => api("POST", `/api/erwartungen/${e.id}/buchungen`, { buchung_ids: [b.id] })); }
               catch (err) { d.fehler(err.message); return; }
-              melde("erfolg", "Zugeordnet; die Mails hängen jetzt an der Buchung.");
+              melde("erfolg", e.mail_eintraege.length ? "Zugeordnet; die Mails hängen jetzt an der Buchung." : "Zugeordnet.");
               d.schliessen(true); await laden();
             } }))))
-            : h("p", { class: "leer" }, "Keine passende Bankbuchung gefunden (gleicher Betrag oder Kennung, bis 45 Tage nach dem Datum)."));
+            : h("p", { class: "leer" }, `Keine passende Bankbuchung gefunden (gleicher Betrag oder Kennung, bis ${e.grund === "manuell" && e.richtung === "eingang" && !e.wiederholung ? 180 : 45} Tage nach dem Datum).`));
         }).catch((err) => kandEl.replaceChildren(h("p", { class: "dialog-fehler" }, err.message)));
       }
       inhalt.append(knopfLeiste(knopf("Schließen", { onclick: () => d.schliessen(null) })));

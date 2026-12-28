@@ -4068,3 +4068,18 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   `kredit-zuordnen-liste` mit `kredit-zuordnen-<buchung-id>`, `kredit-zuordnen-ok` ordnet genau diese Buchungen zu; ohne
   Treffer der Grund in `kredit-zuordnen-leer`.
 - **`kredit-loeschen`** mit Rückfrage; danach `/kredite`. Rückgängig über das Protokoll.
+
+## 67. Erstattungen (Feature `erstattungen`, D-359, ergänzt 30)
+
+- Kontoblatt: Kontextmenü `km-erstattung` „Erstattung erwarten…“ nach `km-sonderposten`, aktiv, wenn alle gewählten Buchungen
+  Ausgaben genau eines Bankkontos sind. Öffnet `erwartung-dialog` mit `erwartung-auslagen-info`, der Summe als Betrag, heute + 30
+  Tagen als Frist und ohne Richtung und Wiederholung.
+- `erwartung-kategorie` (nur bei Eingängen sichtbar): „nicht festlegen“ oder eine Kategorie. Haben alle Ausgaben dieselbe
+  Kategorie, ist deren Unterkategorie „Erstattung“ vorgewählt; fehlt sie noch, steht sie mit „(neu)“ zur Wahl (`unter-<id>`).
+- Marke `erstattung-marke-<buchung_id>` („↩“, erstattet „↩✓“) an den Ausgaben, `data-stand` = `offen`, `ueberfaellig` oder
+  `erstattet`; bei mehreren Erstattungen zählt die dringendste. Zeigen nennt Name, Betrag und Frist, ein Klick öffnet
+  `/erwartet?id=<id>`. Stornierte haben keine Marke. In den Einzelheiten Abschnitt `dk-erstattungen`.
+- `erwartung-details`: `erwartung-kategorie-text`, Ausgaben in `erwartung-auslagen` mit „Zeigen“ und
+  `erwartung-auslage-entfernen-<id>`.
+- Ohne Mail-Abgleich ist `erwartet-abgleichen` ausgeblendet; `kachel-erwartet` erscheint auch ohne ihn, sobald etwas offen ist.
+  `navlink-erwartet` steht auch auf dem Handy im Menü (ersetzt „mobil ausgeblendet“ in 30).

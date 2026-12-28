@@ -35,14 +35,14 @@ import zlib
 from collections.abc import Callable
 from typing import Any
 
-from . import __version__, buch, db, dokumente, erwartung, kompression, kontonamen, kredite, mail, pflege, protokoll, regeln, vorlagen
+from . import __version__, buch, db, dokumente, erstattung, erwartung, kompression, kontonamen, kredite, mail, pflege, protokoll, regeln, vorlagen
 from .config import KontorConfig
 from .text import ekey
 from .validierung import ApiFehler, datum_gueltig
 
 FORMAT = "kontor-sicherung"
 FORMATVERSION = 1
-SCHEMAVERSION = 14
+SCHEMAVERSION = 15
 OBJEKTE = protokoll.OBJEKTE
 # Objektarten aus M9 (immer in ``anzahl``) und ab M5 nur bei Vorhandensein (sicherung.md 2.5, E-109)
 OBJEKTE_IMMER = ("konto", "empfaenger", "tag", "buchung", "regel", "verdacht", "abstimmung", "vorlage")
@@ -53,14 +53,14 @@ MAX_MANIFEST = 1024 ** 2
 
 # Objektarten je Schemaversion der Sicherungsdatei (für spätere Meilensteine, sicherung.md 2.3, 3.4).
 OBJEKTE_JE_VERSION = {1: OBJEKTE_IMMER, 2: OBJEKTE_IMMER + ("kredit",), 3: OBJEKTE_IMMER + ("kredit", "postfach"),
-                      4: OBJEKTE_IMMER + ("kredit", "postfach", "dokument"), 5: OBJEKTE, 6: OBJEKTE, 7: OBJEKTE, 8: OBJEKTE, 9: OBJEKTE, 10: OBJEKTE, 11: OBJEKTE, 12: OBJEKTE, 13: OBJEKTE, 14: OBJEKTE}
+                      4: OBJEKTE_IMMER + ("kredit", "postfach", "dokument"), 5: OBJEKTE, 6: OBJEKTE, 7: OBJEKTE, 8: OBJEKTE, 9: OBJEKTE, 10: OBJEKTE, 11: OBJEKTE, 12: OBJEKTE, 13: OBJEKTE, 14: OBJEKTE, 15: OBJEKTE}
 # Tabellen, die erst ab einer Schemaversion der Sicherungsdatei existieren (ältere Sicherungen: leer, 3.4)
 TABELLEN_AB = {"kredit": 2, "kredit_zuordnung": 2, "kredit_abgleich": 2, "postfach": 3,
                "dokument_inhalt": 4, "dokument": 4, "dokument_buchung": 4, "erwartung": 5,
                "empfaenger_wiederkehrend": 6, "empfaenger_tag": 7,
                "regel_automatisch": 8, "empfaenger_lernregel_sperre": 8, "regel_tag": 9,
                "erwartung_wiederholung": 10, "einstellung": 11, "konto_inhaber": 12,
-               "buchung_kommentar": 13, "dokument_paperless": 14}
+               "buchung_kommentar": 13, "dokument_paperless": 14, "erwartung_erstattung": 15}
 # Schemaversion 11 (D-302): Einstellungen der Instanz aus ``meta``, die zum fachlichen Zustand gehören
 EINSTELLUNGEN = ("lern_regeln_automatisch", "lern_schwelle_promille", "wk_filter_modus", "wk_filter_toleranz")
 
@@ -144,11 +144,14 @@ SPALTEN: dict[str, list[tuple[str, str, bool]]] = {
                           ("text", "str", False), ("erstellt_am", "str", False), ("geaendert_am", "str", True)],
     # Schemaversion 14 (D-357): Verweise auf Dokumente in Paperless (Teil der Objektart ``dokument``)
     "dokument_paperless": [("dokument_id", "int", False), ("paperless_id", "int", False)],
+    # Schemaversion 15 (D-359): Auslagen und Kategorie erwarteter Erstattungen (Teil der Objektart ``erwartung``)
+    "erwartung_erstattung": [("erwartung_id", "int", False), ("auslage_ids", "str", False),
+                             ("kategorie_id", "int", True)],
 }
 _ORDNUNG = {
     "split": "buchung_id, position, id",     "empfaenger_alias": "empfaenger_id, alias",
     "empfaenger_wiederkehrend": "empfaenger_id", "empfaenger_tag": "empfaenger_id, tag_id",
-    "erwartung_wiederholung": "erwartung_id", "einstellung": "schluessel", "konto_inhaber": "konto_id",
+    "erwartung_wiederholung": "erwartung_id", "erwartung_erstattung": "erwartung_id", "einstellung": "schluessel", "konto_inhaber": "konto_id",
     "regel_automatisch": "regel_id", "empfaenger_lernregel_sperre": "empfaenger_id", "regel_tag": "regel_id, tag_id",
     "buchung_tag": "buchung_id, tag_id", "buchung_kommentar": "id", "buchung_extern": "buchung_id, extern_id",
     "vorschlag": "buchung_id", "verdacht_kandidat": "verdacht_id, buchung_id", "sync_kennung": "kennung",
@@ -160,6 +163,7 @@ _ORDNUNG = {
 _SCHLUESSEL = {"empfaenger_alias": "PRIMARY KEY (empfaenger_id, alias)",
                "empfaenger_wiederkehrend": "PRIMARY KEY (empfaenger_id)",
                "erwartung_wiederholung": "PRIMARY KEY (erwartung_id)",
+               "erwartung_erstattung": "PRIMARY KEY (erwartung_id)",
                "einstellung": "PRIMARY KEY (schluessel)",
                "konto_inhaber": "PRIMARY KEY (konto_id)",
                "regel_automatisch": "PRIMARY KEY (regel_id)",
@@ -179,7 +183,7 @@ BUCH_TABELLEN = ("konto", "konto_inhaber", "empfaenger", "empfaenger_alias", "em
                  "tag", "empfaenger_tag", "regel", "regel_automatisch", "regel_tag", "abstimmung", "buchung", "split",
                  "buchung_tag", "buchung_kommentar", "buchung_extern", "vorschlag", "dublettenverdacht", "verdacht_kandidat", "vorlage",
                  "kredit", "kredit_zuordnung", "kredit_abgleich", "postfach", "dokument_inhalt", "dokument",
-                 "dokument_paperless", "dokument_buchung", "erwartung", "erwartung_wiederholung")
+                 "dokument_paperless", "dokument_buchung", "erwartung", "erwartung_wiederholung", "erwartung_erstattung")
 # Objektart (bzw. "split") → Tabelle der App-Datenbank mit AUTOINCREMENT-Zähler.
 ZAEHLER = {"konto": "konto", "empfaenger": "empfaenger", "tag": "tag", "buchung": "buchung", "split": "split",
            "regel": "regel", "verdacht": "dublettenverdacht", "abstimmung": "abstimmung", "vorlage": "vorlage",
@@ -610,6 +614,8 @@ def _inhalt_pruefen(zeilen: dict[str, list[tuple]]) -> dict[str, dict[int, dict]
         schlecht("Erwartete Zahlung")
     if not erwartung.pruefe_wiederholung(zeilen["erwartung_wiederholung"], zeilen["erwartung"]):
         schlecht("Wiederholung geplanter Zahlungen")
+    if not erstattung.pruefe_inhalt(zeilen["erwartung_erstattung"], zeilen["erwartung"]):
+        schlecht("Angaben einer Erstattung")
     inhalte = {}
     for sha, inhalt in zeilen["dokument_inhalt"]:
         if not _SHA.match(sha) or hashlib.sha256(inhalt).hexdigest() != sha:
@@ -865,7 +871,7 @@ def probelauf(con, s: Sicherung) -> dict:
     return _ergebnis(s, True, not _identisch(aktuell, s), None, unterschied, betroffen)
 
 
-_LOESCHEN = ("erwartung_wiederholung", "erwartung", "dokument_buchung", "dokument_paperless", "dokument", "postfach", "kredit_abgleich", "kredit_zuordnung", "kredit", "vorschlag", "buchung_tag", "buchung_kommentar", "empfaenger_tag", "buchung_extern", "verdacht_kandidat", "dublettenverdacht", "split",
+_LOESCHEN = ("erwartung_erstattung", "erwartung_wiederholung", "erwartung", "dokument_buchung", "dokument_paperless", "dokument", "postfach", "kredit_abgleich", "kredit_zuordnung", "kredit", "vorschlag", "buchung_tag", "buchung_kommentar", "empfaenger_tag", "buchung_extern", "verdacht_kandidat", "dublettenverdacht", "split",
              "buchung", "abstimmung", "regel_automatisch", "regel_tag", "regel", "vorlage", "empfaenger_lernregel_sperre", "empfaenger_wiederkehrend", "empfaenger_alias", "empfaenger", "tag",
              "konto_inhaber", "konto")
 

@@ -26,7 +26,7 @@ const FELD_NAMEN = { datum: "Datum", empfaenger_id: "Empfänger", verwendungszwe
   position: "Reihenfolge", automatisch: "Automatisch anwenden", wiederkehrend: "Wiederkehrend", stichtag: "Stichtag", saldo: "Saldo",
   adresse: "Adresse", dateiname: "Dateiname", typ: "Typ", groesse: "Größe", zustand: "Zustand", anbieter: "Anbieter", grund: "Grund",
   kandidaten: "Mögliche Gegenstücke", erstellt_am: "Erstellt am", faellig: "Fällig", frist: "Frist", herkunft: "Herkunft", versteckt: "Versteckt",
-  wiederholung: "Wiederholung", rhythmus: "Rhythmus", bis: "Bis", vorgaenger_id: "Folge von", haendler: "Händler / Zahlungsempfänger",
+  erstattung: "Erstattung", auslage_ids: "Ausgaben dazu", wiederholung: "Wiederholung", rhythmus: "Rhythmus", bis: "Bis", vorgaenger_id: "Folge von", haendler: "Händler / Zahlungsempfänger",
   richtung: "Richtung", beschreibung: "Beschreibung", kennung: "Kennung", gesamt: "Gesamtbetrag", guthaben: "Guthaben", mails: "Mails",
   paperless_id: "Nummer in Paperless", mime_typ: "Dateityp", sha256: "Inhalt in Kontor (Prüfsumme)" };
 /** Gespeicherte Kurzwerte in der Schreibweise der Oberfläche. */

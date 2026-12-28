@@ -67,6 +67,7 @@ _TABELLEN = {
     "dokument_buchung": ("buchung", "buchung_id"),
     "erwartung": ("erwartung", "id"),
     "erwartung_wiederholung": ("erwartung", "erwartung_id"),
+    "erwartung_erstattung": ("erwartung", "erwartung_id"),   # D-359
 }
 
 BESCHREIBUNG = {

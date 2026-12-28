@@ -22,7 +22,7 @@ import datetime as dt
 import json
 import re
 
-from . import anbieter, buch, dokumente, mailerkennung, wiederkehrend
+from . import anbieter, buch, dokumente, erstattung, mailerkennung, wiederkehrend
 from .validierung import ApiFehler, Feld, Validierungsfehler, datum_gueltig, fehler_eintrag, pruefe_objekt
 
 GRUENDE = ("bestellung", "paypal", "rueckerstattung", "manuell")
@@ -32,6 +32,7 @@ ZUSTAENDE = ("offen", "erfuellt", "guthaben", "storniert", "erledigt")
 SCHLIESSEN = ("guthaben", "storniert", "erledigt")
 FENSTER_VOR = 3      # Kandidaten: Buchungsdatum frühestens so viele Tage vor dem Datum der Erwartung …
 FENSTER_NACH = 45    # … und spätestens so viele Tage danach
+FENSTER_ERSTATTUNG = 180   # D-359: von Hand geplante einmalige Eingänge lassen oft länger auf sich warten
 MAX_BETRAG = 999999999999
 
 RHYTHMEN = ("monatlich", "vierteljaehrlich", "halbjaehrlich", "jaehrlich")      # D-238
@@ -42,8 +43,12 @@ NEU = {"richtung": S("enum", pflicht=True, werte=RICHTUNGEN),
        "betrag": S("int", pflicht=True), "datum": S("datum"), "frist": S("datum"),
        "beschreibung": S("str", max_len=2000), "kennung": S("str", max_len=200),
        # D-238: geplante Zahlung mit Wiederholung; „keine“ nimmt sie zurück
-       "wiederholung": S("enum", werte=("keine",) + RHYTHMEN), "wiederholung_bis": S("datum", nullbar=True)}
-AENDERUNG = {k: S(v.typ, min_len=v.min_len, max_len=v.max_len, strip=v.strip, werte=v.werte, nullbar=v.nullbar)
+       "wiederholung": S("enum", werte=("keine",) + RHYTHMEN), "wiederholung_bis": S("datum", nullbar=True),
+       # D-359: Erstattung – Ausgaben, auf die sie sich bezieht, und Kategorie des Eingangs
+       "auslage_ids": S("int_liste", max_items=500, eindeutig=True), "kategorie_id": S("int", nullbar=True),
+       "erstattung_unter": S("int", nullbar=True)}
+AENDERUNG = {k: S(v.typ, min_len=v.min_len, max_len=v.max_len, strip=v.strip, werte=v.werte, nullbar=v.nullbar,
+                  max_items=v.max_items, eindeutig=v.eindeutig)
              for k, v in NEU.items()
              if k != "richtung"}
 
@@ -91,6 +96,8 @@ def formen(con, ids: list[int]) -> dict[int, dict]:
                              f" ({buch._platzhalter(len(teil))})", teil):
             if w["erwartung_id"] in aus:
                 aus[w["erwartung_id"]]["wiederholung"] = _wiederholung_form(w)
+    for eid, e in erstattung.je_erwartung(con, list(aus)).items():   # D-359: ebenso nur, wenn vorhanden
+        aus[eid]["erstattung"] = e
     return aus
 
 
@@ -108,6 +115,8 @@ def einfuegen(con, f: dict) -> None:
     if w:
         con.execute("INSERT INTO erwartung_wiederholung (erwartung_id, rhythmus, tag, bis, vorgaenger_id)"
                     " VALUES (?, ?, ?, ?, ?)", (f["id"], w["rhythmus"], w["tag"], w["bis"], w["vorgaenger_id"]))
+    if f.get("erstattung"):
+        erstattung.speichern(con, f["id"], f["erstattung"]["auslage_ids"], f["erstattung"]["kategorie_id"])
 
 
 def _zeile(con, eid: int):
@@ -152,6 +161,9 @@ def erwartung_dict(con, r, heute: str) -> dict:
     w = con.execute("SELECT * FROM erwartung_wiederholung WHERE erwartung_id = ?", (r["id"],)).fetchone()
     if w is not None:   # D-238: Feld nur bei geplanten Zahlungen mit Wiederholung
         f["wiederholung"] = {"rhythmus": w["rhythmus"], "bis": w["bis"]}
+    e = erstattung.je_erwartung(con, [r["id"]]).get(r["id"])
+    if e is not None:   # D-359
+        f["erstattung"] = e
     return f
 
 
@@ -205,6 +217,8 @@ def lesen(con, eid: int, heute: str) -> dict:
     aus = erwartung_dict(con, _zeile(con, eid), heute)
     aus["buchungen"] = list(_bankbuchungen(con, aus["buchung_ids"]).values())
     aus["mail_eintraege"] = _mails_lesen(con, aus["mails"])
+    if aus.get("erstattung", {}).get("auslage_ids"):
+        aus["auslagen"] = list(_bankbuchungen(con, aus["erstattung"]["auslage_ids"]).values())
     return aus
 
 
@@ -417,10 +431,12 @@ def _anbieter_passt(z, b: dict) -> bool:
         z["haendler"], (b["verwendungszweck"] or "") + " " + (b["empfaenger"] or ""))
 
 
-def _fenster(z) -> tuple[int, int]:
+def _fenster(z, wiederholt: bool = False) -> tuple[int, int]:
     """Tage vor und nach dem Datum der Erwartung, in denen Buchungen als Kandidaten zählen (bank.tage_vor/nach)."""
     modul = anbieter.nach_name(z["anbieter"])
     bank = modul.bank if modul is not None else None
+    if z["grund"] == "manuell" and z["richtung"] == "eingang" and not wiederholt:
+        return FENSTER_VOR, FENSTER_ERSTATTUNG
     return (FENSTER_VOR if bank is None or bank.tage_vor is None else bank.tage_vor,
             FENSTER_NACH if bank is None or bank.tage_nach is None else bank.tage_nach)
 
@@ -439,7 +455,8 @@ def _kandidaten(con, z) -> list[dict]:
     offen = z["betrag"] - _zugeordnet(con, json.loads(z["buchung_ids"]))
     if z["zustand"] != "offen" or offen <= 0:
         return []
-    vor, nach = _fenster(z)
+    vor, nach = _fenster(z, con.execute("SELECT 1 FROM erwartung_wiederholung WHERE erwartung_id = ?",
+                                        (z["id"],)).fetchone() is not None)
     von, bis = _plus(z["datum"], -vor), _plus(z["datum"], nach)
     vergeben = _alle_zugeordneten(con)
     vz = "< 0" if z["richtung"] == "ausgabe" else "> 0"
@@ -541,6 +558,7 @@ def _zuordnen(con, z, buchung_ids: list[int], zeitpunkt: str) -> None:
     for b in buchung_ids:
         if b not in vorher:
             _erstattung_kategorisieren(con, z, b)
+            erstattung.kategorisieren(con, z["id"], b)
             dok = sorted(set(dok) | set(_dokumente_anhaengen(con, {**dict(z), "dokument_ids": json.dumps(dok)}, b,
                                                              zeitpunkt)))
     zustand = "erfuellt" if _zugeordnet(con, neu) >= z["betrag"] else "offen"
@@ -596,10 +614,12 @@ def loesen(con, eid: int, buchung_id: int, heute: str) -> dict:
     return lesen(con, z["id"], heute)
 
 
-def automatisch_zuordnen(con, zeitpunkt: str) -> int:
+def automatisch_zuordnen(con, zeitpunkt: str, nur_geplante: bool = False) -> int:
     """Eindeutige Fälle zuordnen: Kennung im Verwendungszweck, oder einziger Kandidat mit vollem Betrag und
-    passendem Anbieter-/Händlernamen, der auch für keine andere offene Erwartung infrage kommt."""
-    offene = con.execute("SELECT * FROM erwartung WHERE zustand = 'offen' ORDER BY datum, id").fetchall()
+    passendem Anbieter-/Händlernamen, der auch für keine andere offene Erwartung infrage kommt. ``nur_geplante``: ohne Mail-Abgleich nur von Hand geplante
+    Zahlungen (D-359)."""
+    offene = [z for z in con.execute("SELECT * FROM erwartung WHERE zustand = 'offen' ORDER BY datum, id").fetchall()
+              if z["grund"] == "manuell" or not nur_geplante]
     kand = {z["id"]: _kandidaten(con, z) for z in offene}
     zaehler: dict[int, int] = {}
     streng = {z["id"]: _streng(z) for z in offene}
@@ -667,6 +687,7 @@ def anlegen(con, d, heute: str, frist_tage: int, zeitpunkt: str) -> dict:
                     " VALUES (?, ?, ?, ?, NULL)", (eid, d["wiederholung"], int(datum[8:10]), bis))
     elif d.get("wiederholung_bis") is not None:
         raise _fehler("wiederholung_fehlt", "Ein Ende der Wiederholung braucht eine Wiederholung.")
+    erstattung.uebernehmen(con, eid, d["richtung"], d, _bankbuchungen)
     return lesen(con, eid, heute)
 
 
@@ -699,6 +720,7 @@ def aendern(con, eid: int, d, heute: str) -> dict:
             con.execute("UPDATE erwartung SET zustand = ? WHERE id = ?", (zustand, z["id"]))
     if "wiederholung" in d or "wiederholung_bis" in d:
         _wiederholung_aendern(con, _zeile(con, eid), d)
+    erstattung.uebernehmen(con, z["id"], z["richtung"], d, _bankbuchungen)
     return lesen(con, eid, heute)
 
 
@@ -746,6 +768,8 @@ def folge_anlegen(con, eid: int, zeitpunkt: str) -> int | None:
                datum=datum, frist=_plus(datum, max(0, tage)), bezug_id=None, mails=[], zeitpunkt=zeitpunkt)
     con.execute("INSERT INTO erwartung_wiederholung (erwartung_id, rhythmus, tag, bis, vorgaenger_id) VALUES (?, ?, ?, ?, ?)",
                 (neu, w["rhythmus"], w["tag"], w["bis"], eid))
+    # D-359: Die Kategorie gilt auch für die nächste, die Auslagen gehören nur zu dieser
+    erstattung.speichern(con, neu, [], erstattung.je_erwartung(con, [eid]).get(eid, {}).get("kategorie_id"))
     return neu
 
 
@@ -764,9 +788,17 @@ def folge_entfernen(con, eid: int) -> None:
             and (f["richtung"], f["kennung"], f["haendler"], f["beschreibung"], f["gesamt"], f["guthaben"])
             == (v["richtung"], v["kennung"], v["haendler"], v["beschreibung"], v["gesamt"], 0)
             and f["datum"] == datum and f["frist"] == _plus(datum, max(0, tage))
-            and vw is not None and (f["rhythmus"], f["w_bis"]) == (vw["rhythmus"], vw["bis"]))
+            and vw is not None and (f["rhythmus"], f["w_bis"]) == (vw["rhythmus"], vw["bis"])
+            and _erstattung_unberuehrt(con, eid, f["id"]))
         if unberuehrt:
             con.execute("DELETE FROM erwartung WHERE id = ?", (f["id"],))
+
+
+def _erstattung_unberuehrt(con, eid: int, folge_id: int) -> bool:
+    """D-359: Trägt die Folge genau die Kategorie der Vorgängerin und keine Auslagen?"""
+    e = erstattung.je_erwartung(con, [eid, folge_id])
+    leer = {"auslage_ids": [], "kategorie_id": None}
+    return e.get(folge_id, leer) == {"auslage_ids": [], "kategorie_id": e.get(eid, leer)["kategorie_id"]}
 
 
 def zustand_setzen(con, eid: int, d, heute: str, zeitpunkt: str) -> dict:
@@ -804,6 +836,7 @@ def loeschen(con, eid: int) -> None:
 def verwaiste_entfernen(con) -> None:
     """Am Ende jeder protokollierten Operation: Zuordnungen gelöschter Buchungen und gelöschte Dokumente
     entfallen; eine erfüllte Erwartung, der danach Betrag fehlt, ist wieder offen."""
+    erstattung.verwaiste_entfernen(con)
     for r in con.execute("SELECT id, buchung_ids, dokument_ids, betrag, zustand FROM erwartung"
                          " WHERE buchung_ids <> '[]' OR dokument_ids <> '[]'").fetchall():
         b_alt, d_alt = json.loads(r["buchung_ids"]), json.loads(r["dokument_ids"])
@@ -819,10 +852,12 @@ def verwaiste_entfernen(con) -> None:
                     (json.dumps(b_neu), json.dumps(d_neu), zustand, r["id"]))
 
 
-def ueberfaellige_melden(con, heute: str, jetzt: str) -> int:
+def ueberfaellige_melden(con, heute: str, jetzt: str, nur_geplante: bool = False) -> int:
     """Je überfälliger Erwartung höchstens eine Benachrichtigung (nicht Teil des Buchbestands)."""
     n = 0
     for r in con.execute("SELECT * FROM erwartung WHERE zustand = 'offen' AND frist < ?", (heute,)).fetchall():
+        if nur_geplante and r["grund"] != "manuell":
+            continue
         betrag = buch_betrag_text(r["betrag"])
         if r["richtung"] == "eingang":
             titel, text = "Erstattung überfällig", (f"Die erwartete Gutschrift von {r['haendler']} über {betrag} ist "

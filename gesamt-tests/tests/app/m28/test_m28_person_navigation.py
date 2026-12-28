@@ -142,15 +142,11 @@ def test_navigation_in_gruppen(starte_server, neue_seite, geraet):
     assert [m8.ohne_lose_links(g) for g in links_je_gruppe] == [t[a:b] for a, b in m8.NAV_GRUPPEN_SCHNITTE], (
         "Abschnitte mit aria-labelledby")
     expect(tid(seite, "nav-wiederkehrend")).to_have_count(0)
-    # navlink-erwartet bleibt mobil ausgeblendet (oberflaeche.md 30, von M28 nicht aufgehoben; W-013, E-257)
-    mobil_aus = {"navlink-erwartet"} if m8.ist_mobil(seite) else set()
+    # D-359: navlink-erwartet steht auch mobil im Menü
     for testid, _ in m8.NAV_LINKS:
-        if testid in mobil_aus:
-            expect(tid(seite, testid)).to_be_hidden()
-        else:
-            expect(tid(seite, testid)).to_be_visible()
+        expect(tid(seite, testid)).to_be_visible()
     ziele = [("navlink-mail", "mail"), ("navlink-tags", "tags"), ("navlink-erwartet", "erwartet")]
-    for testid, ziel in [z for z in ziele if z[0] not in mobil_aus]:
+    for testid, ziel in ziele:
         if m8.ist_mobil(seite) and tid(seite, "menue-knopf").get_attribute("aria-expanded") != "true":
             tid(seite, "menue-knopf").click()
         tid(seite, testid).click()
