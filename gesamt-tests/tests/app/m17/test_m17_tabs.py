@@ -57,14 +57,15 @@ def test_tab_leiste_und_attribute(starte_server, neue_seite, geraet):
     warte_geladen(seite, "konto")
     lst = m17.leiste(seite)
     m17.leiste_sichtbar(seite, geraet)   # mobil erst nach tabs-knopf (M26 36.2.3, E-248)
-    expect(lst).to_have_attribute("role", "tablist")
+    expect(lst).to_have_attribute("role", "list")
     assert (lst.get_attribute("aria-label") or "").strip(), "tab-leiste braucht ein aria-label"
     assert lst.evaluate("e => !e.closest('[data-testid=\"hauptbereich\"]') && !e.closest('main')"), \
         "tab-leiste liegt außerhalb von hauptbereich"
     warte_tabs(seite, [g], g, {})
     t = tab(seite, g)
-    expect(t).to_have_attribute("role", "tab")
-    expect(t).to_have_attribute("aria-selected", "true")
+    expect(t).to_have_attribute("role", "listitem")
+    expect(t).to_have_attribute("data-aktiv", "ja")
+    expect(titel(seite, g)).to_have_attribute("aria-current", "page")
     assert titel_text(seite, g) == "Girokonto"
     assert titel(seite, g).evaluate("e => e.tagName") == "A"
     assert titel(seite, g).evaluate("e => new URL(e.href, location.href).pathname + new URL(e.href, location.href)"
@@ -74,7 +75,8 @@ def test_tab_leiste_und_attribute(starte_server, neue_seite, geraet):
     navigiere(seite, "uebersicht")
     warte_tabs(seite, [g, "/"], "/", {})
     assert titel_text(seite, "/") == "Finanzübersicht"
-    expect(tab(seite, g)).to_have_attribute("aria-selected", "false")
+    expect(tab(seite, g)).to_have_attribute("data-aktiv", "nein")
+    assert titel(seite, g).get_attribute("aria-current") is None
     expect(tid(seite, "seite-konto")).to_have_count(0)
     expect(tid(seite, "buchungsliste")).to_have_count(0)
     expect(tid(seite, "seite-uebersicht")).to_have_count(1)
@@ -520,12 +522,12 @@ def test_mobil_viele_tabs_aktiver_sichtbar(starte_server, neue_seite):
 
     def aktiver_im_blick():
         """M26 (36.2.3, E-248): senkrechte Liste; aktiver Tab vollständig innerhalb (oben/unten)."""
-        return m17.leiste(seite).evaluate("""l => { const t = l.querySelector('[role="tab"][aria-selected="true"]');
+        return m17.leiste(seite).evaluate("""l => { const t = l.querySelector('[data-testid="tab"][data-aktiv="ja"]');
           const a = l.getBoundingClientRect(), r = t.getBoundingClientRect();
           return r.height > 0 && r.top >= a.top - 1 && r.bottom <= a.bottom + 1; }""")
 
     def senkrecht():
-        return m17.leiste(seite).evaluate("""l => { const t = [...l.querySelectorAll('[role="tab"]')]
+        return m17.leiste(seite).evaluate("""l => { const t = [...l.querySelectorAll('[data-testid="tab"]')]
           .map(e => e.getBoundingClientRect()).filter(r => r.height > 0);
           return t.length > 1 && t.every((r, i) => i === 0 || r.top >= t[i - 1].bottom - 1); }""")
 

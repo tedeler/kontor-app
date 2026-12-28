@@ -205,7 +205,7 @@ export async function erwartetSeite(seite, _param, suche) {
     listeEl.replaceChildren(daten.eintraege.length
       ? h("table", { class: "tabelle", tid: "erwartet-tabelle" },
         h("thead", null, h("tr", null, ["Fällig", "Grund", "Händler", "Kennung", "Betrag", "Zustand", ""].map((s) =>
-          h("th", { scope: "col" }, s || h("span", { class: "nur-sr" }, "Aktionen"))))),
+          h("th", { scope: "col", class: s === "Betrag" ? "zahl" : null }, s || h("span", { class: "nur-sr" }, "Aktionen"))))),
         h("tbody", null, daten.eintraege.map(zeile)))
       : h("p", { class: "leer", tid: "erwartet-leer" }, "Nichts erwartet – keine passenden Einträge."));
   }

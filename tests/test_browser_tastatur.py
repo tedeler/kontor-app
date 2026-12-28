@@ -98,20 +98,20 @@ def test_w_navigation_tabs_und_f6(tmp_path, browser):  # noqa: F811
         # w 2: zweiter Tab (Giro), Fokus im Buchungsblatt
         page.keyboard.press("w")
         page.keyboard.press("2")
-        expect(_tab(page, pfad)).to_have_attribute("aria-selected", "true")
+        expect(_tab(page, pfad)).to_have_attribute("data-aktiv", "ja")
         _im(page, '[data-testid="buchungsliste"]')
         # w ←, w →, w z
         page.keyboard.press("w")
         page.keyboard.press("ArrowLeft")
-        expect(_tab(page, "/konten")).to_have_attribute("aria-selected", "true")
+        expect(_tab(page, "/konten")).to_have_attribute("data-aktiv", "ja")
         _im(page, '[data-testid="hauptbereich"]')
         page.keyboard.press("w")
         page.keyboard.press("z")
-        expect(_tab(page, pfad)).to_have_attribute("aria-selected", "true")
+        expect(_tab(page, pfad)).to_have_attribute("data-aktiv", "ja")
         _im(page, '[data-testid="hauptbereich"]')
         page.keyboard.press("w")
         page.keyboard.press("ArrowRight")
-        expect(_tab(page, "/regeln")).to_have_attribute("aria-selected", "true")
+        expect(_tab(page, "/regeln")).to_have_attribute("data-aktiv", "ja")
         _im(page, '[data-testid="hauptbereich"]')
         # w t: Tab-Leiste; Pfeil und Enter wechseln
         page.keyboard.press("w")
@@ -119,7 +119,7 @@ def test_w_navigation_tabs_und_f6(tmp_path, browser):  # noqa: F811
         _im(page, '[data-testid="tab-leiste"]')
         page.keyboard.press("ArrowLeft")
         page.keyboard.press("Enter")
-        expect(_tab(page, pfad)).to_have_attribute("aria-selected", "true")
+        expect(_tab(page, pfad)).to_have_attribute("data-aktiv", "ja")
         # F6 reihum: Tab-Leiste → Filter → Aktionen (D-292) → Buchungsblatt → Einzelheiten → Navigation; Umschalt+F6 zurück
         _im(page, '[data-testid="tab-leiste"]')
         for ziel in ("ausdruck-filter", "konto-kopf", "buchungsliste", "panel-details", "navigation"):

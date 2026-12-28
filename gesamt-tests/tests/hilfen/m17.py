@@ -120,7 +120,7 @@ def pfade(seite) -> list[str]:
 
 
 def aktive(seite) -> list[str]:
-    return leiste(seite).locator('[data-testid="tab"][aria-selected="true"]').evaluate_all(
+    return leiste(seite).locator('[data-testid="tab"][data-aktiv="ja"]').evaluate_all(
         "els => els.map(e => e.getAttribute('data-pfad'))")
 
 
@@ -142,15 +142,15 @@ def warte(seite, bedingung, text: str):
 
 
 def warte_tabs(seite, erwartet: list[str], aktiv: str, abfrage: dict[str, list[str]] | None = None) -> None:
-    """Tabs genau ``erwartet`` in dieser Reihenfolge, genau ``aktiv`` mit aria-selected="true", alle anderen
-    "false"; URL-Pfad = ``aktiv`` (Definition 1.1, 1.2); optional Abfrage der URL genau ``abfrage``."""
+    """Tabs genau ``erwartet`` in dieser Reihenfolge, genau ``aktiv`` mit data-aktiv="ja", alle anderen
+    "nein" (D-361); URL-Pfad = ``aktiv`` (Definition 1.1, 1.2); optional Abfrage der URL genau ``abfrage``."""
     def ist():
         p = pfade(seite)
         sel = leiste(seite).locator('[data-testid="tab"]').evaluate_all(
-            "els => els.map(e => e.getAttribute('aria-selected'))")
+            "els => els.map(e => e.getAttribute('data-aktiv'))")
         u = url(seite)
         return (p, sel, u[0], u[1] if abfrage is not None else None)
-    soll = (erwartet, ["true" if x == aktiv else "false" for x in erwartet], aktiv, abfrage)
+    soll = (erwartet, ["ja" if x == aktiv else "nein" for x in erwartet], aktiv, abfrage)
     ende = time.monotonic() + WARTEN_MS / 1000
     letzter = None
     while time.monotonic() < ende:
@@ -158,7 +158,7 @@ def warte_tabs(seite, erwartet: list[str], aktiv: str, abfrage: dict[str, list[s
         if letzter == soll:
             return
         seite.wait_for_timeout(50)
-    raise AssertionError(f"Tabs/URL (Pfade, aria-selected, URL-Pfad, Abfrage) = {letzter}, erwartet {soll}")
+    raise AssertionError(f"Tabs/URL (Pfade, data-aktiv, URL-Pfad, Abfrage) = {letzter}, erwartet {soll}")
 
 
 def titel_text(seite, pfad: str) -> str:
@@ -198,7 +198,7 @@ def konto_id_aktiv(seite) -> int | None:
 
 # ------------------------------------------------------------------ Tastatur
 def fokus_auf_tab(seite, pfad: str) -> None:
-    """Setzt den Tastaturfokus auf den Tab (das Element ``role=tab`` oder sein fokussierbares Element)."""
+    """Setzt den Tastaturfokus auf den Tab (das Element ``tab`` oder sein fokussierbares Element)."""
     tab(seite, pfad).evaluate("""t => {
       const k = [t, ...t.querySelectorAll('a[href], button, [tabindex]')]
         .filter(e => e.tabIndex >= 0 && e.getAttribute('data-testid') !== 'tab-schliessen');
@@ -209,7 +209,7 @@ def fokus_auf_tab(seite, pfad: str) -> None:
 def fokus_tab(seite) -> str | None:
     """``data-pfad`` des Tabs, in dem der Tastaturfokus liegt."""
     return seite.evaluate("""() => { const e = document.activeElement;
-      const t = e && e.closest('[data-testid="tab-leiste"] [role="tab"]');
+      const t = e && e.closest('[data-testid="tab-leiste"] [data-testid="tab"]');
       return t ? t.getAttribute('data-pfad') : null; }""")
 
 

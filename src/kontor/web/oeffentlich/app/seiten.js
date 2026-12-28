@@ -17,9 +17,14 @@ const kopf = (seite, titel, ...werkzeuge) => {
 };
 const abschnitt = (titel, ...inhalt) => h("section", { class: "karte" }, h("h2", null, titel), inhalt);
 const leer = (text) => h("p", { class: "leer" }, text);
+/** Spaltenköpfe: über Zahlenspalten rechtsbündig wie die Werte, ohne Text mit Bezeichnung für Vorleser (D-361). */
+const kopfZeile = (spalten, zahlen = []) => h("thead", null, h("tr", null, spalten.map((s, i) =>
+  h("th", { scope: "col", class: zahlen.includes(i) ? "zahl" : null }, s))));
+const nurVorleser = (text) => h("span", { class: "nur-vorleser" }, text);
 const tabelle = (attrs, spalten, zeilen, rollen) => {
-  const t = h("table", { class: "tabelle", ...(attrs || {}) },
-    h("thead", null, h("tr", null, spalten.map((s) => h("th", { scope: "col" }, s)))), h("tbody", null, zeilen));
+  const erste = [zeilen].flat(Infinity).find((z) => z instanceof Element);
+  const zahlen = erste ? [...erste.children].flatMap((z, i) => (z.classList.contains("zahl") ? [i] : [])) : [];
+  const t = h("table", { class: "tabelle", ...(attrs || {}) }, kopfZeile(spalten, zahlen), h("tbody", null, zeilen));
   return rollen ? mobilKarten(t, rollen) : t;
 };
 
@@ -85,9 +90,9 @@ export async function uebersicht(seite) {
       const liste = u.konten.filter((k) => k.art === art);
       if (!liste.length) return [];
       const summe = liste.reduce((a, k) => a + k.saldo, 0);
-      return [h("table", { class: "tabelle kategorien-gruppe", tid: `uebersicht-gruppe-${art}` },
+      return [h("table", { role: "treegrid", class: "tabelle kategorien-gruppe", tid: `uebersicht-gruppe-${art}` },
         h("caption", null, titel),
-        h("thead", null, h("tr", null, ["Kategorie", "Saldo", "Buchungen"].map((x) => h("th", { scope: "col" }, x)))),
+        kopfZeile(["Kategorie", "Saldo", "Buchungen"], [1, 2]),
         h("tbody", null, kontoZeilen(liste, mit, "uebersicht-kategorie", (k) => [
           anzeigeBetrag("td", k.saldo_gesamt, vz, { "data-feld": "saldo", class: "zahl" }),
           h("td", { class: "zahl" }, String(k.anzahl_buchungen))])),
@@ -118,8 +123,8 @@ export async function uebersicht(seite) {
       { bubbles: true, cancelable: true, clientX: x, clientY: y })));
   }
   seite.append(h("label", { class: "wahl" }, geschlossene, " geschlossene Konten anzeigen"),
-    uebTabelle = mobilKarten(h("table", { class: "tabelle", tid: "uebersicht-tabelle" },
-      h("thead", null, h("tr", null, ["Konto", "Art", "Saldo", "Buchungen"].map((s) => h("th", { scope: "col" }, s)))),
+    uebTabelle = mobilKarten(h("table", { role: "treegrid", class: "tabelle", tid: "uebersicht-tabelle" },
+      kopfZeile(["Konto", "Art", "Saldo", "Buchungen"], [2, 3]),
       tbody,
       h("tfoot", null, h("tr", null, h("th", { scope: "row", colspan: "2" }, "Summe der Bestandskonten"),
         betragEl("td", u.summe_bestand, { tid: "uebersicht-summe", class: "zahl" }), h("td")))), UEB_ROLLEN),
@@ -168,7 +173,7 @@ export async function konten(seite) {
   });
   langeBeruehrung(seite, (t) => t.closest("tr[data-testid]"), (tr, x, y) => tr.dispatchEvent(new MouseEvent("contextmenu",
     { bubbles: true, cancelable: true, clientX: x, clientY: y })));
-  seite.append(zeilen.length ? tabelle({ tid: "kontenbaum" }, ["Konto", "Art", "IBAN", "Inhaber", "Saldo", "Abstimmung"], zeilen,
+  seite.append(zeilen.length ? tabelle({ tid: "kontenbaum", role: "treegrid" }, ["Konto", "Art", "IBAN", "Inhaber", "Saldo", "Abstimmung"], zeilen,
     ["titel", "info-", "info-", "info-", "betrag", "aktion2"])
     : h("div", { tid: "kontenbaum" }, leer("Noch keine Konten.")));
   return { titel: "Konten" };
@@ -259,7 +264,7 @@ export async function tagsSeite(seite, _p, suche) {
       inhalt.replaceChildren(h("p", { class: "fehler", role: "alert" }, e.message));
     }
   };
-  const tab = tabelle({ class: "tabelle tag-liste", tid: "tag-liste" }, ["Tag", "Buchungen", ""], liste.map((t) => {
+  const tab = tabelle({ class: "tabelle tag-liste", tid: "tag-liste" }, ["Tag", "Buchungen", nurVorleser("Aktionen")], liste.map((t) => {
     const person = personVonTag(t.name);
     const tr = h("tr", { tid: `tag-zeile-${t.id}`, "data-id": String(t.id), class: "klickbar", tabindex: "0", "aria-selected": "false" },
       h("td", null, h("span", { class: person ? "tag tag-person" : "tag", "data-person": person, "data-farbe": personFarbe(person) }, t.name)),
@@ -294,15 +299,10 @@ export async function kredite(seite) {
   const gebucht = new Map(staende.map((x) => [x.kredit_id, x.restschuld]));
   kopf(seite, "Kredite", knopf("Kredit anlegen", { tid: "kredit-anlegen", onclick: (e) => kreditDialog(null, e.currentTarget) }));
   const ul = h("ul", { class: "karten-liste", tid: "kredite-liste" }, liste.map((k) => {
-    const li = h("li", { tid: `kredit-${k.id}`, class: "karte klickbar" + (k.aktiv ? "" : " kredit-inaktiv"), "data-aktiv": k.aktiv ? "ja" : "nein", tabindex: "0", role: "link",
-      "aria-label": `Kredit ${k.name} öffnen` },
+    return h("li", null, h("a", { href: `/kredite/${k.id}`, tid: `kredit-${k.id}`, class: "karte klickbar kredit-karte" + (k.aktiv ? "" : " kredit-inaktiv"), "data-aktiv": k.aktiv ? "ja" : "nein" },
     h("strong", null, k.name), h("span", null, " · Restschuld "), betragEl("span", gebucht.has(k.id) ? gebucht.get(k.id) : k.restschuld, { "data-feld": "restschuld" }),
     h("span", null, " · Rate "), betragEl("span", k.rate), h("span", null, " · Sollzins " + zinsText(k.sollzins)),
-    k.aktiv ? null : h("span", { class: "kredit-marke" }, "inaktiv"));
-    const oeffnen = () => oberflaeche.gehe(`/kredite/${k.id}`);
-    li.addEventListener("click", oeffnen);
-    li.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); oeffnen(); } });
-    return li;
+    k.aktiv ? null : h("span", { class: "kredit-marke" }, "inaktiv")));
   }));
   seite.append(...[ul, liste.length ? null : leer("Noch keine Kredite.")].filter(Boolean));
   return { titel: "Kredite" };
@@ -452,7 +452,7 @@ function abgleichErgebnis(a, buchen, verwerfen) {
   const zeile = (titel, auszug, berechnet, tBerechnet, differenz, tDifferenz) => h("tr", null, h("th", { scope: "row" }, titel),
     betragEl("td", auszug, { class: "zahl" }), betragEl("td", berechnet, { class: "zahl", tid: tBerechnet }), diff(differenz, tDifferenz));
   const vergleich = h("table", { class: "tabelle abgleich-vergleich" },
-    h("thead", null, h("tr", null, h("th", { scope: "col" }, ""), h("th", { scope: "col", class: "zahl" }, "Laut Auszug"),
+    h("thead", null, h("tr", null, h("th", { scope: "col" }, nurVorleser("Angabe")), h("th", { scope: "col", class: "zahl" }, "Laut Auszug"),
       h("th", { scope: "col", class: "zahl" }, "Gebucht"), h("th", { scope: "col", class: "zahl" }, "Differenz"))),
     h("tbody", null,
       zeile("Restschuld", a.restschuld, a.restschuld_berechnet, "abgleich-restschuld-berechnet", a.differenz_restschuld, "abgleich-differenz-restschuld"),
@@ -983,9 +983,9 @@ export async function empfaenger(seite) {
       if (zelle) { zelle.textContent = String(zahlen.get(id) || 0); zelle.dataset.anzahl = String(zahlen.get(id) || 0); }
     }
   }).catch(() => { /* Spalte bleibt leer */ });
-  const tab = tabelle({ class: "tabelle empfaenger-liste", tid: "empfaenger-liste", "aria-multiselectable": "true",
+  const tab = tabelle({ class: "tabelle empfaenger-liste", tid: "empfaenger-liste", role: "grid", "aria-multiselectable": "true",
     "data-personen": PERSONEN.length ? null : "keine" },   // D-324: ohne Personen ohne Spalte „Bestätigt“
-    ["", "Name", "Bestätigt", "Aliase", "Buchungen", ""],
+    [nurVorleser("Auswahl"), "Name", "Bestätigt", "Aliase", "Buchungen", nurVorleser("Aktionen")],
     liste.map((e) => zeileEmpfaenger(e)),
     ["auswahl", "titel", "info:Bestätigt", "info:Aliase", "info:Buchungen", "aktion"]);
   suchen();
@@ -1304,7 +1304,7 @@ export async function dubletten(seite) {
           return h("tr", { "data-feld": titel.toLowerCase(), "data-abweichung": anders ? "ja" : "nein" }, h("th", { scope: "row" }, titel),
             da.map((b) => h("td", null, zeigen(b))));
         }),
-        h("tr", { class: "dubletten-aktionen" }, h("th", { scope: "row" }, ""),
+        h("tr", { class: "dubletten-aktionen" }, h("th", { scope: "row" }, nurVorleser("Aktionen")),
           da.map((b) => h("td", { tid: `dublette-buchung-${b.id}` },
             // D-222: zur Buchung springen, zuerst in ihre Bestandskonten
             h("span", { class: "konto-knoepfe" }, "Zeigen in: ", sprungKonten(b).map((kid) => kontoSprung(b.id, kid, "dublette"))), " ",
@@ -1407,7 +1407,7 @@ export async function benachrichtigungen(seite) {
   kopf(seite, "Benachrichtigungen");
   seite.append(liste.length ? h("ul", { class: "karten-liste" }, liste.map((b) => h("li", { tid: `benachrichtigung-${b.id}`,
     "data-gelesen": b.gelesen ? "ja" : "nein", class: "karte" + (b.gelesen ? " gelesen" : "") },
-  h("strong", null, b.titel), " ", zeitEl("span", b.erstellt_am, { class: "klein" }), h("p", null, b.text),
+  h("div", { class: "benachrichtigung-kopf" }, h("strong", null, b.titel), zeitEl("span", b.erstellt_am, { class: "klein" })), h("p", null, b.text),
   b.link ? h("a", { href: b.link, tid: `benachrichtigung-link-${b.id}` }, "Öffnen") : null, " ",
   b.gelesen ? null : knopf("Als gelesen markieren", { tid: `benachrichtigung-gelesen-${b.id}`, onclick: async () => {
     try { await api("POST", `/api/benachrichtigungen/${b.id}/gelesen`); await oberflaeche.neuLaden(); await oberflaeche.benachrichtigungen(); }

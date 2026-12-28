@@ -413,6 +413,13 @@ in einem Feld getippt oder ein Fenster oder Menü ist offen; dann beim nächsten
 bleiben wie nach einer eigenen Aktion. Nach „Mails abrufen“ (Mail-Blatt, Einstellungen) gelten die übrigen Tabs
 sofort als veraltet.
 
+### 6.4b Inhalt nachladen (D-243, nachgetragen mit D-361)
+
+`POST /api/mail/nachrichten/{nachricht_id}/inhalt` → 200 `{id, text, nachgeladen}`: lädt den Inhalt einer Mail, von der
+nur die Kopfzeilen gespiegelt sind, aus dem Postfach; ist er schon da, geschieht nichts (`nachgeladen` = `false`). 404
+`nicht_gefunden`; 409 `geheimnisse_gesperrt`, `anmeldung_erforderlich`, `mail_inhalt_nicht_ladbar`,
+`mail_nicht_mehr_vorhanden` oder der Fehlercode des Mail-Plugins.
+
 ### 6.5 Spiegel
 
 Gespiegelte Nachrichten sind Betriebszustand (E-118): Sie lassen sich aus

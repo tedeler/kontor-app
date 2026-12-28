@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import tempfile
+import zlib
 from pathlib import Path
 
 import pytest
@@ -62,6 +63,19 @@ def _schema_aus_vorlage(pfad):
 
 _db.schema_anlegen = _schema_aus_vorlage
 
+# Die Testdatenbanken überleben keinen Stromausfall und müssen es nicht: ohne Warten auf den Datenträger (fsync) hängt
+# die Dauer der Core-Tests nicht mehr vom Datenträger des Runners ab (D-361). Inhalt und Transaktionen bleiben gleich.
+_verbinde_echt = _db.verbinde
+
+
+def _verbinde_ohne_fsync(*args, **kw):
+    con = _verbinde_echt(*args, **kw)
+    con.execute("PRAGMA synchronous = OFF")
+    return con
+
+
+_db.verbinde = _verbinde_ohne_fsync
+
 # Die Tests hängen nicht vom Git-Branch des Checkouts ab: Ohne ausdrücklichen Startpfad meldet ``version.zweig``
 # keinen Branch (wie auf main bzw. in einem Release). Tests des Branch-Hinweises setzen ihn selbst.
 _zweig_echt = _version.zweig
@@ -119,7 +133,26 @@ CORE_BUDGET_SEKUNDEN = 30.0
 _core_dauer: dict[str, float] = {}
 
 
+def pytest_addoption(parser):
+    parser.addoption("--teil", default=None, metavar="K/N",
+                     help="nur den K-ten von N etwa gleich großen Teilen ausführen (CI: parallele Jobs, wie gesamt-tests)")
+
+
+def _teil_waehlen(config, items):
+    """Aufteilung nach der Prüfsumme der Knoten-ID, unabhängig von der Reihenfolge."""
+    wert = config.getoption("teil")
+    if not wert:
+        return
+    k, _, n = wert.partition("/")
+    if not (k.isdecimal() and n.isdecimal() and 1 <= int(k) <= int(n)):
+        raise pytest.UsageError("--teil erwartet K/N mit 1 <= K <= N, z. B. 1/2")
+    drin = [zlib.crc32(i.nodeid.encode("utf-8")) % int(n) == int(k) - 1 for i in items]
+    config.hook.pytest_deselected(items=[i for i, d in zip(items, drin, strict=True) if not d])
+    items[:] = [i for i, d in zip(items, drin, strict=True) if d]
+
+
 def pytest_collection_modifyitems(config, items):
+    _teil_waehlen(config, items)
     core = Path(__file__).parent / "core"
     for item in items:
         pfad = Path(str(item.fspath))

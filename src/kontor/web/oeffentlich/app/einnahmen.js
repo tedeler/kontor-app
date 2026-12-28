@@ -208,7 +208,7 @@ function kategorieTabelle(tid, wurzeln, b, k, einnahme) {
     const kinder = n.kinder.filter((c) => c.betrag || c.vorher);
     const umschalter = kinder.length ? h("button", { type: "button", class: "aufklapp-knopf ea-umschalter", tid: `${tid}-auf-${n.id}`, "aria-expanded": "false",
       "aria-label": `Unterkategorien von ${n.name} zeigen` }) : h("span", { class: "ea-umschalter-platz", "aria-hidden": "true" });
-    const tr = h("tr", { class: `klickbar mb-ebene-${Math.min(ebene, 3)}`, tid: `${tid}-${n.id}`, tabindex: "0", role: "button", "data-id": String(n.id),
+    const tr = h("tr", { class: `klickbar mb-ebene-${Math.min(ebene, 3)}`, tid: `${tid}-${n.id}`, tabindex: "0", "data-id": String(n.id),
       "data-betrag": String(n.betrag), "aria-label": `${n.name}: ${betragText(n.betrag)}. Buchungen zeigen` },
     h("td", null, h("span", { class: "mb-name ea-kat-name", stil: { "--stufe": String(ebene) } }, umschalter, n.name)),
     h("td", null, balken(prozent(Math.max(n.betrag, 0), gesamt), einnahme ? "mb-fuell-gut" : "mb-fuell-variabel")),

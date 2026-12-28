@@ -1,6 +1,6 @@
 # CI von Kontor: alle Tests, auch die abgewählten (D-328, tests/README.md „Auswahl“).
 #
-# Die Release-CI (release.yml) lässt nur die Auswahl der Gesamtsuite laufen (fünf Jobs unter 5 Minuten).
+# Die Release-CI (release.yml) lässt nur die Auswahl der Gesamtsuite laufen (sechs Jobs unter 5 Minuten).
 # Die Tests in gesamt-tests/abgewaehlt.txt liefen dadurch nie und veralteten unbemerkt (bis D-328 waren 30 rot).
 # Dieser Lauf führt sie wöchentlich und auf Knopfdruck mit --alle aus. Er erzeugt kein Release und blockiert keines;
 # ein roter Lauf ist ein Auftrag, die betroffenen Tests oder die Anwendung nachzuziehen.
@@ -28,18 +28,21 @@ jobs:
       fail-fast: false
       matrix:
         teil: [eigene, gesamt-1, gesamt-2, browser-1, browser-2]
+    # Die Schritte nach den Core-Tests laufen auch nach einem roten Schritt (D-361): Ein überschrittenes Zeitbudget
+    # der Core-Tests soll die übrigen Ergebnisse nicht verdecken; der Job bleibt rot.
     steps:
       - name: Quellstand holen
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Python einrichten
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
 
       - name: Abhängigkeiten installieren
+        id: bereit
         # pytest-timeout nur hier: ein hängender Test nennt sich mit Aufrufstapel, statt den Job stumm bis zum
         # Zeitlimit zu blockieren (erster Lauf auf main, D-328)
         run: python -m pip install -e ".[test]" pytest-timeout
@@ -49,11 +52,15 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider --timeout=240 --timeout-method=thread tests/core
 
       - name: Eigene Tests ohne Browser
-        if: matrix.teil == 'eigene'
+        if: ${{ !cancelled() && steps.bereit.outcome == 'success' && matrix.teil == 'eigene' }}
         run: python -m pytest -q -p no:cacheprovider --timeout=240 --timeout-method=thread -n auto -m "not browser and not core" tests
 
+      - name: Skripte für HTTPS und Testinstanz als root (Attrappen, D-361)
+        if: ${{ !cancelled() && steps.bereit.outcome == 'success' && matrix.teil == 'eigene' }}
+        run: sudo -E env "PATH=$PATH" python -m pytest -q -p no:cacheprovider --timeout=240 --timeout-method=thread tests/test_https_skript_eigen.py tests/test_testinstanz_skript_eigen.py
+
       - name: Eigene Browsertests
-        if: matrix.teil == 'eigene'
+        if: ${{ !cancelled() && steps.bereit.outcome == 'success' && matrix.teil == 'eigene' }}
         env:
           KONTOR_TESTS_BROWSER_PFLICHT: "1"
         run: python -m pytest -q -p no:cacheprovider --timeout=240 --timeout-method=thread -n auto -m browser tests

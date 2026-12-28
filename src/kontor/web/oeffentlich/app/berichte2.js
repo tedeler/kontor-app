@@ -209,9 +209,23 @@ function flussBild(b, k, breite) {
   const mitteX = breite / 2 - dick / 2;
   const mitteH = b.summe * massstab;
   const mitteY = (hoehe - mitteH) / 2 + 4;
+  // D-361: Beschriftungen halten Abstand; an schmalen Posten rücken sie auseinander, eine Linie führt zum Posten
+  const textHoehe = 32;
+  const beschriftungen = (mitten) => {
+    const aus = [];
+    mitten.forEach((y, i) => aus.push(Math.max(y, i ? aus[i - 1] + textHoehe : 18)));
+    for (let i = aus.length - 1, grenze = hoehe - 10; i >= 0; i -= 1, grenze -= textHoehe) aus[i] = Math.min(aus[i], grenze);
+    return aus;
+  };
   const seite = (liste, quelle) => {
     const gesamt = liste.reduce((s, kn) => s + kn.betrag, 0) * massstab + luecke * (liste.length - 1);
     let y = (hoehe - gesamt) / 2 + 4;
+    const lagen = beschriftungen(liste.reduce((l, kn) => {
+      const hh = Math.max(kn.betrag * massstab, 1.5);
+      l.mitten.push(l.y + hh / 2);
+      l.y += hh + luecke;
+      return l;
+    }, { y, mitten: [] }).mitten);
     let m = mitteY + (mitteH - liste.reduce((s, kn) => s + kn.betrag, 0) * massstab) / 2;
     liste.forEach((kn, i) => {
       const hh = Math.max(kn.betrag * massstab, 1.5);
@@ -225,10 +239,12 @@ function flussBild(b, k, breite) {
       const band = el("path", { d: `M${x0},${ya} C${mx},${ya} ${mx},${yb} ${x1},${yb} L${x1},${yb + hh} C${mx},${yb + hh} ${mx},${ya + hh} ${x0},${ya + hh} Z`, fill: c, class: "mb-fluss-band" }, el("title", null, text));
       const knoten = el("rect", { x, y, width: dick, height: hh, fill: c, rx: 2 }, el("title", null, text));
       const tx = quelle ? x - 8 : x + dick + 8;
-      const ty = y + hh / 2;
+      const ty = lagen[i];
+      const verschoben = Math.abs(ty - (y + hh / 2)) > 4;
+      const linie = verschoben ? el("path", { d: `M${quelle ? x : x + dick},${y + hh / 2} L${quelle ? tx + 2 : tx - 2},${ty}`, class: "mb-fluss-linie" }) : "";
       const schrift = el("text", { x: tx, y: ty - 2, "text-anchor": quelle ? "end" : "start", class: "mb-fluss-name" }, kn.name.length > 26 ? `${kn.name.slice(0, 25)}…` : kn.name);
       const zahl = el("text", { x: tx, y: ty + 13, "text-anchor": quelle ? "end" : "start", class: "mb-fluss-zahl" }, `${betragText(kn.betrag)} · ${prozent(kn.betrag, b.summe)} %`);
-      svg.append(band, knoten, schrift, zahl);
+      svg.append(band, knoten, linie, schrift, zahl);
       y += hh + luecke;
       m += kn.betrag * massstab;
     });

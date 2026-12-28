@@ -476,3 +476,10 @@ Die Standardkategorie (2.5) und ihre Stufe beim Erfassen (3) entfallen;
 `standardkategorie_id` ist immer `null`, andere Werte → 422
 `kategorie_ungueltig`. Neu `GET /api/empfaenger/anzahlen` und
 `GET /api/empfaenger/{id}/konten`. Einzelheiten: `sammel3.md` 2 (E-296, E-297).
+
+## 12. Gegenbuchungen beim Umbuchen (D-242, nachgetragen mit D-361)
+
+`GET /api/buchungen/{buchung_id}/gegenbuchungen?konto_id=<ziel>[&sicht_konto_id=<konto>]` → 200 `{"kandidaten": [Buchung]}`:
+Buchungen des Zielkontos, die beim Zuordnen auf dieses Bestandskonto als Gegenseite zusammengeführt würden (genau zwei
+Splits, passender Betrag, noch nicht zugeordnet, nicht gesperrt, Datum im Fenster `umbuchung_fenster_tage`, Gegen-IBAN
+passend, falls bekannt). Ist das Ziel eine Kategorie, ist die Liste leer. Nur lesend. Ohne `konto_id` 422 `validierung`.

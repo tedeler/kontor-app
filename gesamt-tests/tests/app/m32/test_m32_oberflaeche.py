@@ -404,7 +404,7 @@ def test_andere_tabs_schliessen(starte_server, neue_seite):
     server = starte_server()
     seite = neue_seite(server)
     oeffnen(seite, server, "/", seitenname="uebersicht")
-    tabs = m17.leiste(seite).locator('[role="tab"]')
+    tabs = m17.leiste(seite).locator('[data-testid="tab"]')
     for ziel in ("konten", "kategorien", "empfaenger", "kredite"):
         m8.navigiere(seite, ziel)
     expect(tabs).to_have_count(5)
