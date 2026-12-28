@@ -66,7 +66,7 @@ def test_tab_behaelt_zustand_und_wird_wieder_geoeffnet(umgebung):
     page.goto(url + giro)
     bereit(page, "konto")
     expect(_tabs(page)).to_have_count(1)
-    expect(_tab(page, giro)).to_have_attribute("aria-selected", "true")
+    expect(_tab(page, giro)).to_have_attribute("data-aktiv", "ja")
     expect(_tab(page, giro)).to_contain_text("Giro")
     # Zustand: Auswahl und aufgeklappte Filterleiste
     _zeile(page, zweck["Einkauf 3"]).locator('[data-feld="datum"]').click()
@@ -119,7 +119,7 @@ def test_tabs_bleiben_ueber_neuladen_mit_filtern(umgebung):
     page.reload()
     bereit(page, "uebersicht")
     expect(_tabs(page)).to_have_count(2)
-    expect(_tab(page, "/")).to_have_attribute("aria-selected", "true")
+    expect(_tab(page, "/")).to_have_attribute("data-aktiv", "ja")
     # der gespeicherte Tab lädt beim Aktivieren mit seinem Filter
     _tab(page, giro).get_by_test_id("tab-titel").click()
     bereit(page, "konto")
@@ -228,14 +228,14 @@ def test_rechtsklick_schliesst_diesen_andere_oder_alle(umgebung):
     expect(tid(page, "km-tab-andere")).to_be_enabled()
     tid(page, "km-tab-andere").click()
     expect(_tabs(page)).to_have_count(1)
-    expect(_tab(page, giro)).to_have_attribute("aria-selected", "true")
+    expect(_tab(page, giro)).to_have_attribute("data-aktiv", "ja")
     expect(page).to_have_url(url + giro)
     _tab(page, giro).click(button="right")
     expect(tid(page, "km-tab-andere")).to_have_attribute("aria-disabled", "true")
     tid(page, "km-tab-alle").click()
     bereit(page, "uebersicht")
     expect(_tabs(page)).to_have_count(1)
-    expect(_tab(page, "/")).to_have_attribute("aria-selected", "true")
+    expect(_tab(page, "/")).to_have_attribute("data-aktiv", "ja")
 
 
 def test_mobil_tabs_und_gegenbuchung(tmp_path, browser):  # noqa: F811

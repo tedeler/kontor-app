@@ -54,7 +54,7 @@ def test_berichtswahl_und_alle_arten(tmp_path, browser):  # noqa: F811
                 expect(tid(page, d)).to_have_attribute("data-gezeichnet", "ja")
             if name not in ("empfaenger",):
                 expect(tid(page, "mb-kacheln")).to_be_visible()
-        expect(tid(page, "tab-leiste").locator("[role=tab]")).to_have_count(1)      # ein Tab für alle Arten
+        expect(tid(page, "tab-leiste").locator(".tab")).to_have_count(1)      # ein Tab für alle Arten
         _art(page, "uebersicht")
         assert page.url.endswith("/berichte?art=uebersicht")
         assert not fehler, fehler

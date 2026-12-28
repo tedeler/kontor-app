@@ -1689,6 +1689,8 @@ Sicherung. Tests: `tests/app/m17/`.
 
 #### 27.1.2 Tab-Leiste
 
+(Rollen und `aria-selected` ersetzt durch 69, D-361.)
+
 - `tab-leiste` (`role="tablist"`, mit `aria-label`) steht über dem
   Hauptbereich, außerhalb von `hauptbereich`, sichtbar, sobald mindestens
   ein Tab offen ist – auf Desktop und mobil. Passen nicht alle Tabs in die
@@ -4093,3 +4095,15 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   Handy), `-mail`, `-paperless`. Bei Zahlungen aus Mails bleibt `erwartung-belege`.
 - Liste: „📎“ (`erwartung-unterlagen-<id>`) an Zahlungen mit Dokumenten. Betrachter: Link zur geplanten Zahlung
   (`betrachter-zur-erwartung-<id>`). Seite `/paperless/<id>`: `paperless-zur-erwartung-<id>`.
+
+## 69. Darstellung und Barrierefreiheit (`befund-korrekturen`, D-361, ersetzt die Rollen in 27.1.2)
+
+- `tab-leiste` hat `role="list"`, jeder `tab` `role="listitem"` und `data-aktiv="ja|nein"` (statt `role="tab"` und
+  `aria-selected`); `tab-titel` des aktiven Tabs trägt `aria-current="page"`. Auch `tab-andere-schliessen` steht in einem Listeneintrag.
+- `empfaenger-liste` hat `role="grid"`; `uebersicht-tabelle`, `uebersicht-gruppe-<art>` und `kontenbaum` haben `role="treegrid"`.
+- `kredit-<id>` ist ein Verweis auf `/kredite/<id>`.
+- Spaltenköpfe über Zahlen stehen rechtsbündig wie die Werte; Spalten ohne sichtbare Überschrift nennen sie für Vorleser.
+- Geldfluss: Beschriftungen überlagern sich nicht; ist eine verschoben, führt eine Linie zu ihrem Posten. Am Handy entfällt
+  `mb-fluss-karte` ganz, die Tabellen zeigen dieselben Beträge.
+- Empfänger am Handy: Lange Namen brechen vor den Knöpfen um. Benachrichtigungen: Zeitpunkt mit Abstand neben dem Titel.
+- Alle Seiten bestehen die axe-Prüfung nach WCAG 2.2 AA mit den in D-361 genannten Ausnahmen.

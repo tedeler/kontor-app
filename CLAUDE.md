@@ -24,8 +24,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   6. Ändert das Feature bestehendes Verhalten, die betroffenen Tests in `tests/` und `gesamt-tests/` anpassen und
      in `gesamt-tests/AENDERUNGEN.md` vermerken – auch die abgewählten (`--alle`, D-328).
   7. Merge auf main (kein Force-Push). Die CI lässt dort die Gesamttests laufen und veröffentlicht nur bei Grün.
-- **Gesamttests** laufen nur in der CI auf main, in fünf parallelen Jobs mit je unter 5 Minuten: eigene Tests
-  (`tests/core`, `tests`), `gesamt-tests` ohne Browser in zwei Teilen, eigene Browsertests, `gesamt-tests` mit Browser. Lokal nur gezielt ausführen, nicht als Ganzes in der
+- **Gesamttests** laufen nur in der CI auf main, in sechs parallelen Jobs mit je unter 5 Minuten: eigene Tests
+  (`tests/core`, `tests`), `gesamt-tests` ohne Browser in zwei Teilen, eigene Browsertests in zwei Teilen, `gesamt-tests` mit Browser. Lokal nur gezielt ausführen, nicht als Ganzes in der
   Entwicklungsschleife. Aufrufe in `tests/README.md`. Wird ein Job langsamer als 5 Minuten, Tests kürzen oder
   abwählen (`gesamt-tests/abgewaehlt.txt`), nicht das Budget anheben.
 - Es gibt nur diese Tests: `tests/core`, `tests/` und `gesamt-tests/`. Die frühere Kopie von kontor-tests
@@ -108,7 +108,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `src/kontor/__main__.py` | M7: Startmodul `python -m kontor` (ohne Argumente, Logging nach stderr, uvicorn) |
 | `src/kontor/web/` | M8: Hülle `index.html`, Service Worker `sw.js`, Anmeldeseite `anmelden.html`; unter `oeffentlich/` Stile `app.css`, Symbole, Manifest und die ES-Module `app/` (`kern`, `ui`, `baum`, `konto`, `seiten`, `einstellungen`, `haupt`), ohne externe Ressourcen |
 | `src/kontor/VERSION`, `version.py`, `release.py` | Versionsnummer `MAJOR.MINOR`, Build-Angaben aus `build.json`, Kommandozeile der Release-CI (D-105) |
-| `.github/workflows/release.yml` | CI: bei jedem Push auf main Gesamttests in fünf Jobs, danach Release mit Minor + 1; Major nur von Hand (D-105) |
+| `.github/workflows/release.yml` | CI: bei jedem Push auf main Gesamttests in sechs Jobs, danach Release mit Minor + 1; Major nur von Hand (D-105) |
 | `.github/workflows/alle-tests.yml` | D-328: wöchentlicher Volllauf aller Tests mit `--alle` (auch abgewählte), blockiert kein Release; rot = nachziehen |
 | `tests/core/` | Core-Tests der Entwicklungsschleife (Marker `core`, zusammen unter 30 Sekunden) |
 | `tests/` | eigene Tests je Feature; `test_browser*.py` mit Marker `browser` |
@@ -199,6 +199,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 - Jede Operation mit Wirkung auf den Buchbestand in der Oberfläche läuft über `aktion()` (`kern.js`): legt den
   Rückgängig-Eintrag an und lädt danach mit dem Stand des Servers neu (`oberflaeche.neuLaden`). Dialoge mit
   `danach: () => d.schliessen(true)` vor dem Neuladen schließen; Fehler in Dialogen über `imDialog`.
+- Neue REST-Endpunkte in `openapi.yaml` eintragen (`tests/core/test_schnittstelle_vollstaendig.py` vergleicht beide Seiten). Neue Seiten in
+  `SEITEN` von `tests/test_browser_befund_korrekturen.py` (axe-Prüfung, D-361).
 - Neue Routen in `SPA_ROUTEN` (`app.py`) **und** in `ROUTEN` (`haupt.js`) eintragen; neue Moduldateien in
   `DATEIEN` von `sw.js` (eigener Test). Keine Sammelroute für GET (würde 405 der REST-Pfade verdecken).
 - Browsertests: eigene `tests/test_browser*.py`, dazu `cd gesamt-tests && python -m pytest -m browser -n 2`.

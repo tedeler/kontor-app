@@ -5653,3 +5653,25 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Zahlungen aus Mails** ausgenommen (409): Ihre Dokumente sind die Mails selbst und entstehen erst beim Zuordnen.
 - Kein neues Schema; `openapi.yaml` 2.40.0. Kontor bis 1.18 lehnt Sicherungen ab, in denen ein Dokument noch ohne Buchung steht.
 - **Tests:** `tests/core/test_erstattungen.py`, `tests/test_browser_erstattungen.py`; angepasst `gesamt-tests` `spec/test_openapi.py`.
+
+## D-361 Befund vom 28.12. behoben: Schnittstelle, CI, Darstellung, Barrierefreiheit (`befund-korrekturen`, 2026-12-28)
+
+- **Anlass (Auftraggeber):** Prüfung, ob App, Tests und CI zusammenpassen und die Oberfläche fehlerfrei ist.
+- **Schnittstelle:** Zehn Endpunkte fehlten in `openapi.yaml`, weil der Test die Datei nur mit einer festen Liste verglich. Sie
+  sind nachgetragen (2.41.0; `version.md` 7, `mail.md` 6.4b, `buchhaltungspflege.md` 12). Ein Core-Test vergleicht die Datei jetzt
+  in beide Richtungen mit den Routen der Anwendung. Verhalten der Endpunkte unverändert.
+- **Tabs als Liste von Verweisen** (`role="list"`, `role="listitem"`, `aria-current="page"`, `data-aktiv`) statt `tablist`/`tab`: Ein Tab
+  enthält selbst Bedienelemente (Verweis, Schließen), das erlaubt die Rolle `tab` nicht. Den Schließen-Knopf vor Vorlesern zu
+  verstecken, hätte die Prüfung bestanden, aber eine Funktion genommen. Tastatur und Aussehen unverändert.
+- **Tabellen:** Empfängerliste `role="grid"`, Kontentabellen `role="treegrid"`; damit sind `aria-multiselectable` und `aria-level`
+  zulässig. Kredite sind echte Verweise. Zeilen mit Aufklappknopf in „Einnahmen und Ausgaben“ sind keine Schaltflächen mehr.
+- **Darstellung:** `oberflaeche.md` 69. Kreditkonten zeigen unter „Konten“ und in der Finanzübersicht weiter verschiedene
+  Vorzeichen; das ist so entschieden (D-312, D-332).
+- **CI:** Schritte nach den Core-Tests laufen auch, wenn diese rot sind (der Job bleibt rot); eigene Browsertests in zwei Jobs
+  (zuletzt 281 von 300 s); die Skripttests, die root verlangen, laufen mit; `checkout@v5`, `setup-python@v6`;
+  `project.license` als SPDX-Ausdruck (braucht setuptools ab 77). Testdatenbanken ohne fsync.
+- **axe** (`axe-playwright-python`, nur Testabhängigkeit) prüft 19 Seiten. Ausgenommen: `region` (Mock-Hinweis steht bewusst
+  außerhalb) und `label-content-name-mismatch` (Symbolzeichen in Knöpfen).
+- **Offen:** optische Überarbeitung (SVG-Symbole, Navigation, Schriftgrößen, Finanzübersicht); `httpx2` für den TestClient.
+- **Tests:** `tests/core/test_schnittstelle_vollstaendig.py`, `tests/test_browser_befund_korrekturen.py`; angepasst:
+  `gesamt-tests/AENDERUNGEN.md`.

@@ -560,7 +560,7 @@ function tabsListe(offen) {
   tabsKnopf.setAttribute("aria-expanded", String(offen));
   if (offen) {
     tabsEbene = ebeneOeffnen({ art: "tabs-mobil", escape: () => tabsListe(false) });
-    const aktiv = tid("tab-leiste").querySelector("[aria-selected='true'] a") || tid("tab-leiste").querySelector("a");
+    const aktiv = tid("tab-leiste").querySelector(".tab-aktiv a") || tid("tab-leiste").querySelector("a");
     if (aktiv) aktiv.focus();
   } else {
     ebeneSchliessen(tabsEbene);
@@ -1024,7 +1024,7 @@ function navFokus() {
 
 function tabLeisteFokus() {
   if (!sichtbar(tabs.leiste)) tabsKnopf.click();   // mobil: Liste der Tabs einblenden
-  const ziel = tabs.leiste.querySelector("[aria-selected='true'] a") || tabs.leiste.querySelector(".tab-titel");
+  const ziel = tabs.leiste.querySelector(".tab-aktiv a") || tabs.leiste.querySelector(".tab-titel");
   if (ziel) ziel.focus(); else melde("hinweis", "Es ist kein Tab geöffnet.");
 }
 

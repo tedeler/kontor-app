@@ -26,7 +26,7 @@ export class Tabs {
     this.vorher = null;         // zuvor aktiver Tab (Kürzel „w z“, D-287)
     this.laden();
     this.zeichnen();
-    langeBeruehrung(this.leiste, (ziel) => ziel.closest("[role=tab]"), (el, x, y) => {
+    langeBeruehrung(this.leiste, (ziel) => ziel.closest(".tab"), (el, x, y) => {
       const t = this.finden(el.dataset.pfad);
       if (t) this.menue(t, x, y, el);
     });
@@ -137,7 +137,7 @@ export class Tabs {
     }
     this.zeichnen();
     this.speichern();
-    const z = this.leiste.querySelector("[aria-selected='true'] a");
+    const z = this.leiste.querySelector(".tab-aktiv a");
     if (z) z.focus();
   }
 
@@ -181,8 +181,8 @@ export class Tabs {
       ? (document.activeElement.closest("[data-pfad]") || {}).dataset?.pfad : null;
     // D-236: ab AUFRAEUMEN_AB Tabs steht am Ende der Leiste „Andere schließen“ (sonst nur im Kontextmenü)
     const aufraeumen = this.liste.length >= AUFRAEUMEN_AB && this.aktiv
-      ? [h("button", { type: "button", class: "tab-aufraeumen", tid: "tab-andere-schliessen", tabindex: "-1",
-        title: "Alle Tabs außer dem aktuellen schließen", onclick: () => this.andereSchliessen(this.aktiv) }, "Andere schließen")] : [];
+      ? [h("div", { role: "listitem", class: "tab-aufraeumen-platz" }, h("button", { type: "button", class: "tab-aufraeumen", tid: "tab-andere-schliessen", tabindex: "-1",
+        title: "Alle Tabs außer dem aktuellen schließen", onclick: () => this.andereSchliessen(this.aktiv) }, "Andere schließen"))] : [];
     this.leiste.replaceChildren(...this.liste.map((t) => this.reiter(t)), ...aufraeumen);
     this.leiste.hidden = this.liste.length === 0;
     if (this.beiZeichnen) this.beiZeichnen(this.liste.length);
@@ -190,7 +190,7 @@ export class Tabs {
       const el = this.leiste.querySelector(`[data-pfad="${CSS.escape(fokusPfad)}"] a`);
       if (el) el.focus();
     }
-    const aktiv = this.leiste.querySelector("[aria-selected='true']");
+    const aktiv = this.leiste.querySelector(".tab-aktiv");
     if (aktiv && aktiv.scrollIntoView) aktiv.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
@@ -198,7 +198,7 @@ export class Tabs {
     const aktiv = t === this.aktiv;
     const titel = t.titel || t.pfad;
     const link = h("a", { href: t.pfad + t.suche, class: "tab-titel", tid: "tab-titel", title: titel,
-      tabindex: aktiv ? "0" : "-1" }, titel);
+      tabindex: aktiv ? "0" : "-1", "aria-current": aktiv ? "page" : null }, titel);
     link.addEventListener("click", (e) => {
       if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
@@ -207,8 +207,9 @@ export class Tabs {
     const zu = h("button", { type: "button", class: "tab-schliessen", tid: "tab-schliessen", tabindex: "-1",
       "aria-label": `Tab „${titel}“ schließen`, title: "Tab schließen" }, "×");
     zu.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); this.schliessen(t); });
-    const el = h("div", { role: "tab", class: "tab" + (aktiv ? " tab-aktiv" : ""), tid: "tab", "data-pfad": t.pfad,
-      "aria-selected": aktiv ? "true" : "false" }, link, zu);
+    // D-361: Liste von Verweisen statt role=tab; ein Tab enthielte sonst selbst Bedienelemente (Verweis, Schließen)
+    const el = h("div", { role: "listitem", class: "tab" + (aktiv ? " tab-aktiv" : ""), tid: "tab", "data-pfad": t.pfad,
+      "data-aktiv": aktiv ? "ja" : "nein" }, link, zu);
     // Mittelklick schließt den Tab
     el.addEventListener("auxclick", (e) => { if (e.button === 1) { e.preventDefault(); this.schliessen(t); } });
     el.addEventListener("mousedown", (e) => { if (e.button === 1) e.preventDefault(); });
