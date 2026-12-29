@@ -418,8 +418,15 @@ nach, die seit der Sicherung gebucht wurden – jeden genau einmal. Die PIN wird
 
 ### Updates
 
-Kontor fragt beim Start und alle 24 Stunden bei GitHub nach dem neuesten Release (`KONTOR_UPDATE_PRUEFEN=1` in der
-Umgebungsdatei, voreingestellt; `0` schaltet das ab). Gibt es eine neuere Version, trägt der Versionsknopf unten in
+Kontor fragt beim Start und alle 5 Minuten bei GitHub nach dem neuesten Release (`KONTOR_UPDATE_PRUEFEN=1` in der
+Umgebungsdatei, voreingestellt; `0` schaltet das ab) und installiert es von selbst. Läuft gerade ein Bankabruf oder steht
+eine TAN aus, wartet es damit. Offene Seiten bieten danach „Neu laden“ an.
+
+**Rückfall:** Antwortet die neue Version nach dem Start nicht, stellt der Update-Dienst die vorige wieder her, und zwar aus
+einer Kopie des venv. Hat die neue Version die Datenbank schon umgebaut, kommt auch deren Stand von unmittelbar vor dem
+Update zurück. Eine zurückgenommene Version installiert Kontor nicht noch einmal von selbst, erst die nächste.
+
+Mit `KONTOR_UPDATE_AUTOMATISCH=0` installiert Kontor nichts von selbst: Gibt es eine neuere Version, trägt der Versionsknopf unten in
 der Navigation einen Punkt. Im About-Dialog (Klick auf den Versionsknopf) startet „Aktualisieren“ den Update-Dienst:
 `kontor-update.path` bemerkt den Auftrag, `kontor-update.service` (root) lädt das Wheel des Releases, prüft dessen
 SHA-256 gegen GitHub, legt eine Sicherung an, installiert ins venv und startet Kontor neu; die Datenbank wird beim
@@ -505,6 +512,8 @@ Kontor liest seine Einstellungen ausschließlich aus Umgebungsvariablen (im Betr
 | `KONTOR_SICHERUNG_STUNDEN`, `_TAGE`, `_WOCHEN`, `_MONATE` | Aufbewahrung der Sicherungspunkte (48, 30, 26, 24) |
 | `KONTOR_SICHERUNG_IM_DIENST` | stündliche Sicherungspunkte auch aus dem Dienst selbst (Vorgabe an, `0` = nur über den Timer) |
 | `KONTOR_UPDATE_PRUEFEN` | nach neuen Releases suchen (ausgeliefert `1`) |
+| `KONTOR_UPDATE_AUTOMATISCH` | gefundene Releases selbst installieren (Vorgabe an; `0` = nur anzeigen) |
+| `KONTOR_UPDATE_INTERVALL_MINUTEN` | Abstand der Suche (5–43200, Vorgabe 5) |
 
 ### Sicherheit und Betrieb
 

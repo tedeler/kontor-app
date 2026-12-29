@@ -313,6 +313,14 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   Merge daher `git pull` (die CI committet „Version x.yy veröffentlicht“ auf main).
 - Neue Angaben im About-Fenster über `GET /api/version` (`app.py`) und `ueberOeffnen` (`haupt.js`).
 
+## Hinweise zur automatischen Aktualisierung (Feature `update-automatisch`, D-365)
+
+- Ein Merge auf main ist kurz danach überall installiert: Installationen suchen alle 5 Minuten und spielen Releases selbst ein.
+- Das Update-Programm (`aktualisierung.ausfuehren`) läuft mit dem Code der alten Version, während es deren Dateien tauscht:
+  nichts erst in Funktionen importieren. In Verzeichnisse von `kontor` nie als root schreiben (`_als_kontor`).
+- Der Rückfall erkennt nur, dass Kontor nicht startet. Migrationen gehören deshalb in den Start (`db.schema_anlegen`), nie in
+  einen späteren Hintergrundlauf.
+
 ## Hinweise ab Meilenstein 17 (Tabs, Gegenbuchung)
 
 - Jede Ansicht ist ein Tab (`app/tabs.js`, Router `zeigen` in `haupt.js`): inaktive Tabs hängen nicht im Dokument,

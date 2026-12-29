@@ -1,16 +1,21 @@
-"""Aktualisierung über GitHub-Releases (Feature `update`, D-107).
+"""Aktualisierung über GitHub-Releases (Features `update`, D-107, und `update-automatisch`, D-365).
 
 Zwei Teile mit getrennten Rechten:
 
 - **Prüfdienst** (``UpdateDienst``) im Kontor-Prozess (Benutzer ``kontor``): fragt beim Start und danach alle
-  ``update_intervall_stunden`` die GitHub-API nach dem neuesten Release und hält das Ergebnis im Arbeitsspeicher
-  (Betriebszustand: nicht in Datenbank, Protokoll oder Sicherung). Auf Wunsch legt er im Verzeichnis
+  ``update_intervall_minuten`` die GitHub-API nach dem neuesten Release und hält das Ergebnis im Arbeitsspeicher
+  (Betriebszustand: nicht in Datenbank, Protokoll oder Sicherung). Auf Wunsch oder mit ``update_automatisch`` von
+  selbst legt er im Verzeichnis
   ``update_verzeichnis`` einen Auftrag ``auftrag.json`` ab – mehr darf er nicht.
 - **Update-Programm** (``python -m kontor.aktualisierung ausfuehren``), gestartet von der systemd-Unit
   ``kontor-update.service`` (root), sobald ``auftrag.json`` existiert (``kontor-update.path``). Es vertraut dem
   Auftrag nur die gewünschte Versionsnummer an, fragt die API selbst, lädt das Wheel, prüft dessen SHA-256 gegen
   den Digest der API, legt eine Datensicherung an (``kontor-sicherung.service``), installiert ins venv und
-  startet Kontor neu. Das Ergebnis steht in ``ergebnis.json``.
+  startet Kontor neu. Meldet sich die neue Version nicht gesund, stellt es Programm und nötigenfalls Datenbank
+  wieder her. Das Ergebnis steht in ``ergebnis.json``.
+
+Das Update-Programm läuft mit dem Code der alten Version, während es deren Dateien austauscht: Alles, was es braucht,
+wird oben importiert, nie erst unterwegs.
 
 Im Mock-Modus wird nie geprüft (keine Verbindung zu Fremdsystemen).
 """
@@ -25,11 +30,16 @@ import json
 import logging
 import os
 import pathlib
+import pwd
 import re
+import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable
@@ -37,6 +47,7 @@ from typing import Any
 
 from . import version as versionsinfo
 from .config import KontorConfig
+from .fehler import KonfigurationsFehler
 from .netz import http_anfrage
 from .validierung import ApiFehler
 
@@ -49,6 +60,11 @@ WHEEL = re.compile(r"^kontor-[0-9][0-9A-Za-z.]*-py3-none-any\.whl$")
 SHA256 = re.compile(r"^sha256:([0-9a-f]{64})$")
 ERSTE_PRUEFUNG_SEKUNDEN = 30
 TIMEOUT_SEKUNDEN = 15
+AUFTRAG_VERALTET_SEKUNDEN = 30 * 60   # länger als TimeoutStartSec der Unit: der Lauf ist abgebrochen
+WIEDERHOLUNG_NACH = dt.timedelta(hours=1)
+START_FRIST_SEKUNDEN = 300            # die neue Version baut beim Start womöglich die Datenbank um
+START_TAKT_SEKUNDEN = 3
+START_BESTAETIGUNGEN = 3              # so oft hintereinander gesund, dann gilt der Start als gelungen
 
 
 def _jetzt() -> str:
@@ -95,8 +111,11 @@ def release_auswerten(daten: Any) -> dict:
 class UpdateDienst:
     """Prüft auf neue Releases und nimmt Update-Aufträge an. Zustand nur im Arbeitsspeicher."""
 
-    def __init__(self, config: KontorConfig, abrufen: Callable[[str], Any] | None = None) -> None:
+    def __init__(self, config: KontorConfig, abrufen: Callable[[str], Any] | None = None,
+                 frei: Callable[[], None] | None = None) -> None:
+        """*frei* wirft ``ApiFehler``, solange ein Neustart stören würde (laufender Bankabruf, offene TAN)."""
         self.config = config
+        self._frei = frei or (lambda: None)
         self._abrufen = abrufen or self._api_abrufen
         self._sperre = threading.Lock()
         self._stand: dict[str, Any] = {"geprueft_um": None, "neueste_version": None, "release_url": None,
@@ -141,10 +160,10 @@ class UpdateDienst:
             neu["fehler"] = str(e)
         except Exception as e:  # noqa: BLE001 – Netz-/TLS-/Protokollfehler jeder Art; nur die Art, nie Fremdtext
             neu["fehler"] = f"GitHub nicht erreichbar ({type(e).__name__})."
-        if neu["fehler"]:
-            log.warning("Suche nach Aktualisierungen fehlgeschlagen: %s", neu["fehler"])
         with self._sperre:
-            self._stand = neu
+            vorher, self._stand = self._stand["fehler"], neu
+        if neu["fehler"] and neu["fehler"] != vorher:   # nicht alle paar Minuten dieselbe Zeile
+            log.warning("Suche nach Aktualisierungen fehlgeschlagen: %s", neu["fehler"])
         return self.status()
 
     # ------------------------------------------------------------ Status
@@ -152,7 +171,13 @@ class UpdateDienst:
         return self.verzeichnis / name if self.verzeichnis is not None else None
 
     def laeuft(self) -> bool:
-        return any(p is not None and p.exists() for p in (self._datei(AUFTRAG), self._datei(LAEUFT)))
+        auftrag, laeuft = self._datei(AUFTRAG), self._datei(LAEUFT)
+        if auftrag is None or laeuft is None:
+            return False
+        try:
+            return auftrag.exists() or time.time() - laeuft.stat().st_mtime < AUFTRAG_VERALTET_SEKUNDEN
+        except OSError:
+            return False
 
     def letztes_ergebnis(self) -> dict | None:
         p = self._datei(ERGEBNIS)
@@ -165,7 +190,7 @@ class UpdateDienst:
         if not isinstance(d, dict) or not isinstance(d.get("erfolg"), bool):
             return None
         return {"version": d.get("version") if isinstance(d.get("version"), str) else None,
-                "erfolg": d["erfolg"],
+                "erfolg": d["erfolg"], "zurueckgenommen": d.get("zurueckgenommen") is True,
                 "meldung": d.get("meldung") if isinstance(d.get("meldung"), str) else "",
                 "zeit": d.get("zeit") if isinstance(d.get("zeit"), str) else None}
 
@@ -176,7 +201,9 @@ class UpdateDienst:
         verfuegbar = bool(s["neueste_version"]) and neuer(s["neueste_version"], aktuell)
         laeuft = self.laeuft()
         return {"version": aktuell, "automatisch": self.automatisch,
-                "intervall_stunden": self.config.update_intervall_stunden,
+                "intervall_minuten": self.config.update_intervall_minuten,
+                "installiert_automatisch": self.automatisch and self.config.update_automatisch
+                and self.verzeichnis is not None,
                 **s, "verfuegbar": verfuegbar, "eingerichtet": self.verzeichnis is not None, "laeuft": laeuft,
                 "installierbar": verfuegbar and self.verzeichnis is not None and not laeuft,
                 "letztes_ergebnis": self.letztes_ergebnis()}
@@ -203,7 +230,35 @@ class UpdateDienst:
         log.info("Aktualisierung auf Version %s angefordert", version)
         return self.status()
 
+    def _von_selbst(self, s: dict) -> bool:
+        """D-365: Darf die gefundene Version ohne Zutun installiert werden? Eine zurückgenommene nie wieder, nach
+        einem anderen Fehlschlag (Netz, Sicherung) derselben Version frühestens nach einer Stunde."""
+        if not s["installiert_automatisch"] or not s["installierbar"]:
+            return False
+        e = s["letztes_ergebnis"]
+        if e is None or e["version"] != s["neueste_version"]:
+            return True
+        if e["zurueckgenommen"]:
+            return False
+        try:
+            return dt.datetime.now(dt.UTC) - dt.datetime.fromisoformat(e["zeit"] or "") >= WIEDERHOLUNG_NACH
+        except (ValueError, TypeError):
+            return True
+
     # ------------------------------------------------------------ Planer
+    def takt(self) -> None:
+        """Einmal suchen und eine neue Version beauftragen, wenn das von selbst geschehen soll."""
+        s = self.pruefen()
+        if not self._von_selbst(s):
+            return
+        try:
+            self._frei()
+            self.installieren(s["neueste_version"])
+        except ApiFehler as e:   # etwa ein laufender Bankabruf: beim nächsten Takt wieder
+            log.info("Aktualisierung auf Version %s verschoben (%s)", s["neueste_version"], e.code)
+        except OSError as e:
+            log.warning("Auftrag zur Aktualisierung nicht geschrieben (%s)", type(e).__name__)
+
     def starten(self) -> None:
         if not self.automatisch or self._thread is not None:
             return
@@ -211,8 +266,8 @@ class UpdateDienst:
         def schleife() -> None:
             warten = ERSTE_PRUEFUNG_SEKUNDEN
             while not self._halt.wait(warten):
-                self.pruefen()
-                warten = self.config.update_intervall_stunden * 3600
+                self.takt()
+                warten = self.config.update_intervall_minuten * 60
 
         self._thread = threading.Thread(target=schleife, name="kontor-update", daemon=True)
         self._thread.start()
@@ -240,21 +295,206 @@ def _laden(url: str, timeout: float = 60) -> bytes:
         return a.read()
 
 
-def ausfuehren(verzeichnis: pathlib.Path, venv: pathlib.Path, api_url: str, *,
+def _befehl(args: list[str]) -> str:
+    r = subprocess.run(args, capture_output=True, text=True, timeout=900, check=False)  # noqa: S603
+    if r.returncode != 0:
+        raise UpdateFehler(f"„{' '.join(args[:3])} …“ schlug fehl (Rückgabecode {r.returncode}).")
+    return r.stdout
+
+
+def gesundheit(host: str, port: int) -> str | None:
+    """Version, mit der Kontor auf ``/api/gesundheit`` antwortet; None, solange es nicht bereit ist."""
+    ziel = {"0.0.0.0": "127.0.0.1", "": "127.0.0.1", "::": "[::1]"}.get(host, f"[{host}]" if ":" in host else host)  # noqa: S104
+    oeffner = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with oeffner.open(f"http://{ziel}:{port}/api/gesundheit", timeout=5) as a:
+            v = json.loads(a.read()).get("version")
+        return v if isinstance(v, str) else None
+    except urllib.error.HTTPError as e:
+        # Schließen die erlaubten Netze diesen Rechner aus, antwortet Kontor mit 403: Es läuft, nennt aber nichts.
+        return "" if e.code == 403 else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _als_kontor(tun: Callable[[], None]) -> None:
+    """*tun* mit den Rechten des Benutzers ``kontor`` ausführen. Als root in dessen Verzeichnis zu schreiben, hieße
+    Verweisen zu folgen, die ein übernommener Webprozess dort ablegen könnte (D-107: Rechtetrennung)."""
+    try:
+        nutzer = pwd.getpwnam("kontor") if os.geteuid() == 0 else None
+    except KeyError:
+        nutzer = None
+    if nutzer is None:
+        tun()
+        return
+    kind = os.fork()
+    if kind == 0:   # Kindprozess: Rechte abgeben, ausführen, ohne Aufräumen des Elternprozesses enden
+        code = 1
+        try:
+            os.setgroups([])
+            os.setgid(nutzer.pw_gid)
+            os.setuid(nutzer.pw_uid)
+            tun()
+            code = 0
+        finally:
+            os._exit(code)
+    if os.waitpid(kind, 0)[1] != 0:
+        raise UpdateFehler("Die Datenbank ließ sich nicht kopieren.")
+
+
+class Datenbankstand:
+    """Kopie der Datenbank neben dem Original, solange Kontor angehalten ist."""
+
+    def __init__(self, pfad: pathlib.Path) -> None:
+        self.pfad = pfad
+        self.kopie = pfad.with_name(pfad.name + ".vor-update")
+
+    def merken(self) -> None:
+        def tun() -> None:
+            self.kopie.unlink(missing_ok=True)
+            if not self.pfad.exists():
+                return
+            os.close(os.open(self.kopie, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+            with (contextlib.closing(sqlite3.connect(self.pfad)) as von,
+                  contextlib.closing(sqlite3.connect(self.kopie)) as nach):
+                von.backup(nach)
+        _als_kontor(tun)
+
+    @staticmethod
+    def _aufbau(pfad: pathlib.Path) -> Any:
+        try:
+            with contextlib.closing(sqlite3.connect(pfad)) as con:
+                return (con.execute("SELECT wert FROM meta WHERE schluessel = 'schema_version'").fetchone(),
+                        con.execute("SELECT type, name, sql FROM sqlite_master ORDER BY type, name").fetchall())
+        except sqlite3.Error:
+            return None
+
+    def zurueck(self) -> None:
+        """Nur wenn die neue Version den Aufbau verändert hat; sonst bleibt auch, was sie noch gebucht hat."""
+        def tun() -> None:
+            if not self.kopie.exists():
+                return
+            aufbau = self._aufbau(self.pfad)
+            if aufbau is not None and aufbau == self._aufbau(self.kopie):
+                return
+            for ende in ("-wal", "-shm"):
+                self.pfad.with_name(self.pfad.name + ende).unlink(missing_ok=True)
+            os.replace(self.kopie, self.pfad)
+        _als_kontor(tun)
+
+    def verwerfen(self) -> None:
+        def tun() -> None:
+            for ende in ("", "-wal", "-shm", "-journal"):
+                self.kopie.with_name(self.kopie.name + ende).unlink(missing_ok=True)
+        with contextlib.suppress(UpdateFehler, OSError):
+            _als_kontor(tun)
+
+
+class Programmstand:
+    """Kopie des venv neben dem Original. Zurück geht es durch Umbenennen; der Pfad des venv bleibt derselbe."""
+
+    def __init__(self, venv: pathlib.Path) -> None:
+        self.venv = venv
+        self.kopie = venv.with_name(venv.name + ".vorher")
+        self.defekt = venv.with_name(venv.name + ".defekt")
+
+    def merken(self) -> None:
+        self.verwerfen()
+        shutil.copytree(self.venv, self.kopie, symlinks=True)
+
+    def zurueck(self) -> None:
+        os.rename(self.venv, self.defekt)
+        os.rename(self.kopie, self.venv)
+
+    def verwerfen(self) -> None:
+        for p in (self.kopie, self.defekt):
+            shutil.rmtree(p, ignore_errors=True)
+
+
+def _gestartet(version: str, befehl: Callable[[list[str]], str], gesund: Callable[[], str | None],
+               warten: Callable[[float], None]) -> bool:
+    """Kontor starten und warten, bis es mehrmals hintereinander als *version* antwortet. False, wenn der Dienst
+    aufgibt, immer wieder neu startet oder die Frist abläuft."""
+    def dienst() -> tuple[str, int]:
+        zeilen = befehl(["systemctl", "show", "kontor.service", "--property=ActiveState,NRestarts"]).splitlines()
+        d = dict(z.split("=", 1) for z in zeilen if "=" in z)
+        return d.get("ActiveState", ""), int(d.get("NRestarts") or 0)
+
+    try:
+        befehl(["systemctl", "start", "kontor.service"])
+        neustarts = dienst()[1]
+        gut = 0
+        for _ in range(START_FRIST_SEKUNDEN // START_TAKT_SEKUNDEN):
+            warten(START_TAKT_SEKUNDEN)
+            zustand, n = dienst()
+            if zustand == "failed" or n - neustarts >= 2:
+                return False
+            gut = gut + 1 if gesund() in (version, "") else 0
+            if gut >= START_BESTAETIGUNGEN:
+                return True
+    except (UpdateFehler, OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return False
+
+
+def _umstellen(version: str, installiert: str, paket: pathlib.Path, venv: pathlib.Path, datenbank: pathlib.Path,
+               befehl: Callable[[list[str]], str], starten: Callable[[str], bool]) -> str | None:
+    """Paket installieren und Kontor neu starten. None bei Erfolg, sonst die Meldung zum Rückfall auf die alte
+    Version (D-365). ``UpdateFehler``/``OSError``, wenn schon die Installation scheitert; Kontor lief dann durch."""
+    programm, daten = Programmstand(venv), Datenbankstand(datenbank)
+    kopien_behalten = False
+    try:
+        programm.merken()
+        try:
+            befehl([str(venv / "bin" / "pip"), "install", "--no-input", "--disable-pip-version-check",
+                    "--upgrade", str(paket)])
+        except BaseException:
+            programm.zurueck()
+            raise
+        grund = f"Version {version} ließ sich nicht starten"
+        gemerkt = False
+        try:
+            befehl(["systemctl", "stop", "kontor.service"])
+            daten.merken()
+            gemerkt = True
+            if starten(version):
+                return None
+        except (UpdateFehler, OSError, sqlite3.Error, subprocess.SubprocessError):
+            grund = f"Die Umstellung auf Version {version} ist gescheitert"
+        for aufraeumen in ("stop", "reset-failed"):
+            with contextlib.suppress(UpdateFehler, OSError, subprocess.SubprocessError):
+                befehl(["systemctl", aufraeumen, "kontor.service"])
+        programm.zurueck()
+        if gemerkt:
+            try:
+                daten.zurueck()
+            except (UpdateFehler, OSError, sqlite3.Error):
+                kopien_behalten = True
+                return (f"{grund}. Die Datenbank ließ sich nicht zurückholen; Kontor ist angehalten. "
+                        f"Der Stand von vorher liegt in {daten.kopie}.")
+        if starten(installiert):
+            return f"{grund}. Kontor läuft wieder mit Version {installiert}."
+        return (f"{grund}. Version {installiert} ist wiederhergestellt, antwortet aber auch nicht; "
+                "siehe journalctl -u kontor.")
+    finally:
+        if venv.exists():   # sonst scheiterte das Umbenennen, und die Kopie ist das einzige Programm
+            programm.verwerfen()
+        if not kopien_behalten:
+            daten.verwerfen()
+
+
+def ausfuehren(verzeichnis: pathlib.Path, venv: pathlib.Path, api_url: str, datenbank: pathlib.Path, *,
+               gesund: Callable[[], str | None],
                laden: Callable[[str], bytes] = _laden,
-               befehl: Callable[[list[str]], None] | None = None,
+               befehl: Callable[[list[str]], str] = _befehl,
+               warten: Callable[[float], None] = time.sleep,
                installiert: str | None = None) -> dict:
     """Einen Auftrag abarbeiten. Gibt das Ergebnis zurück und schreibt es nach ``ergebnis.json``.
 
     Reihenfolge: Auftrag lesen und entfernen → Release über die API prüfen → Wheel laden, SHA-256 prüfen →
-    Datensicherung → ``pip install`` → Ergebnis schreiben → Kontor neu starten.
+    Datensicherung → ``_umstellen`` (Kopie des Programms, ``pip install``, Kontor anhalten, Kopie der Datenbank,
+    starten, prüfen, nötigenfalls alles zurück) → Ergebnis schreiben.
     """
-    def ausfuehren_befehl(args: list[str]) -> None:
-        r = subprocess.run(args, capture_output=True, text=True, timeout=900, check=False)  # noqa: S603
-        if r.returncode != 0:
-            raise UpdateFehler(f"„{' '.join(args[:3])} …“ schlug fehl (Rückgabecode {r.returncode}).")
-
-    befehl = befehl or ausfuehren_befehl
     installiert = installiert or versionsinfo.VERSION
     auftrag = verzeichnis / AUFTRAG
     laeuft = verzeichnis / LAEUFT
@@ -289,22 +529,19 @@ def ausfuehren(verzeichnis: pathlib.Path, venv: pathlib.Path, api_url: str, *,
                 raise UpdateFehler("Unerwarteter Dateiname des Pakets.")
             datei = pathlib.Path(tmp) / name
             datei.write_bytes(daten)
-            befehl([str(venv / "bin" / "pip"), "install", "--no-input", "--disable-pip-version-check",
-                    "--upgrade", str(datei)])
-        ergebnis = {"version": version, "erfolg": True, "zeit": _jetzt(),
-                    "meldung": f"Kontor wurde auf Version {version} aktualisiert."}
+            rueckfall = _umstellen(version, installiert, datei, venv, datenbank, befehl,
+                                   lambda v: _gestartet(v, befehl, gesund, warten))
+        ergebnis = {"version": version, "erfolg": rueckfall is None, "zurueckgenommen": rueckfall is not None,
+                    "zeit": _jetzt(), "meldung": rueckfall or f"Kontor wurde auf Version {version} aktualisiert."}
     except (UpdateFehler, OSError, subprocess.SubprocessError) as e:
         meldung = str(e) if isinstance(e, UpdateFehler) else f"Aktualisierung fehlgeschlagen ({type(e).__name__})."
-        ergebnis = {"version": version, "erfolg": False, "zeit": _jetzt(), "meldung": meldung}
+        ergebnis = {"version": version, "erfolg": False, "zurueckgenommen": False, "zeit": _jetzt(), "meldung": meldung}
     with contextlib.suppress(OSError):
         ziel = verzeichnis / ERGEBNIS
         ziel.write_text(json.dumps(ergebnis, ensure_ascii=False), encoding="utf-8")
         os.chmod(ziel, 0o644)
     with contextlib.suppress(OSError):
         laeuft.unlink()
-    if ergebnis["erfolg"]:
-        with contextlib.suppress(UpdateFehler, OSError, subprocess.SubprocessError):
-            befehl(["systemctl", "restart", "kontor.service"])
     return ergebnis
 
 
@@ -320,7 +557,15 @@ def main(argv: list[str] | None = None) -> int:
         print("Kein Auftrag vorhanden.", file=sys.stderr)
         return 0
     url = (os.environ.get("KONTOR_UPDATE_URL") or "").strip() or KontorConfig.__dataclass_fields__["update_url"].default
-    erg = ausfuehren(args.verzeichnis, args.venv, url)
+    try:
+        config = KontorConfig.fuer_werkzeug()
+    except KonfigurationsFehler as e:
+        with contextlib.suppress(OSError):   # sonst stößt kontor-update.path den Dienst sofort wieder an
+            (args.verzeichnis / AUFTRAG).unlink()
+        print(f"Konfigurationsfehler: {e}", file=sys.stderr)
+        return 2
+    erg = ausfuehren(args.verzeichnis, args.venv, url, config.aktive_datenbank,
+                     gesund=lambda: gesundheit(config.host, config.port))
     print(erg["meldung"], file=sys.stderr)
     return 0 if erg["erfolg"] else 1
 

@@ -57,7 +57,7 @@ jobs:
 
       - name: Skripte für HTTPS und Testinstanz als root (Attrappen, D-361)
         if: ${{ !cancelled() && steps.bereit.outcome == 'success' && matrix.teil == 'eigene' }}
-        run: sudo -E env "PATH=$PATH" python -m pytest -q -p no:cacheprovider --timeout=240 --timeout-method=thread tests/test_https_skript_eigen.py tests/test_testinstanz_skript_eigen.py
+        run: sudo -E env "PATH=$PATH" python -m pytest -q -p no:cacheprovider --timeout=240 --timeout-method=thread tests/test_https_skript_eigen.py tests/test_testinstanz_skript_eigen.py tests/test_update_eigen.py
 
       - name: Eigene Browsertests
         if: ${{ !cancelled() && steps.bereit.outcome == 'success' && matrix.teil == 'eigene' }}

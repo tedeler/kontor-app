@@ -179,7 +179,8 @@ class KontorConfig:
     # Feature update (D-107): Suche nach neuen Releases auf GitHub, Update-Dienst
     update_pruefen: bool = False
     update_url: str = "https://api.github.com/repos/tedeler/kontor-app/releases/latest"
-    update_intervall_stunden: int = 24
+    update_intervall_minuten: int = 5
+    update_automatisch: bool = False   # D-365: neue Versionen selbst beauftragen
     update_verzeichnis: pathlib.Path | None = None
     # Feature sicherung-stuendlich (D-302, sicherungspunkte.md 8): Ablage und Aufbewahrung der Sicherungspunkte
     sicherung_verzeichnis: pathlib.Path | None = None
@@ -392,10 +393,12 @@ class KontorConfig:
     def _aktualisierung_pruefen(self) -> None:
         if not isinstance(self.update_pruefen, bool):
             raise KonfigurationsFehler("update_pruefen muss wahr oder falsch sein.", feld="update_pruefen")
-        if (not isinstance(self.update_intervall_stunden, int) or isinstance(self.update_intervall_stunden, bool)
-                or not 1 <= self.update_intervall_stunden <= 720):
-            raise KonfigurationsFehler("update_intervall_stunden muss eine Ganzzahl von 1 bis 720 sein.",
-                                       feld="update_intervall_stunden")
+        if not isinstance(self.update_automatisch, bool):
+            raise KonfigurationsFehler("update_automatisch muss wahr oder falsch sein.", feld="update_automatisch")
+        if (not isinstance(self.update_intervall_minuten, int) or isinstance(self.update_intervall_minuten, bool)
+                or not 5 <= self.update_intervall_minuten <= 43200):
+            raise KonfigurationsFehler("update_intervall_minuten muss eine Ganzzahl von 5 bis 43200 sein.",
+                                       feld="update_intervall_minuten")
         if not isinstance(self.update_url, str) or not self.update_url.startswith(("https://", "http://127.0.0.1")):
             raise KonfigurationsFehler("update_url muss eine HTTPS-Adresse sein.", feld="update_url")
 
@@ -560,16 +563,19 @@ def _m10_aus_umgebung(wert: Callable[[str], str]) -> dict:
 
 
 def _update_aus_umgebung(wert: Callable[[str], str]) -> dict:
-    """Feature update (D-107): KONTOR_UPDATE_PRUEFEN, _URL, _INTERVALL_STUNDEN, _VERZEICHNIS."""
-    aus: dict = {"update_pruefen": _wahrheitswert(wert("KONTOR_UPDATE_PRUEFEN"), "KONTOR_UPDATE_PRUEFEN", False)}
+    """Feature update (D-107): KONTOR_UPDATE_PRUEFEN, _URL, _INTERVALL_MINUTEN, _VERZEICHNIS; D-365: _AUTOMATISCH
+    (Vorgabe an, wirkt nur mit _PRUEFEN und _VERZEICHNIS). _INTERVALL_STUNDEN gilt für ältere Umgebungsdateien."""
+    aus: dict = {"update_pruefen": _wahrheitswert(wert("KONTOR_UPDATE_PRUEFEN"), "KONTOR_UPDATE_PRUEFEN", False),
+                 "update_automatisch": _wahrheitswert(wert("KONTOR_UPDATE_AUTOMATISCH"), "KONTOR_UPDATE_AUTOMATISCH", True)}
     if wert("KONTOR_UPDATE_URL"):
         aus["update_url"] = wert("KONTOR_UPDATE_URL")
-    variable = "KONTOR_UPDATE_INTERVALL_STUNDEN"
-    text = wert(variable)
-    if text:
-        if not text.isascii() or not text.isdigit() or not 1 <= int(text) <= 720:
-            raise KonfigurationsFehler(f"{variable} muss eine Ganzzahl von 1 bis 720 sein.", variable=variable)
-        aus["update_intervall_stunden"] = int(text)
+    for einheit, von, bis, faktor in (("STUNDEN", 1, 720, 60), ("MINUTEN", 5, 43200, 1)):   # Minuten haben Vorrang
+        variable = f"KONTOR_UPDATE_INTERVALL_{einheit}"
+        text = wert(variable)
+        if text:
+            if not text.isascii() or not text.isdigit() or not von <= int(text) <= bis:
+                raise KonfigurationsFehler(f"{variable} muss eine Ganzzahl von {von} bis {bis} sein.", variable=variable)
+            aus["update_intervall_minuten"] = int(text) * faktor
     if wert("KONTOR_UPDATE_VERZEICHNIS"):
         aus["update_verzeichnis"] = pathlib.Path(wert("KONTOR_UPDATE_VERZEICHNIS"))
     return aus

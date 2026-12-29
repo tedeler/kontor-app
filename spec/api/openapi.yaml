@@ -10596,12 +10596,13 @@ components:
     UpdateStatus:
       type: object
       additionalProperties: false
-      required: [version, automatisch, intervall_stunden, geprueft_um, neueste_version, release_url, fehler, verfuegbar,
-                 eingerichtet, laeuft, installierbar, letztes_ergebnis]
+      required: [version, automatisch, intervall_minuten, installiert_automatisch, geprueft_um, neueste_version, release_url,
+                 fehler, verfuegbar, eingerichtet, laeuft, installierbar, letztes_ergebnis]
       properties:
         version: {type: string}
         automatisch: {type: boolean}
-        intervall_stunden: {type: integer, minimum: 0}
+        intervall_minuten: {type: integer, minimum: 5}
+        installiert_automatisch: {type: boolean, description: D-365 – neue Versionen werden ohne Zutun installiert}
         geprueft_um: {type: [string, "null"]}
         neueste_version: {type: [string, "null"]}
         release_url: {type: [string, "null"]}
@@ -10615,10 +10616,11 @@ components:
             - type: "null"
             - type: object
               additionalProperties: false
-              required: [version, erfolg, meldung, zeit]
+              required: [version, erfolg, zurueckgenommen, meldung, zeit]
               properties:
                 version: {type: [string, "null"]}
                 erfolg: {type: boolean}
+                zurueckgenommen: {type: boolean, description: D-365 – die Version startete nicht und wurde zurückgenommen}
                 meldung: {type: string}
                 zeit: {type: [string, "null"]}
 

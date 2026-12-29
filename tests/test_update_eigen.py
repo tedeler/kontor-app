@@ -3,8 +3,15 @@ Update-Programm mit untergeschobenem Download und Befehlen. Ohne Netz; nur synth
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
+import pathlib
+import pwd
+import shutil
+import sqlite3
+import tempfile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -16,6 +23,15 @@ from kontor.config import KontorConfig
 from kontor.fehler import KonfigurationsFehler
 
 WHEEL = b"kein echtes Wheel, nur Testbytes"
+
+
+@pytest.fixture(autouse=True)
+def _ohne_benutzerwechsel(monkeypatch):
+    """Auf einem Rechner mit dem Benutzer ``kontor`` gäbe das Update-Programm als root Rechte ab und käme nicht mehr an
+    die Testordner."""
+    def unbekannt(name):
+        raise KeyError(name)
+    monkeypatch.setattr(A.pwd, "getpwnam", unbekannt)
 
 
 def _naechste() -> str:
@@ -130,7 +146,7 @@ def test_validierung(tmp_path):
 def test_konfiguration_aus_umgebung(tmp_path):
     c = KontorConfig.from_env({"KONTOR_DATENBANK": str(tmp_path / "k"), "KONTOR_UPDATE_PRUEFEN": "1",
                                "KONTOR_UPDATE_INTERVALL_STUNDEN": "6", "KONTOR_UPDATE_VERZEICHNIS": str(tmp_path)})
-    assert (c.update_pruefen, c.update_intervall_stunden, c.update_verzeichnis) == (True, 6, tmp_path)
+    assert (c.update_pruefen, c.update_intervall_minuten, c.update_verzeichnis) == (True, 360, tmp_path)
     with pytest.raises(KonfigurationsFehler):
         KontorConfig.from_env({"KONTOR_DATENBANK": "x", "KONTOR_UPDATE_INTERVALL_STUNDEN": "0"})
     with pytest.raises(KonfigurationsFehler):
@@ -145,6 +161,7 @@ def _programm(tmp_path, release, daten=WHEEL, version=None, befehl_fehler=None):
     verz.mkdir()
     ziel = version or _naechste()
     (verz / A.AUFTRAG).write_text(json.dumps({"version": ziel}))
+    (tmp_path / "venv" / "bin").mkdir(parents=True)
     befehle: list[list[str]] = []
 
     def laden(url):
@@ -154,7 +171,9 @@ def _programm(tmp_path, release, daten=WHEEL, version=None, befehl_fehler=None):
         befehle.append(args)
         if befehl_fehler and befehl_fehler in args:
             raise A.UpdateFehler("Befehl fehlgeschlagen")
-    erg = A.ausfuehren(verz, tmp_path / "venv", "https://api.invalid/latest", laden=laden, befehl=befehl)
+        return "ActiveState=active\nNRestarts=0\n"
+    erg = A.ausfuehren(verz, tmp_path / "venv", "https://api.invalid/latest", tmp_path / "k.sqlite3", laden=laden,
+                       befehl=befehl, gesund=lambda: ziel, warten=lambda s: None)
     assert not (verz / A.AUFTRAG).exists() and not (verz / A.LAEUFT).exists()
     assert json.loads((verz / A.ERGEBNIS).read_text()) == erg
     return erg, befehle
@@ -165,7 +184,7 @@ def test_programm_erfolg(tmp_path):
     assert erg["erfolg"] is True
     assert befehle[0] == ["systemctl", "start", "kontor-sicherung.service"]
     assert befehle[1][0] == str(tmp_path / "venv" / "bin" / "pip") and befehle[1][-1].endswith("-py3-none-any.whl")
-    assert befehle[2] == ["systemctl", "restart", "kontor.service"]
+    assert befehle[2:4] == [["systemctl", "stop", "kontor.service"], ["systemctl", "start", "kontor.service"]]
 
 
 def test_programm_pruefsumme_falsch(tmp_path):
@@ -197,3 +216,34 @@ def test_ausgelieferte_units():
     assert "-m kontor.aktualisierung ausfuehren --verzeichnis /var/lib/kontor/update" in dienst
     env = b.joinpath("kontor.env").read_text()
     assert "KONTOR_UPDATE_PRUEFEN=1" in env and "KONTOR_UPDATE_VERZEICHNIS=/var/lib/kontor/update" in env
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="nur root kann Rechte abgeben")
+def test_datenbank_wird_nie_als_root_kopiert(monkeypatch):
+    """D-365: Kopieren und Zurückholen laufen mit den Rechten von ``kontor``; ein Verweis, den ein übernommener
+    Webprozess ablegt, trifft so keine fremde Datei."""
+    nutzer = next(p for p in pwd.getpwall() if p.pw_name == "nobody")
+    monkeypatch.setattr(A.pwd, "getpwnam", lambda name: nutzer)   # statt „kontor“
+    ordner = pathlib.Path(tempfile.mkdtemp(prefix="kontor-rechte-"))
+    try:
+        ordner.chmod(0o755)
+        daten = ordner / "var"
+        daten.mkdir()
+        fremd = ordner / "fremd"
+        fremd.write_text("bleibt")
+        with contextlib.closing(sqlite3.connect(daten / "k")) as con:
+            con.execute("CREATE TABLE meta (schluessel, wert)")
+        for p in (daten, daten / "k"):
+            os.chown(p, nutzer.pw_uid, nutzer.pw_gid)
+        stand = A.Datenbankstand(daten / "k")
+        stand.merken()
+        assert (stand.kopie.stat().st_uid, stand.kopie.stat().st_mode & 0o777) == (nutzer.pw_uid, 0o600)
+        (daten / "k").unlink()
+        (daten / "k").symlink_to(fremd)
+        stand.zurueck()
+        assert fremd.read_text() == "bleibt" and (daten / "k").stat().st_uid == nutzer.pw_uid
+        ordner.joinpath("nur-root").mkdir(mode=0o700)
+        with pytest.raises(A.UpdateFehler):
+            A.Datenbankstand(ordner / "nur-root" / "k").merken()
+    finally:
+        shutil.rmtree(ordner)

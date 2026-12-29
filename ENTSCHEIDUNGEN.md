@@ -5715,3 +5715,21 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - Die Wirkung je Monat liefert der Server (`sonderposten` im Bericht `vermoegen`); die Oberfläche rechnet nur damit.
 - **Tests:** `tests/core/test_sonderposten.py::test_vermoegen_nennt_die_wirkung_je_monat`,
   `tests/test_browser_optik.py::test_verlauf_laesst_sonderposten_aus`.
+
+## D-365 Automatische Aktualisierung mit Rückfall (`update-automatisch`, 2026-12-29, ändert D-107)
+
+- **Vorgabe (Auftraggeber):** alle 5 Minuten nach Updates suchen, automatisch installieren, automatisch zurück, falls der Start
+  fehlschlägt.
+- **Ab Werk an**, auch ohne neue Zeile in der Umgebungsdatei: Ein Update ersetzt `/etc/kontor/kontor.env` nicht. Tests,
+  Entwicklung und Testinstanz bleiben unberührt (`update_pruefen` dort aus). Die GitHub-API erlaubt ohne Anmeldung
+  60 Anfragen je Stunde und Adresse; 12 davon braucht die Suche.
+- **Rückfall über Kopien**, nicht über erneutes Installieren der alten Version: braucht kein Netz und bringt auch die alten
+  Abhängigkeiten zurück. Das venv kommt durch Umbenennen zurück, sein Pfad bleibt gleich.
+- **Datenbank nur bei geändertem Aufbau zurück.** Alte Programme kennen neue Schemata nicht. Ohne Umbau bliebe beim Zurücksetzen
+  nur Verlust.
+- Kopieren und Zurückholen der Datenbank laufen mit den Rechten von `kontor`. Als root in dessen Verzeichnis zu schreiben, würde
+  die Rechtetrennung aus D-107 aushebeln (Verweise).
+- **Grenze:** Geprüft wird nur, ob Kontor startet und die Datenbank liest. Ein fachlicher Fehler einer neuen Version fällt nicht
+  auf. Der Rückfall wirkt erst ab dem Update nach der Version, die ihn einführt: Das Update-Programm ist immer das der
+  installierten Version.
+- **Tests:** `tests/core/test_update_automatik.py`; angepasst `tests/test_update_eigen.py`.
