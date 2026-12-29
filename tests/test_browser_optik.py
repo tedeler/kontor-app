@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import urllib.parse
 import urllib.request
 
 from .test_browser import DESKTOP, HANDY, bereit, browser, expect, seite, server, tid  # noqa: F401
@@ -151,3 +152,68 @@ def test_verlauf_laesst_sonderposten_aus(tmp_path, browser):  # noqa: F811
             werte = figur.locator("polyline").get_attribute("data-werte").split(",")
             assert [int(w) for w in werte] == [w - 2_499_000 for w in vorher]
             expect(page.locator('[data-testid="start-ohne-sonderposten"]:visible')).to_have_count(1)
+
+
+def _lang_druecken(page, ort):
+    kasten = ort.bounding_box()
+    punkt = {"x": kasten["x"] + kasten["width"] / 2, "y": kasten["y"] + kasten["height"] / 2}
+    cdp = page.context.new_cdp_session(page)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [punkt]})
+    page.wait_for_timeout(800)   # Dauer der Geste
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+
+
+def test_monat_oeffnet_das_kontoblatt_mit_filter(tmp_path, browser):  # noqa: F811
+    """D-366: Langes Drücken auf einen Monat bietet die bewegten Konten an; das Kontoblatt zeigt genau die Buchungen, aus
+    denen der Balken besteht."""
+    with _demo(tmp_path) as url:
+        konten = {k["name"]: k["konto_id"] for k in _get(url + "/api/kontenuebersicht")["konten"]}
+        kauf = _senden(url + "/api/buchungen", {"datum": "2026-08-12", "verwendungszweck": "Autokauf", "splits": [
+            {"konto_id": konten["Girokonto"], "betrag": -2_499_000}, {"konto_id": konten["Unkategorisiert"], "betrag": 2_499_000}]})["id"]
+        tag = _senden(url + "/api/tags", {"name": "Sonderposten"})["id"]
+        _senden(url + "/api/buchungen/mehrfach/tags", {"buchung_ids": [kauf], "hinzufuegen": [tag], "entfernen": []})
+        with seite(browser, url, person="Anna", **HANDY) as page:
+            page.goto(url + "/")
+            bereit(page, "uebersicht")
+            expect(tid(page, "start-vermoegen")).to_have_attribute("data-geladen", "ja")
+            august = tid(page, "start-schritte").get_by_role("button", name="August 2026")
+            august.scroll_into_view_if_needed()
+            soll = int(august.get_attribute("data-betrag"))
+            _lang_druecken(page, august)
+            menue = tid(page, "kontextmenue")
+            expect(menue).to_be_visible()
+            expect(tid(page, "start-schritt-monat")).to_have_text("August 2026")   # der Monat ist auch gewählt
+            eintraege = menue.get_by_role("menuitem")
+            expect(eintraege.first).to_be_visible()
+            namen = [t.split(",")[0] for t in eintraege.all_inner_texts()]
+            assert "Girokonto" in namen and all("August 2026" in t for t in eintraege.all_inner_texts())
+            eintraege.nth(namen.index("Girokonto")).tap()
+            bereit(page, "konto")
+            adresse = urllib.parse.urlsplit(page.url)
+            assert adresse.path == f"/konten/{konten['Girokonto']}"
+            ausdruck = urllib.parse.parse_qs(adresse.query)["filter"][0]
+            # Die angebotenen Konten ergeben mit diesem Filter zusammen den Balken; der Autokauf ist nicht dabei
+            summe, ids = 0, set()
+            for name in namen:
+                r = _get(url + "/api/buchungen?" + urllib.parse.urlencode({"konto_id": konten[name], "filter": ausdruck, "pro_seite": 500}))
+                assert r["gesamt"] == len(r["eintraege"]) > 0
+                summe += sum(b["betrag"] for b in r["eintraege"])
+                ids |= {b["id"] for b in r["eintraege"]}
+            assert summe == soll and kauf not in ids
+            # Antippen wählt weiter nur aus
+            page.go_back()
+            bereit(page, "uebersicht")
+            tid(page, "start-schritte").get_by_role("button", name="Mai 2026").tap()
+            expect(tid(page, "start-schritt-monat")).to_have_text("Mai 2026")
+            expect(tid(page, "kontextmenue")).to_have_count(0)
+        with seite(browser, url, person="Anna", **DESKTOP) as page:
+            page.goto(url + "/")
+            bereit(page, "uebersicht")
+            bild = tid(page, "start-vermoegen").locator("svg[role=img]")
+            kasten = bild.bounding_box()
+            bild.click(button="right", position={"x": kasten["width"] - 2, "y": kasten["height"] / 2})
+            eintrag = tid(page, "kontextmenue").get_by_role("menuitem", name="Girokonto")
+            expect(eintrag).to_contain_text("Dezember 2026")
+            eintrag.click()
+            bereit(page, "konto")
+            assert "2026-12-01 .. heute" in urllib.parse.parse_qs(urllib.parse.urlsplit(page.url).query)["filter"][0]
