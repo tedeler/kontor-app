@@ -14,6 +14,12 @@ def _get(adresse: str):
         return json.load(r)
 
 
+def _senden(adresse: str, daten: dict):
+    anfrage = urllib.request.Request(adresse, json.dumps(daten).encode(), {"Content-Type": "application/json"})
+    with urllib.request.urlopen(anfrage, timeout=30) as r:
+        return json.load(r)
+
+
 def test_startseite_zeigt_vermoegen_monat_und_naechste_zahlungen(tmp_path, browser):  # noqa: F811
     with _demo(tmp_path) as url:
         soll = _get(url + "/api/kontenuebersicht")
@@ -115,3 +121,33 @@ def test_vermoegen_am_handy_als_monatsschritte(tmp_path, browser):  # noqa: F811
             bereit(page, "uebersicht")
             expect(tid(page, "start-vermoegen").locator("svg[role=img]")).to_be_visible()
             expect(tid(page, "start-schritte")).to_be_hidden()
+
+
+def test_verlauf_laesst_sonderposten_aus(tmp_path, browser):  # noqa: F811
+    """D-364: Ein markierter Autokauf verändert weder Balken noch Linie; der Stand bleibt echt, ein Hinweis nennt ihn."""
+    with _demo(tmp_path) as url:
+        vorher = _get(url + "/api/berichte/vermoegen")["netto"]
+        konten = {k["name"]: k["konto_id"] for k in _get(url + "/api/kontenuebersicht")["konten"]}
+        kauf = _senden(url + "/api/buchungen", {"datum": "2026-08-12", "verwendungszweck": "Autokauf", "splits": [
+            {"konto_id": konten["Girokonto"], "betrag": -2_499_000}, {"konto_id": konten["Unkategorisiert"], "betrag": 2_499_000}]})["id"]
+        tag = _senden(url + "/api/tags", {"name": "Sonderposten"})["id"]
+        _senden(url + "/api/buchungen/mehrfach/tags", {"buchung_ids": [kauf], "hinzufuegen": [tag], "entfernen": []})
+        with seite(browser, url, person="Anna", **HANDY) as page:
+            page.goto(url + "/")
+            bereit(page, "uebersicht")
+            expect(tid(page, "start-vermoegen")).to_have_attribute("data-geladen", "ja")
+            expect(tid(page, "start-netto")).to_have_attribute("data-betrag", str(vorher[-1] - 2_499_000))
+            knoepfe = tid(page, "start-schritte").get_by_role("button")
+            assert [int(k.get_attribute("data-betrag")) for k in knoepfe.all()] == [b - a for a, b in zip(vorher, vorher[1:])][-12:]
+            hinweis = page.locator('[data-testid="start-ohne-sonderposten"]:visible')
+            expect(hinweis).to_have_count(1)
+            expect(hinweis).to_contain_text("Ohne 1 Sonderposten")
+            expect(hinweis).to_contain_text("24.990,00")
+        with seite(browser, url, person="Anna", **DESKTOP) as page:
+            page.goto(url + "/")
+            bereit(page, "uebersicht")
+            figur = tid(page, "start-vermoegen").locator("figure")
+            # Die Linie endet beim echten Stand und läuft ohne Sprung darauf zu
+            werte = figur.locator("polyline").get_attribute("data-werte").split(",")
+            assert [int(w) for w in werte] == [w - 2_499_000 for w in vorher]
+            expect(page.locator('[data-testid="start-ohne-sonderposten"]:visible')).to_have_count(1)
