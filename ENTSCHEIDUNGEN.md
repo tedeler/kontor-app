@@ -5693,3 +5693,15 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Behoben:** Der Schriftzug „Kontor“ im Kopf wurde von der gleichnamigen Klasse der Listenschilder verkleinert. Das Kontextmenü
   einer Buchung ragte in Fenstern unter 740 px Höhe unten hinaus; es scrollt jetzt.
 - **Tests:** `tests/core/test_gestaltung.py`, `tests/test_browser_optik.py`; angepasst: `gesamt-tests/AENDERUNGEN.md`.
+
+## D-363 Vermögen am Handy als Monatsschritte (`vermoegen-handy`, 2026-12-29)
+
+- **Anlass (Auftraggeber):** Die Linie der Startseite (D-362) sah am Handy nicht gut aus: Endstand doppelt, umbrochene Beschriftung,
+  kein Maßstab. Aus fünf Entwürfen gewählt: je Monat ein Balken mit der Veränderung des Vermögens.
+- Höchstens zwölf Monate, Gewinne über, Verluste in eigener Farbe unter der Nulllinie; Antippen nennt Monat und Betrag. Vorgewählt ist
+  der laufende Monat mit dem Zusatz „bisher“, weil er noch nicht vollständig ist.
+- Nur am Handy. Am Desktop bleibt die Linie, dort reichen Breite und Beschriftung. Beides steht im Dokument, das Layout blendet um.
+- Guthaben und Schulden entfallen am Handy in dieser Karte; die Konten stehen direkt darunter.
+- Karten der Startseite am Handy: Die ganze Kopfzeile führt zum Bericht, sichtbar ist nur ein Pfeil; der Name bleibt für Vorleser.
+- **Tests:** `tests/test_browser_optik.py::test_vermoegen_am_handy_als_monatsschritte`. Keine neuen Core-Tests, weil sich weder
+  Schnittstelle noch Regeln ändern.

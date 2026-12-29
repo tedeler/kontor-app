@@ -98,6 +98,15 @@ def test_vermoegen_am_handy_als_monatsschritte(tmp_path, browser):  # noqa: F811
                 assert (b["y"] >= null - 1) if betrag < 0 else (b["y"] + b["height"] <= null + 2)
                 assert b["y"] + b["height"] <= k["y"] + 1
                 assert knopf.bounding_box()["width"] >= 24
+            # zwischen den Balken bleibt Luft, und der letzte endet in der Karte
+            balken = [k.locator(".start-schritt").bounding_box() for k in knoepfe.all()]
+            assert all(b["x"] - (a["x"] + a["width"]) >= 3 for a, b in zip(balken, balken[1:]))
+            farben = {k.locator(".start-schritt").evaluate("(e) => getComputedStyle(e).backgroundColor")
+                      for k, betrag in zip(knoepfe.all(), soll) if betrag < 0}
+            gewinn = knoepfe.nth(0).locator(".start-schritt").evaluate("(e) => getComputedStyle(e).backgroundColor")
+            assert farben and gewinn not in farben  # Verluste haben eine eigene Farbe
+            rahmen = tid(page, "start-schritte").bounding_box()
+            assert balken[-1]["x"] + balken[-1]["width"] <= rahmen["x"] + rahmen["width"]
             karte.get_by_role("link", name="Vermögensbericht").tap()
             bereit(page, "berichte")
             assert page.url.endswith("/berichte?art=vermoegen")
