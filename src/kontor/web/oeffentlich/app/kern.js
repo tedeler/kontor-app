@@ -462,7 +462,7 @@ const MAX_MELDUNGEN = 3;
 
 export function melde(art, text, extra) {
   const box = tid("meldungen");
-  const attrs = { class: "meldung meldung-" + art, tid: "meldung", "data-art": art };
+  const attrs = { class: "meldung meldung-" + art + (extra && extra.bleibt ? " meldung-bleibt" : ""), tid: "meldung", "data-art": art };
   if (art === "fehler") attrs.role = "alert";
   const el = h("div", attrs, h("span", { class: "meldung-text" }, text));
   if (extra && extra.link) {

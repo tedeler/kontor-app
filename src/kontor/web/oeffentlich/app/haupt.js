@@ -137,7 +137,8 @@ let gemeldeteVersion = null;
 /** D-365: Kontor hat sich im Hintergrund aktualisiert; diese Seite stammt noch von der alten Version. Nicht von selbst neu
  *  laden, sonst ginge eine angefangene Eingabe verloren. */
 function neuLadenAnbieten(st) {
-  if (!st || versionKnopf.textContent.trim().endsWith(` ${st.version}`) || gemeldeteVersion === st.version) return;
+  const geladen = versionKnopf.dataset.version;
+  if (!st || !geladen || geladen === st.version || gemeldeteVersion === st.version) return;
   gemeldeteVersion = st.version;
   melde("hinweis", `Kontor wurde auf Version ${st.version} aktualisiert.`,
     { bleibt: true, knopf: { tid: "meldung-neu-laden", text: "Neu laden", tun: () => location.reload() } });

@@ -164,4 +164,5 @@ M13 (E-177).
 - Scheitert schon die Installation, läuft Kontor ohne Unterbrechung weiter.
 - Ein liegen gebliebenes `laeuft.json` zählt nach 30 Minuten nicht mehr.
 - Oberfläche: Der Abschnitt `ueber-update` nennt die selbsttätige Installation. Nennt der Server eine andere Version als die
-  geladene Seite, erscheint einmal je Version eine bleibende Meldung mit `meldung-neu-laden`.
+  geladene Seite, erscheint einmal je Version eine bleibende Meldung mit `meldung-neu-laden`; solange ein Menü oder Dialog offen ist,
+  bleibt sie verborgen. Die Version der Seite steht in `data-version` an `version-knopf` (auch auf einem Branch, D-178).
