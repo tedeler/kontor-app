@@ -94,8 +94,11 @@ def test_kommentieren_im_kontoblatt(tmp_path, browser):  # noqa: F811
                                ("Torsten", "Gerät zurückgeschickt")])
         expect(marke).to_have_attribute("data-anzahl", "2")
         expect(tid(page, f"kommentar-vorschau-{b1}")).to_have_count(0)
-        # ab zwei Kommentaren: nur 💬 mit Anzahl links vor dem Verwendungszweck
-        assert marke.bounding_box()["x"] < zelle.locator(".zelle-text").bounding_box()["x"]
+        # ab zwei Kommentaren: nur 💬 mit Anzahl links vor dem Verwendungszweck. Erst nach dem Neuladen messen, und beide
+        # Stellen in einem Zug: Dazwischen neu gezeichnete Zeilen haben keine Lage.
+        expect(tid(page, "seite-konto")).to_have_attribute("data-ausstehend", "0")
+        assert zelle.evaluate("""(z) => z.querySelector('[data-testid^="kommentar-marke-"]').getBoundingClientRect().x
+                              < z.querySelector(".zelle-text").getBoundingClientRect().x""")
         # Bearbeiten
         erster = _kommentare(url, b1)[0]["id"]
         expect(tid(page, "seite-konto")).to_have_attribute("data-ausstehend", "0")
