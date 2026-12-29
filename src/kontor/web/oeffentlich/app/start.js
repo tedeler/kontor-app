@@ -2,7 +2,7 @@
  * Nur lesend, aus bestehenden Abfragen. Die Karten füllen sich nach der Kontentabelle und halten ihren Platz frei; schlägt
  * eine Abfrage fehl, entfällt nur ihre Karte. */
 import { langeBeruehrung } from "./baum.js";
-import { api, betragEl, betragText, datumText, h, oberflaeche, stamm, sym } from "./kern.js";
+import { api, betragEl, betragText, datumText, geschuetzteFlaeche, h, istDatenschutz, istVerdeckt, oberflaeche, stamm, sym } from "./kern.js";
 import { berichtAdresse, empfName, mehrzahl, monatPlus, monatText } from "./berichtsteile.js";
 import { kontextmenue, menuePosition } from "./ui.js";
 
@@ -19,8 +19,10 @@ const karte = (name, titel, verweis, text) => {
     h("div", { class: "start-kopf" }, h("h2", null, titel), verweis ? h("a", { href: verweis }, h("span", null, text), sym("weiter")) : null), inhalt);
   return { el, titel: el.querySelector("h2"), fuellen: (...kinder) => { inhalt.replaceChildren(...kinder.filter(Boolean)); el.dataset.geladen = "ja"; } };
 };
-const laden = async (k, pfad, zeigen) => {
-  try { if (await zeigen(await api("GET", pfad)) === false) k.el.remove(); } catch { k.el.remove(); }
+const laden = async (k, pfad, zeigen, bleibt) => {
+  try { if (await zeigen(await api("GET", pfad)) === false) k.el.remove(); } catch (e) {
+    if (istDatenschutz(e)) k.fuellen(bleibt, geschuetzteFlaeche()); else k.el.remove();   // D-367
+  }
 };
 
 /** D-366: Menü eines Monats im Verlauf: der Monatsbericht und das Kontoblatt der in ihm bewegten Konten, gefiltert auf die Buchungen, die der
@@ -144,13 +146,13 @@ export function vermoegenKarte(summe) {
       typeof mehr === "number" ? h("span", null, h("strong", null, `${mehr > 0 ? "+" : ""}${betragText(mehr)}`), ` seit ${monatText(z.seit_12)}`) : null,
       h("span", { class: "start-bestand" }, "Guthaben ", betragText(z.vermoegen)), z.schulden ? h("span", { class: "start-bestand" }, "Schulden ", betragText(z.schulden)) : null),
     werte.length > 1 ? verlauf(b, werte) : null, werte.length > 1 ? monatsschritte(b, werte) : null);
-  });
+  }, zahl);
   return k.el;
 }
 
 const zeile = (text, tid, wert, vorher, groesst, ton, vormonat) => [
   h("tr", null, h("th", { scope: "row" }, text), betragEl("td", wert, { tid })),
-  h("tr", { class: "start-balken" }, h("td", { colspan: "2" },
+  istVerdeckt(wert) || istVerdeckt(vorher) ? null : h("tr", { class: "start-balken" }, h("td", { colspan: "2" },
     h("span", { class: "start-spur", stil: { "--ton": ton }, title: `${vormonat}: ${betragText(vorher)}` },
       h("span", { stil: { width: `${Math.max(0, (wert * 100) / groesst)}%` } }), h("i", { stil: { left: `calc(${Math.max(0, (vorher * 100) / groesst)}% - 1px)` } }))))];
 
@@ -161,12 +163,12 @@ export function monatKarte() {
     const [a, b] = [jetzt.summen, vor.summen];
     const monat = jetzt.heute.slice(0, 7);
     const vormonat = monatText(monatPlus(monat, -1)).split(" ")[0];
-    const groesst = Math.max(1, a.einnahmen, a.ausgaben, b.einnahmen, b.ausgaben);
+    const groesst = Math.max(1, ...[a.einnahmen, a.ausgaben, b.einnahmen, b.ausgaben].filter((w) => !istVerdeckt(w)));
     k.titel.textContent = monatText(monat);
     k.fuellen(h("table", null, h("tbody", null,
       zeile("Einnahmen", "start-einnahmen", a.einnahmen, b.einnahmen, groesst, "var(--erfolg)", vormonat),
       zeile("Ausgaben", "start-ausgaben", a.ausgaben, b.ausgaben, groesst, "var(--akzent)", vormonat)),
-    h("tfoot", null, h("tr", null, h("th", { scope: "row" }, a.einnahmen >= a.ausgaben ? "Übrig" : "Mehr ausgegeben"),
+    h("tfoot", null, h("tr", null, h("th", { scope: "row" }, istVerdeckt(a.einnahmen) || a.einnahmen >= a.ausgaben ? "Übrig" : "Mehr ausgegeben"),
       betragEl("td", Math.abs(a.einnahmen - a.ausgaben), { tid: "start-uebrig" })))),
     h("p", { class: "klein" }, `Der Strich zeigt den ganzen ${vormonat}.`));
   });

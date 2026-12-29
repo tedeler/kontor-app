@@ -4,6 +4,8 @@ Neben dem Haushaltspasswort (`sicherheit.md` 2) kann jedes Gerät eine eigene vi
 schützt ein angemeldetes Gerät, das jemand anderes in die Hand bekommt (Handy entsperrt, Kontor im Hintergrund).
 Die PIN prüft der Server; die Oberfläche lässt sich nicht daran vorbei bedienen.
 
+Seit D-367 kann eine zweite PIN das Gerät ohne Kontostände und Einnahmen öffnen: `datenschutz.md`.
+
 ## 1. Gerät und Sitzung
 
 - Nur mit Anmeldung (`anmeldung = true`). Ohne Anmeldung: `GET /api/geraet` → `verfuegbar=false`, alle übrigen
@@ -28,7 +30,8 @@ Rückkehr.
 
 ## 3. REST
 
-`GeraetStatus`: `{verfuegbar, pin_gesetzt, gesperrt, versuche_uebrig (1–5), sperre_nach_sekunden (300)}`.
+`GeraetStatus`: `{verfuegbar, pin_gesetzt, gesperrt, versuche_uebrig (1–5), sperre_nach_sekunden (300)}`,
+dazu `datenschutz_pin_gesetzt` und `datenschutz` (`datenschutz.md` 2).
 
 | Endpunkt | Wirkung |
 | --- | --- |

@@ -4,7 +4,7 @@
 import { paperlessSeite } from "./paperless.js";
 import {
   ApiFehler, BESTAND, aktion, anmeldung, anmeldungLaden, api, beiOffline, betragEl, datumText, dialogOffen, ebeneOeffnen, ebeneSchliessen, ebenen,
-  fehlerMelden, h, istTexteingabe, kontoNach, melde, nachName, neueId, oberflaeche, obersteEbene, passt, PERSONEN, personFarbe, personenLaden,
+  fehlerMelden, geschuetzteFlaeche, h, istDatenschutz, istTexteingabe, kontoNach, melde, nachName, neueId, oberflaeche, obersteEbene, passt, PERSONEN, personFarbe, personenLaden,
   personLesen, personLoeschen, personSchreiben, rueckgaengig, serverKontakt, stamm,
   stammLaden, stapelAnzeigen, tid, wiederholen,
 } from "./kern.js";
@@ -417,7 +417,10 @@ async function zeigen(optionen) {
       if (!el.querySelector("h1")) el.prepend(h("h1", null, titelVon(name)));
       tabs.titelSetzen(tab, tab.titel || titelVon(name));
       titelSetzen(titelVon(name));
-      behandeln(e);
+      if (istDatenschutz(e)) {   // D-367: die ganze Seite ist geschützt
+        el.append(geschuetzteFlaeche());
+        el.dataset.geladen = "ja";
+      } else behandeln(e);
     }
   }
   app.dataset.bereit = "ja";
@@ -664,7 +667,7 @@ function ausgleichDialog(p) {
 }
 
 async function ausgleichPaarePruefen() {
-  if (offline || paareLaeuft || dialogOffen()) return;
+  if (offline || paareLaeuft || geraet.datenschutz || dialogOffen()) return;   // D-367: Ausgleichsbuchungen nennen Kontostände
   paareLaeuft = true;
   try {
     const liste = await api("GET", "/api/saldoausgleich/paare");
@@ -1501,7 +1504,8 @@ const geraetMerker = (() => {
   try { const m = JSON.parse(localStorage.getItem(GERAET_SCHLUESSEL)); return m && m.pin === true ? m : null; } catch (e) { return null; }
 })();
 const geraet = { pin: !!geraetMerker, sperreNach: (geraetMerker && geraetMerker.frist) || 300, versteckt: null, seite: null,
-  warten: null, fertig: null, nachladen: false, taste: null, abdeckung: null, hinweis: null, wiederTimer: null, wiederWarten: 2000 };
+  warten: null, fertig: null, nachladen: false, taste: null, abdeckung: null, hinweis: null, wiederTimer: null, wiederWarten: 2000,
+  datenschutz: null, voll: false };   // D-367: Zustand laut Server; `voll` = die Seite fragt nur nach der vollen Anzeige
 
 function geraetMerken() {
   try {
@@ -1531,6 +1535,42 @@ function geraetInhaltSperren() {
 }
 
 // Frist ohne bestätigte Antwort abgelaufen (nach der Uhr des Geräts): der Server hat dann sicher gesperrt
+// D-367 Datenschutzmodus: Zustand vom Server übernehmen. Ein Wechsel lädt die Seite neu, damit kein Tab und kein Dialog Werte
+// des anderen Zustands behält; bis dahin bleibt alles verdeckt. Rückgabe true = es wird neu geladen.
+const datenschutzKnopf = tid("datenschutz-knopf");
+function datenschutzUebernehmen(st) {
+  const ein = !!st.datenschutz;
+  if (geraet.datenschutz !== null && geraet.datenschutz !== ein) {
+    geraetInhaltSperren();
+    location.reload();
+    return true;
+  }
+  geraet.datenschutz = ein;
+  document.documentElement.dataset.datenschutz = ein ? "ja" : "nein";
+  datenschutzKnopf.hidden = !st.verfuegbar;
+  datenschutzKnopf.title = ein ? "Datenschutzmodus ist an. Volle Anzeige mit der Sperr-PIN" : "Datenschutzmodus: Kontostände und Einnahmen verdecken";
+  datenschutzKnopf.setAttribute("aria-label", datenschutzKnopf.title);
+  datenschutzKnopf.firstElementChild.className = `sym sym-auge${ein ? "-zu" : ""}`;
+  return false;
+}
+datenschutzKnopf.addEventListener("click", async () => {
+  if (geraet.datenschutz) { geraetSperrseite(""); return; }
+  if (!geraet.pin) {
+    melde("hinweis", "Lege zuerst eine Sperr-PIN fest. Sie führt aus dem Datenschutzmodus zurück zur vollen Anzeige.");
+    gehe("/einstellungen?bereich=sicherheit");
+    return;
+  }
+  try { datenschutzUebernehmen(await api("POST", "/api/geraet/datenschutz")); } catch (e) { behandeln(e); }
+});
+// Verdeckte Beträge und Flächen: Antippen fragt nach der Sperr-PIN, statt die Zeile dahinter auszulösen
+document.addEventListener("click", (e) => {
+  if (!geraet.datenschutz || !(e.target instanceof Element) || !e.target.closest(".geschuetzt")) return;
+  e.preventDefault();
+  e.stopPropagation();
+  geraetSperrseite("");
+}, true);
+window.addEventListener("kontor-volle-anzeige", (e) => { if (geraet.datenschutz) geraetSperrseite(e.detail || ""); else melde("fehler", e.detail); });
+
 const geraetFristAbgelaufen = () => Date.now() - serverKontakt.zeit >= geraet.sperreNach * 1000;
 
 // D-350: Abdeckung beim Verlassen. Geht Kontor in den Hintergrund, verschwindet der Inhalt sofort hinter einer
@@ -1571,12 +1611,18 @@ async function geraetStatus() {
     geraet.sperreNach = st.sperre_nach_sekunden || 300;
     if (geraet.pin && !st.gesperrt) serverKontakt.zeit = Date.now();
     geraetMerken();
+    if (datenschutzUebernehmen(st)) return new Promise(() => { /* Seite lädt neu */ });
     return st;
   } catch (e) { return null; }
 }
 
-function geraetSperrseite() {
-  if (geraet.seite) return geraet.warten;
+/** Sperrseite. Mit `grund` (Text, auch leer) fragt sie aus dem Datenschutzmodus heraus nach der vollen Anzeige und lässt sich
+ *  verlassen (D-367); wird das Gerät inzwischen gesperrt, ersetzt die Sperrseite sie. */
+function geraetSperrseite(grund) {
+  const voll = grund !== undefined;
+  if (geraet.seite && (voll || !geraet.voll)) return geraet.warten;
+  if (geraet.seite) geraet.seite.remove();
+  geraet.voll = voll;
   geraet.warten = new Promise((r) => { geraet.fertig = r; });
   geraetInhaltSperren();
   const fehler = h("p", { class: "fehler", role: "alert", tid: "geraet-sperre-fehler", hidden: true });
@@ -1596,17 +1642,18 @@ function geraetSperrseite() {
   const neuPin = h("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4", autocomplete: "off",
     tid: "geraet-sperre-neue-pin", class: "pin-feld" });
   let laeuft = false;
-  const oeffnen = () => {
+  const oeffnen = (st) => {
     serverKontakt.zeit = Date.now();
-    geraetSperrseiteSchliessen();
+    if (!datenschutzUebernehmen(st)) geraetSperrseiteSchliessen();
   };
   const senden = async () => {
     const versuch = wert;
     if (laeuft || !/^[0-9]{4}$/.test(versuch)) return;
     laeuft = true;
     try {
-      await api("POST", "/api/geraet/entsperren", { pin: versuch });
-      oeffnen();
+      const st = await api("POST", "/api/geraet/entsperren", { pin: versuch });
+      if (voll && st.datenschutz) zeigeFehler("Das ist die Datenschutz-PIN. Die volle Anzeige öffnet die Sperr-PIN.");
+      else oeffnen(st);
     } catch (e) {
       if (e.code === "pin_falsch") {
         const rest = e.details && e.details.versuche_uebrig;
@@ -1637,6 +1684,7 @@ function geraetSperrseite() {
   const pinForm = h("form", { class: "geraet-sperre-form", tid: "geraet-sperre-form" }, punkte, ziffernfeld);
   // echte Tastatur: Ziffern und Rücktaste, solange „PIN vergessen“ nicht offen ist (das Formular dort tippt normal)
   geraet.taste = (e) => {
+    if (voll && e.key === "Escape") { e.preventDefault(); zurueck.click(); return; }
     if (vergessenForm.hidden === false || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^[0-9]$/.test(e.key)) { e.preventDefault(); tippen(e.key); }
     else if (e.key === "Backspace") { e.preventDefault(); loeschen(); }
@@ -1651,7 +1699,7 @@ function geraetSperrseite() {
     const passwort = pw.value, neu = neuPin.value;
     if (!/^[0-9]{4}$/.test(neu)) { zeigeFehler("Die neue PIN besteht aus genau vier Ziffern."); return; }
     pw.value = ""; neuPin.value = "";
-    try { await api("POST", "/api/geraet/pin/vergessen", { passwort, pin: neu }); oeffnen(); melde("erfolg", "Neue Sperr-PIN festgelegt."); }
+    try { oeffnen(await api("POST", "/api/geraet/pin/vergessen", { passwort, pin: neu })); melde("erfolg", "Neue Sperr-PIN festgelegt."); }
     catch (f) { zeigeFehler(f.message); pw.focus(); }
   });
   const vergessen = h("button", { type: "button", class: "knopf-link", tid: "geraet-sperre-vergessen" }, "PIN vergessen?");
@@ -1660,13 +1708,17 @@ function geraetSperrseite() {
   });
   const raus = h("button", { type: "button", class: "knopf-link", tid: "geraet-sperre-abmelden" }, "Abmelden");
   raus.addEventListener("click", () => abmelden());
-  const titel = h("h1", { id: "geraet-sperre-titel", tabindex: "-1" }, "Kontor ist gesperrt");
+  // Zurück in den Datenschutzmodus: erst abdecken und den Server fragen, das Gerät kann inzwischen gesperrt sein (D-351)
+  const zurueck = h("button", { type: "button", class: "knopf-link", tid: "geraet-sperre-zurueck" }, "Zurück");
+  zurueck.addEventListener("click", () => { geraet.seite.remove(); geraet.seite = null; geraet.taste = null; geraetRueckkehr(); });
+  const titel = h("h1", { id: "geraet-sperre-titel", tabindex: "-1" }, voll ? "Volle Anzeige" : "Kontor ist gesperrt");
   // eigene Seite statt dialog(): kein Schließen mit Esc, die Anwendung dahinter ist inert (D-345)
   geraet.seite = h("section", { class: "geraet-sperre", tid: "geraet-sperre", "aria-labelledby": "geraet-sperre-titel" },
   h("div", { class: "geraet-sperre-box" },
     titel,
-    h("p", null, "Bitte die Sperr-PIN dieses Geräts eingeben."),
-    pinForm, vergessenForm, fehler, h("div", { class: "geraet-sperre-links" }, vergessen, raus)));
+    voll && grund ? h("p", { tid: "geraet-sperre-grund" }, grund) : null,
+    h("p", null, voll ? "Die Sperr-PIN zeigt auch Kontostände und Einnahmen." : "Bitte die Sperr-PIN dieses Geräts eingeben."),
+    pinForm, vergessenForm, fehler, h("div", { class: "geraet-sperre-links" }, voll ? zurueck : null, vergessen, raus)));
   document.body.append(geraet.seite);
   if (geraet.abdeckung) { geraet.abdeckung.remove(); geraet.abdeckung = null; geraet.hinweis = null; }   // Sperrseite ersetzt die Abdeckung
   clearTimeout(geraet.wiederTimer);
@@ -1702,8 +1754,9 @@ async function geraetRueckkehr() {
     else if (!geraet.seite) geraetWiederFragen();
     return;
   }
+  if (datenschutzUebernehmen(st)) return;
   if (st.gesperrt) {
-    if (!geraet.seite) await geraetSperrseite();
+    if (!geraet.seite || geraet.voll) await geraetSperrseite();
   } else {
     serverKontakt.zeit = Date.now();
     geraetSperrseiteSchliessen();
@@ -1736,7 +1789,7 @@ window.addEventListener("kontor-geraet", async () => {
 });
 // D-351: sichtbar, aber ohne bestätigte Antwort über die Frist (offline): sperren wie der Server
 setInterval(() => {
-  if (geraet.pin && !geraet.seite && document.visibilityState !== "hidden" && geraetFristAbgelaufen()) geraetSperrseite();
+  if (geraet.pin && (!geraet.seite || geraet.voll) && document.visibilityState !== "hidden" && geraetFristAbgelaufen()) geraetSperrseite();
 }, 15000);
 
 // Start mit Sperr-PIN: verdeckt (seit dem ersten Zeichnen, thema.js), bis der Server antwortet

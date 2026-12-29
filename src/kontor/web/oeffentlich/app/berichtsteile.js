@@ -1,7 +1,7 @@
 /* Gemeinsame Bausteine der Berichte (Monatsbericht D-206, weitere Berichte D-217): Karten, Kacheln, Balken,
    Einzelbuchungen, Diagramme, Monats- und Kontenwahl. */
 import {
-  BESTAND, abfrage, api, baumFolge, betragEl, betragText, datumEl, datumText, h, kontoNach, kontoPfad, mobilKarten, nameAnzeige, oberflaeche, stamm,
+  BESTAND, abfrage, api, baumFolge, betragEl, betragText, datumEl, datumText, geschuetzteFlaeche, h, istDatenschutz, kontoNach, kontoPfad, mobilKarten, nameAnzeige, oberflaeche, stamm,
 } from "./kern.js";
 import { dialog } from "./ui.js";
 import { PLOTLY_OPTIONEN, farben, plotlyLaden } from "./seiten.js";
@@ -295,7 +295,7 @@ export async function berichtRahmen(seite, suche, o) {
     } catch (e) {
       if (n !== lauf) return;
       if (o.beiFehler && o.beiFehler(e, k)) { await k.setzen({}); return; }
-      inhalt.replaceChildren(h("p", { class: "fehler", role: "alert" }, e.message));
+      inhalt.replaceChildren(istDatenschutz(e) ? geschuetzteFlaeche() : h("p", { class: "fehler", role: "alert" }, e.message));
       seite.dataset.geladen = "ja";
       return;
     }

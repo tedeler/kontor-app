@@ -12,6 +12,9 @@ die Sitzung; das Haushaltspasswort (Anmeldung oder „PIN vergessen“) öffnet 
 
 Betriebszustand wie die Anmeldung: nie Protokoll, Sicherung oder Sicherungspunkte. Die PIN steht nie im Klartext
 in der Datenbank, in Antworten, Fehlermeldungen oder Logs.
+
+Datenschutzmodus (D-367, ``datenschutz.md``): Eine zweite PIN öffnet das Gerät ohne Kontostände und Einnahmen. Der Zustand steht
+in ``geraet.datenschutz_ab``; was der Modus zeigt, bestimmt ``datenschutz.py``. Nur Sperr-PIN oder Haushaltspasswort heben ihn auf.
 """
 
 from __future__ import annotations
@@ -98,15 +101,21 @@ def _faellig(z, t: float) -> bool:
 def status(con: sqlite3.Connection, token_hash: str | None, verfuegbar: bool = True) -> dict:
     z = _zeile(con, geraet_der_sitzung(con, token_hash)) if token_hash else None
     return {"verfuegbar": verfuegbar, "pin_gesetzt": z is not None, "gesperrt": bool(z and z["gesperrt"]),
+            "datenschutz_pin_gesetzt": bool(z and z["datenschutz_hash"]),
+            "datenschutz": bool(z and z["datenschutz_ab"] is not None),
             "versuche_uebrig": VERSUCHE - (z["fehlversuche"] if z else 0), "sperre_nach_sekunden": SPERRE_NACH}
 
 
 # ------------------------------------------------------------------ je Anfrage (aus der Hülle)
-def anfrage(con: sqlite3.Connection, token_hash: str, methode: str, pfad: str) -> bool:
-    """Wertet die Sperre für eine Anfrage der Sitzung aus. True = mit 423 abweisen."""
+def anfrage(con: sqlite3.Connection, token_hash: str, methode: str, pfad: str) -> tuple[bool, int | None]:
+    """Wertet das Gerät für eine Anfrage der Sitzung aus: (mit 423 abweisen?, Datenschutzmodus seit Änderung … oder None)."""
     z = _zeile(con, geraet_der_sitzung(con, token_hash))
     if z is None:
-        return False
+        return False, None
+    return _gesperrt(con, z, methode, pfad), z["datenschutz_ab"]
+
+
+def _gesperrt(con: sqlite3.Connection, z: sqlite3.Row, methode: str, pfad: str) -> bool:
     t = jetzt()
     m = "GET" if methode == "HEAD" else methode
     try:
@@ -128,6 +137,9 @@ def pin_setzen(con: sqlite3.Connection, token_hash: str, pin: str, cookie_kennun
     t = jetzt()
     neu = None
     geraet = geraet_der_sitzung(con, token_hash)
+    alt = _zeile(con, geraet)
+    if alt is not None and alt["datenschutz_hash"] and _stimmt(pin, alt["datenschutz_hash"]):
+        raise _gleiche_pin()
     if geraet is None:
         if cookie_kennung:
             geraet = kennung_hash(cookie_kennung)
@@ -137,9 +149,45 @@ def pin_setzen(con: sqlite3.Connection, token_hash: str, pin: str, cookie_kennun
         binden(con, token_hash, geraet)
     con.execute("INSERT INTO geraet (id_hash, pin_hash, fehlversuche, gesperrt, hintergrund_seit, zuletzt)"
                 " VALUES (?, ?, 0, 0, NULL, ?) ON CONFLICT(id_hash) DO UPDATE SET pin_hash = excluded.pin_hash,"
-                " fehlversuche = 0, gesperrt = 0, hintergrund_seit = NULL, zuletzt = excluded.zuletzt",
+                " fehlversuche = 0, gesperrt = 0, hintergrund_seit = NULL, zuletzt = excluded.zuletzt,"
+                " datenschutz_ab = NULL",
                 (geraet, _hash(pin), t))
     return neu
+
+
+def _gleiche_pin() -> Validierungsfehler:
+    return Validierungsfehler([fehler_eintrag(["body", "pin"], "Sperr-PIN und Datenschutz-PIN müssen sich unterscheiden.")])
+
+
+def _mit_pin(con: sqlite3.Connection, token_hash: str) -> sqlite3.Row:
+    z = _zeile(con, geraet_der_sitzung(con, token_hash))
+    if z is None:
+        raise ApiFehler(409, "keine_geraete_pin", "Für dieses Gerät ist keine Sperr-PIN festgelegt.")
+    return z
+
+
+def datenschutz_pin_setzen(con: sqlite3.Connection, token_hash: str, pin: str) -> None:
+    pin_pruefen_format(pin)
+    z = _mit_pin(con, token_hash)
+    if _stimmt(pin, z["pin_hash"]):
+        raise _gleiche_pin()
+    con.execute("UPDATE geraet SET datenschutz_hash = ? WHERE id_hash = ?", (_hash(pin), z["id_hash"]))
+
+
+def datenschutz_pin_entfernen(con: sqlite3.Connection, token_hash: str) -> None:
+    con.execute("PRAGMA secure_delete = ON")
+    con.execute("UPDATE geraet SET datenschutz_hash = NULL WHERE id_hash = ?", (geraet_der_sitzung(con, token_hash),))
+
+
+def datenschutz_ein(con: sqlite3.Connection, token_hash: str) -> None:
+    """Knopf in der offenen Anwendung: sofort in den Datenschutzmodus; zurück nur mit der Sperr-PIN."""
+    z = _mit_pin(con, token_hash)
+    if z["datenschutz_ab"] is None:
+        _datenschutz_beginnen(con, z["id_hash"])
+
+
+def _datenschutz_beginnen(con: sqlite3.Connection, geraet: str) -> None:
+    con.execute("UPDATE geraet SET datenschutz_ab = (SELECT COALESCE(MAX(id), 0) FROM aenderung) WHERE id_hash = ?", (geraet,))
 
 
 def pin_entfernen(con: sqlite3.Connection, token_hash: str) -> None:
@@ -150,21 +198,27 @@ def pin_entfernen(con: sqlite3.Connection, token_hash: str) -> None:
 
 
 def _oeffnen(con: sqlite3.Connection, geraet: str) -> None:
-    con.execute("UPDATE geraet SET gesperrt = 0, fehlversuche = 0, hintergrund_seit = NULL, zuletzt = ?"
+    """Volle Anzeige: beendet auch den Datenschutzmodus."""
+    con.execute("UPDATE geraet SET gesperrt = 0, fehlversuche = 0, hintergrund_seit = NULL, datenschutz_ab = NULL, zuletzt = ?"
                 " WHERE id_hash = ?", (jetzt(), geraet))
 
 
 def entsperren(con: sqlite3.Connection, token_hash: str, pin: str) -> str:
-    """'offen' | 'falsch' | 'abgemeldet'. Ohne PIN 409, falsches Format 422."""
+    """'offen' | 'falsch' | 'abgemeldet'. Ohne PIN 409, falsches Format 422. Im Datenschutzmodus auch ungesperrt: Die
+    Sperr-PIN öffnet die volle Anzeige."""
     pin_pruefen_format(pin)
-    geraet = geraet_der_sitzung(con, token_hash)
-    z = _zeile(con, geraet)
-    if z is None:
-        raise ApiFehler(409, "keine_geraete_pin", "Für dieses Gerät ist keine Sperr-PIN festgelegt.")
-    if not z["gesperrt"]:
+    z = _mit_pin(con, token_hash)
+    geraet = z["id_hash"]
+    if not z["gesperrt"] and z["datenschutz_ab"] is None:
         return "offen"
     if _stimmt(pin, z["pin_hash"]):
         _oeffnen(con, geraet)
+        return "offen"
+    if z["datenschutz_hash"] and _stimmt(pin, z["datenschutz_hash"]):
+        # Fehlversuche bleiben stehen: Sonst ließe sich die Sperr-PIN mit der Datenschutz-PIN dazwischen beliebig oft raten
+        if z["gesperrt"]:
+            con.execute("UPDATE geraet SET gesperrt = 0, hintergrund_seit = NULL, zuletzt = ? WHERE id_hash = ?", (jetzt(), geraet))
+            _datenschutz_beginnen(con, geraet)
         return "offen"
     n = z["fehlversuche"] + 1
     if n >= VERSUCHE:
@@ -204,12 +258,14 @@ def nach_anmeldung(con: sqlite3.Connection, token_hash: str, cookie_kennung: str
 def vergessen(con: sqlite3.Connection, token_hash: str, pin: str) -> None:
     """Nach geprüftem Haushaltspasswort: neue PIN, Gerät offen."""
     pin_pruefen_format(pin)
-    geraet = geraet_der_sitzung(con, token_hash)
-    if _zeile(con, geraet) is None:
-        raise ApiFehler(409, "keine_geraete_pin", "Für dieses Gerät ist keine Sperr-PIN festgelegt.")
+    z = _mit_pin(con, token_hash)
+    geraet = z["id_hash"]
+    if z["datenschutz_hash"] and _stimmt(pin, z["datenschutz_hash"]):
+        raise _gleiche_pin()
     con.execute("UPDATE geraet SET pin_hash = ? WHERE id_hash = ?", (_hash(pin), geraet))
     _oeffnen(con, geraet)
 
 
-__all__ = ["COOKIE", "FREI", "SPERRE_NACH", "VERSUCHE", "anfrage", "entsperren", "hintergrund", "jetzt",
+__all__ = ["COOKIE", "FREI", "SPERRE_NACH", "VERSUCHE", "anfrage", "datenschutz_ein", "datenschutz_pin_entfernen",
+           "datenschutz_pin_setzen", "entsperren", "hintergrund", "jetzt",
            "nach_anmeldung", "pin_entfernen", "pin_setzen", "status", "vergessen", "vordergrund"]

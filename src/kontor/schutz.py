@@ -106,7 +106,7 @@ def json_antwort(status: int, code: str, meldung: str, details=None, extra: list
 class Schutz:
     def __init__(self, app, config, modus: str, nach_sitzung=None, geraet_gesperrt=None) -> None:
         self.app = app
-        self.geraet_gesperrt = geraet_gesperrt   # D-345: (token, methode, pfad) → True = Gerät gesperrt
+        self.geraet_gesperrt = geraet_gesperrt   # D-345: (token, methode, pfad) → (gesperrt, Datenschutzmodus seit … oder None)
         self.nach_sitzung = nach_sitzung   # D-344: z. B. Entsperren der Geheimnisse über die Sitzung
         self.config = config
         self.modus = modus.encode("ascii")
@@ -247,10 +247,12 @@ class Schutz:
                         return await self._fehler(send, scope, 403, "csrf_ungueltig",
                                                   "CSRF-Token fehlt oder ist ungültig.", {})
             # 4a. Sperr-PIN des Geräts (D-345): nur REST; Hülle und Dateien laden, damit die Sperrseite erscheint
-            if not oeffentlich and ist_api(pfad) and self.geraet_gesperrt is not None and await run_in_threadpool(
-                    self.geraet_gesperrt, state["kontor_sitzung"], methode, pfad):
-                return await self._fehler(send, scope, 423, "geraet_gesperrt",
-                                          "Dieses Gerät ist gesperrt. Bitte die Sperr-PIN eingeben.", {})
+            if not oeffentlich and ist_api(pfad) and self.geraet_gesperrt is not None:
+                gesperrt, state["kontor_datenschutz"] = await run_in_threadpool(   # D-367: wertet ``endpunkt`` in app.py aus
+                    self.geraet_gesperrt, state["kontor_sitzung"], methode, pfad)
+                if gesperrt:
+                    return await self._fehler(send, scope, 423, "geraet_gesperrt",
+                                              "Dieses Gerät ist gesperrt. Bitte die Sperr-PIN eingeben.", {})
         # 5. Größe (8)
         if methode in SCHREIBEND or kopf(scope, b"content-length") or kopf(scope, b"transfer-encoding"):
             upload = pfad in UPLOADS

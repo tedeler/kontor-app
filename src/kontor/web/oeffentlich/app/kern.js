@@ -63,8 +63,14 @@ export function istTexteingabe(el) {
 const NBSP = " ";
 
 /** Cent → „-1.234,56 €“ wie Intl.NumberFormat("de-DE", EUR), nur mit Ganzzahlen. */
+// D-367: Im Datenschutzmodus liefert der Server statt geschützter Beträge diesen Text (datenschutz.md). Wer damit rechnet,
+// bekommt NaN oder einen Text, der ihn enthält; beides gilt weiter als verdeckt und erscheint nie als Zahl.
+const VERDECKT = "verdeckt";
+export const istVerdeckt = (cent) => Number.isNaN(cent) || (typeof cent === "string" && cent.includes(VERDECKT));
+
 export function betragText(cent) {
   if (cent === null || cent === undefined) return "";
+  if (istVerdeckt(cent)) return VERDECKT;
   const neg = cent < 0;
   const abs = Math.abs(cent);
   const euro = Math.trunc(abs / 100);
@@ -86,9 +92,19 @@ export function betragEingabe(cent) {
 }
 
 export function betragEl(tag, cent, attrs) {
+  if (istVerdeckt(cent)) {   // die verschwommene Zahl ist eine feste Attrappe aus dem Stylesheet
+    return h(tag, { ...(attrs || {}), class: `${attrs && attrs.class ? `${attrs.class} ` : ""}betrag geschuetzt`, "data-betrag": VERDECKT,
+      title: "Verdeckt. Antippen für die volle Anzeige" }, h("span", { class: "geschuetzt-wert" }, h("span", { class: "nur-vorleser" }, VERDECKT)));
+  }
   const klasse = (attrs && attrs.class ? attrs.class + " " : "") + "betrag" + (cent < 0 ? " negativ" : "");
   return h(tag, { ...(attrs || {}), class: klasse, "data-betrag": String(cent) }, betragText(cent));
 }
+
+/** Platzhalter für einen ganzen Bereich, den der Server im Datenschutzmodus nicht liefert; Antippen fragt nach der Sperr-PIN. */
+export const geschuetzteFlaeche = (text) => h("button", { type: "button", class: "geschuetzt geschuetzt-flaeche", tid: "geschuetzt-flaeche" },
+  h("span", { class: "geschuetzt-bild", "aria-hidden": "true" }),
+  h("span", { class: "geschuetzt-hinweis" }, sym("schloss"), h("span", null, text || "Im Datenschutzmodus verdeckt. Antippen für die volle Anzeige.")));
+export const istDatenschutz = (e) => !!e && e.code === "datenschutz_gesperrt";
 
 export function datumText(iso) {
   if (!iso) return "";
@@ -488,6 +504,10 @@ export function fehlerMelden(e) {
   if (e && e.offline) return;           // der Offline-Hinweis genügt (18)
   if (e && e.status === 401) return;    // Weiterleitung zur Anmeldung läuft
   if (e && e.code === "geraet_gesperrt") return;   // D-345: die Sperrseite erscheint
+  if (istDatenschutz(e)) {   // D-367: nach der Sperr-PIN fragen (haupt.js)
+    window.dispatchEvent(new CustomEvent("kontor-volle-anzeige", { detail: e.message }));
+    return;
+  }
   melde("fehler", fehlerText(e));
 }
 

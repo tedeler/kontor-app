@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.41.0
+  version: 2.42.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -4671,6 +4671,63 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Fehler"}
 
+  /api/geraet/datenschutz-pin:
+    put:
+      tags: [geraet]
+      operationId: datenschutzPinSetzen
+      summary: Datenschutz-PIN festlegen oder ändern (datenschutz.md); muss sich von der Sperr-PIN unterscheiden
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/GeraetPin"}
+      responses:
+        "200":
+          description: Stand
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+        "409":
+          description: "`keine_geraete_pin` oder `anmeldung_abgeschaltet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+    delete:
+      tags: [geraet]
+      operationId: datenschutzPinEntfernen
+      summary: Datenschutz-PIN entfernen
+      responses:
+        "200":
+          description: Stand
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+        "409":
+          description: "`keine_geraete_pin` oder `anmeldung_abgeschaltet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/geraet/datenschutz:
+    post:
+      tags: [geraet]
+      operationId: datenschutzEinschalten
+      summary: >-
+        Datenschutzmodus einschalten. Danach tragen geschützte Beträge den Text `verdeckt`, nicht freigegebene Endpunkte
+        antworten mit 403 `datenschutz_gesperrt`; zurück mit der Sperr-PIN über `/api/geraet/entsperren`
+      responses:
+        "200":
+          description: Stand
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/GeraetStatus"}
+        "409":
+          description: "`keine_geraete_pin` oder `anmeldung_abgeschaltet`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
   /api/geraet/entsperren:
     post:
       tags: [geraet]
@@ -7913,11 +7970,13 @@ components:
       type: object
       additionalProperties: false
       description: geraetesperre.md 3
-      required: [verfuegbar, pin_gesetzt, gesperrt, versuche_uebrig, sperre_nach_sekunden]
+      required: [verfuegbar, pin_gesetzt, gesperrt, datenschutz_pin_gesetzt, datenschutz, versuche_uebrig, sperre_nach_sekunden]
       properties:
         verfuegbar: {type: boolean, description: "false ohne Anmeldung"}
         pin_gesetzt: {type: boolean}
         gesperrt: {type: boolean}
+        datenschutz_pin_gesetzt: {type: boolean}
+        datenschutz: {type: boolean, description: "Datenschutzmodus an (datenschutz.md)"}
         versuche_uebrig: {type: integer, minimum: 1, maximum: 5}
         sperre_nach_sekunden: {type: integer, minimum: 1}
 
