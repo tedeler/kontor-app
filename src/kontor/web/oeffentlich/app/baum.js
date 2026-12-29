@@ -1,5 +1,5 @@
 /* Kontor – Kategorienbaum (oberflaeche.md 13.1), Kontextmenü für Konten (8.2), Ziehen (10) und Gesten (16.4). */
-import { aktion, api, baumFolge, betragEl, betragText, datumText, h, kontoNach, kontoPfad, melde, oberflaeche, stamm } from "./kern.js";
+import { aktion, api, baumFolge, betragEl, betragText, datumText, h, istVerdeckt, kontoNach, kontoPfad, melde, oberflaeche, stamm } from "./kern.js";
 import { kategorienZusammenfuehren, kontextmenue, kontoDialog, kontoEinstellungen, kontoLoeschen, menuePosition,
   zielAuswahl } from "./ui.js";
 
@@ -238,7 +238,7 @@ function verlaufEl(verlauf, abschnitte) {
   svg.setAttribute("class", "kat-verlauf");
   svg.setAttribute("viewBox", "0 0 66 20");
   svg.setAttribute("aria-hidden", "true");
-  if (!verlauf || !verlauf.some((w) => w !== 0)) { svg.classList.add("leer"); return svg; }
+  if (!verlauf || !verlauf.some((w) => w !== 0) || verlauf.some(istVerdeckt)) { svg.classList.add("leer"); return svg; }
   const werte = [0, ...verlauf];   // Beginn des Zeitraums
   const max = Math.max(...werte);
   const min = Math.min(...werte);

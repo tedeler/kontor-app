@@ -5745,3 +5745,19 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
   ohne Rollen erreichbar.
 - Am Desktop dasselbe über die rechte Maustaste auf der Linie, wie sonst in der App.
 - **Tests:** `tests/test_browser_optik.py::test_monat_oeffnet_das_kontoblatt_mit_filter`.
+
+## D-367 Datenschutzmodus (`datenschutz-modus`, 2026-12-29, ergänzt D-345 und D-351)
+
+- **Vorgabe (Auftraggeber):** ein Modus ohne Kontostände, mit eigener PIN. Geschützte Bereiche verschwimmen, ein Klick darauf fragt nach
+  der PIN für die volle Anzeige. Verdeckt sind Kontostände und Einnahmen, Ausgaben bleiben lesbar. Der Server hält die Zahlen zurück.
+  Ansehen und Zuordnen gehen. Hinein über die zweite PIN auf der Sperrseite oder einen Knopf.
+- **Positivliste statt Schwärzen von allem:** Ein Endpunkt, den niemand geprüft hat, ist gesperrt. Ein vergessener Fall zeigt so eine
+  gesperrte Fläche und nicht den Kontostand.
+- **Text `verdeckt` statt `null`:** `null` wird in Summen zu 0 und sähe wie ein echter Betrag aus.
+- **Der Knopf braucht keine Datenschutz-PIN,** wohl aber eine Sperr-PIN. Ohne sie gäbe es keinen Rückweg außer dem Passwort.
+- **Zuordnen mit Einschränkung:** Ein Gehalt auf einer Ausgaben-Kategorie ließe sich an deren Summe ablesen; das braucht die volle Anzeige.
+- Rücknehmen lassen sich nur Änderungen seit dem Eintritt (`datenschutz_ab`), aus demselben Grund.
+- **Berichte:** Monat, Trends und Preise handeln von Ausgaben und bleiben. Alle übrigen vermischen Einnahmen oder Stände mit dem
+  Rest und sind als Ganzes verdeckt.
+- **Tests:** `tests/core/test_datenschutz.py`, `tests/test_datenschutz_eigen.py` (zwei Bestände, die sich nur in geschützten Beträgen
+  unterscheiden, geben im Modus gleiche Antworten), `tests/test_browser_datenschutz.py`; angepasst `tests/test_geraete_pin_eigen.py`.

@@ -1,5 +1,5 @@
 /* Mail-Blatt: abgerufene Mails und ihre Zuordnung zu erwarteten Zahlungen und Buchungen. */
-import { BESTAND, abfrage, aktion, api, betragEl, datumText, h, kontoNach, nameAnzeige, oberflaeche, zeitEl, zeitText } from "./kern.js";
+import { BESTAND, abfrage, aktion, api, betragEl, datumText, geschuetzteFlaeche, h, istDatenschutz, kontoNach, nameAnzeige, oberflaeche, zeitEl, zeitText } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
 
 const GRUND = { bestellung: "Bestellung", paypal: "PayPal", rueckerstattung: "Rückerstattung", manuell: "Manuell" };
@@ -112,6 +112,7 @@ export async function mailSeite(seite, _param, suche) {
       zeichnen();
       if (fokus) fokusZeile();
     } catch (e) {
+      if (istDatenschutz(e)) { standEl.textContent = ""; listeEl.replaceChildren(geschuetzteFlaeche()); return; }   // D-367
       standEl.textContent = e.message || "Die Mails konnten nicht geladen werden.";
       standEl.className = "mail-stand fehler";
       listeEl.replaceChildren(h("p", { class: "leer" }, "Die Liste ist leer, weil der Abruf der Seite fehlschlug."));

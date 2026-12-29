@@ -92,7 +92,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `src/kontor/umbuchung.py` | Sammelbranch sammel4 (D-242): Zuordnung von Hand auf Kategorie oder Bestandskonto (`zuordnen`, `mehrfach`, `gegenbuchungen`) hinter `PUT /api/buchungen/{id}/kategorie`; beim Bestandskonto Umbuchung, passende Gegenseite des Zielkontos wird zusammengeführt |
 | `src/kontor/ausgleich.py` | Feature ausgleich-aufraeumen (D-280, kontostand.md 5): Ausgleichsbuchungen des Saldoabgleichs, die sich innerhalb von sieben Tagen aufheben – `gegenstueck` (beim Abruf), `aufraeumen`/`altbestand_aufraeumen`, `paare`, `zusammenfuehren`, `getrennt_lassen` (Betriebszustand in `meta`); Fenster `ausgleichDialog` in `app/haupt.js` |
 | `src/kontor/kompression.py` | D-255: zlib für Mail-Dokumente und Rohfassungen im Mail-Spiegel (`packen`, `entpacken`; Verfahren `zlib`, `''`, `NULL` = Altbestand) |
-| `src/kontor/db.py` | SQLite-Schema (Version 23; `mails_packen` und `verkleinern` beim Start, D-255), WAL, Migration früherer Versionen ohne Datenverlust, Verbindungen, `checkpoint` |
+| `src/kontor/datenschutz.py` | Feature datenschutz-modus (D-367): Positivliste, Prüfung und Schwärzung im Datenschutzmodus, angewandt in `endpunkt` (`app.py`); Zustand in `geraetesperre.py` |
+| `src/kontor/db.py` | SQLite-Schema (Version 24; `mails_packen` und `verkleinern` beim Start, D-255), WAL, Migration früherer Versionen ohne Datenverlust, Verbindungen, `checkpoint` |
 | `src/kontor/geheimnisse.py` | M6: verschlüsselter Geheimnisspeicher (AES-256-GCM, Schlüssel aus systemd-creds oder Schlüsseldatei), `verwaiste_entfernen` |
 | `src/kontor/mail.py` | M6: Postfächer (Buchbestand), Betriebszustand, OAuth2 mit PKCE, `zugang` (Token-Erneuerung, Ablauf, Widerruf), paralleler Abruf, Spiegel |
 | `src/kontor/zustellung.py` | M6: Zustellung der Benachrichtigungen über das Benachrichtigungs-Plugin (erster Versuch, Wiederholung, Status) |
@@ -416,6 +417,14 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   Bestätigung des Servers, nie im Fehlerzweig. `serverKontakt.zeit` (`kern.js`) zählt nur erfolgreiche Antworten außer
   `/api/geraet…`. Der Merker `kontor.geraet` (nur `pin`, `frist`) wird in `haupt.js` geschrieben und in `thema.js`
   gelesen; beide Stellen zusammen ändern.
+
+## Hinweise zum Datenschutzmodus (Feature `datenschutz-modus`, D-367)
+
+- `datenschutz.FREIGABEN` ist eine Positivliste: Ein neuer Endpunkt ist im Modus gesperrt, bis er dort mit Schwärzung (und bei
+  Schreibzugriffen mit Prüfung) steht. Neue Felder mit Kontoständen oder Einnahmen in einer freigegebenen Antwort dort verdecken; der
+  Vergleich in `tests/test_datenschutz_eigen.py` findet Lücken, soweit die Demodaten das Feld füllen.
+- Oberfläche: Beträge nur über `betragEl`/`betragText` zeigen; wer damit rechnet oder zeichnet, prüft `istVerdeckt`. Einen gesperrten
+  Bereich zeigt `geschuetzteFlaeche()`, `fehlerMelden` fragt bei `datenschutz_gesperrt` nach der Sperr-PIN.
 
 ## Codequalität vor jedem Meilenstein
 

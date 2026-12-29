@@ -6,7 +6,7 @@
  *
  * Alle Bereiche werden einmal aufgebaut; gezeigt wird genau einer (`hidden` an den übrigen). Der gewählte Bereich
  * steht im Abfrageteil (`/einstellungen?bereich=bank`), damit die Einstellungen ein einziger Tab bleiben. */
-import { abfrage, aktion, anmeldung, api, erfolgsmeldung, h, melde, oberflaeche, passt, tid, zeitText } from "./kern.js";
+import { abfrage, aktion, anmeldung, api, erfolgsmeldung, fehlerMelden, h, melde, oberflaeche, passt, tid, zeitText } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
 import { layoutZuruecksetzen } from "./konto.js";
 import { paperlessAbschnitt, paperlessStand } from "./paperless.js";
@@ -43,6 +43,7 @@ const VERZEICHNIS = [
   ["sicherheit", "passwort", "Passwort ändern", "login kennwort anmeldung"],
   ["sicherheit", "abmelden", "Abmelden", "logout ausloggen sitzung"],
   ["sicherheit", "geraete-pin", "Sperr-PIN für dieses Gerät", "handy sperre pin vier ziffern bildschirmsperre hintergrund code"],
+  ["sicherheit", "datenschutz-pin", "Datenschutzmodus", "kontostand einnahmen gehalt verbergen verdecken verschwommen unscharf privat zweite pin"],
   ["sicherheit", "schutz", "Schutz der Geheimnisse", "verschluesselung sperren entsperren gemerkte pin login-passwort"],
   ["daten", "sicherungspunkte", "Sicherungspunkte (stündlich, zurück und vorwärts)", "backup wiederherstellen rollback restore stündlich zeitpunkt"],
   ["daten", "share", "Sicherung auf einem Share (SMB, NAS)", "smb nas netzlaufwerk freigabe netzwerk samba fritzbox kopie extern zweites geraet"],
@@ -371,7 +372,7 @@ function sicherheit(schutz, kontext, geraet) {
           catch (e) { melde("fehler", e.message); } finally { alt.value = ""; neu.value = ""; }
         } })),
       h("div", { class: "knopf-leiste", "data-einstellung": "abmelden" }, knopf("Abmelden", { tid: "abmelden", onclick: () => kontext.abmelden() }))));
-    if (geraet && geraet.verfuegbar) teile.push(geraetePinAbschnitt(geraet));
+    if (geraet && geraet.verfuegbar) teile.push(geraetePinAbschnitt(geraet), datenschutzAbschnitt(geraet));
   } else {
     teile.push(abschnitt("Anmeldung", h("p", null, "Diese Instanz läuft ohne Anmeldung.")));
   }
@@ -379,11 +380,39 @@ function sicherheit(schutz, kontext, geraet) {
   return teile;
 }
 
+const ziffern = (tidName) => h("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4",
+  autocomplete: "off", tid: tidName, class: "pin-feld" });
+
+/* D-367: Datenschutzmodus mit eigener PIN (datenschutz.md) */
+function datenschutzAbschnitt(st) {
+  const neu = ziffern("datenschutz-pin-neu");
+  const wieder = ziffern("datenschutz-pin-wiederholen");
+  const senden = (methode, koerper, text) => async () => {
+    try { await api(methode, "/api/geraet/datenschutz-pin", koerper); melde("erfolg", text); await oberflaeche.neuLaden(); }
+    catch (e) { fehlerMelden(e); }
+  };
+  const festlegen = knopf(st.datenschutz_pin_gesetzt ? "PIN ändern" : "PIN festlegen", { tid: "datenschutz-pin-festlegen",
+    class: "knopf knopf-haupt", disabled: !st.pin_gesetzt, onclick: async () => {
+      const a = neu.value, b = wieder.value;
+      neu.value = ""; wieder.value = "";
+      if (!/^[0-9]{4}$/.test(a)) { melde("fehler", "Die Datenschutz-PIN besteht aus genau vier Ziffern."); return; }
+      if (a !== b) { melde("fehler", "Die beiden Eingaben stimmen nicht überein."); return; }
+      await senden("PUT", { pin: a }, "Datenschutz-PIN festgelegt.")();
+    } });
+  return h("section", { class: "karte", "data-einstellung": "datenschutz-pin" }, h("h3", null, "Datenschutzmodus"),
+    h("p", null, "Kontostände und Einnahmen sind verschwommen, Ausgaben bleiben lesbar. Zuordnen geht, Einstellungen, Löschen und Export nicht."),
+    h("p", { tid: "datenschutz-pin-status", "data-gesetzt": st.datenschutz_pin_gesetzt ? "ja" : "nein" }, !st.pin_gesetzt
+      ? "Lege zuerst die Sperr-PIN fest. Sie führt zurück zur vollen Anzeige."
+      : st.datenschutz_pin_gesetzt ? "Eingerichtet. Diese PIN öffnet Kontor auf der Sperrseite im Datenschutzmodus, die Sperr-PIN mit voller Anzeige."
+        : "Mit einer eigenen PIN öffnest du Kontor auf der Sperrseite gleich im Datenschutzmodus. Der Knopf mit dem Auge oben geht auch ohne sie."),
+    st.pin_gesetzt ? h("div", { class: "formular-zeile" }, feld(st.datenschutz_pin_gesetzt ? "Neue PIN" : "PIN (4 Ziffern)", neu), feld("PIN wiederholen", wieder)) : null,
+    h("div", { class: "knopf-leiste" }, festlegen, st.datenschutz_pin_gesetzt ? knopf("PIN entfernen", { tid: "datenschutz-pin-entfernen",
+      class: "knopf knopf-gefahr", onclick: senden("DELETE", undefined, "Datenschutz-PIN entfernt.") }) : null));
+}
+
 /* D-345: Sperr-PIN für dieses Gerät (vier Ziffern, vom Server geprüft) */
 function geraetePinAbschnitt(st) {
   const minuten = Math.round(st.sperre_nach_sekunden / 60);
-  const ziffern = (tidName) => h("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4",
-    autocomplete: "off", tid: tidName, class: "pin-feld" });
   const neu = ziffern("geraete-pin-neu");
   const wieder = ziffern("geraete-pin-wiederholen");
   const festlegen = knopf(st.pin_gesetzt ? "PIN ändern" : "PIN festlegen", { tid: "geraete-pin-festlegen", class: "knopf knopf-haupt",

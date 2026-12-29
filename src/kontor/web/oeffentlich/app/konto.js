@@ -2,7 +2,7 @@
  * Inline-Bearbeitung, Kontextmenü, Drag and Drop auf Kategorien, Panels (15) und Gesten (16.4). */
 import { sym,
   BESTAND, STATUS_TEXT, abfrage, aktion, anhaengen, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
-  datumText, fehlerMelden, h, kategorien, klasse,
+  datumText, fehlerMelden, h, istDatenschutz, istVerdeckt, kategorien, klasse,
   kontoNach, ausdruckPfad, kontoPfad, melde, nameAnzeige, neueId, oberflaeche, ohnePersonText, PERSONEN, personBestaetigt, personFarbe, personLesen, personTag, personVonTag, pfadVon,
   rueckgaengig, stamm, stapelStand, tagHolen, tid, vorzeichen, zeitText,
 } from "./kern.js";
@@ -158,8 +158,8 @@ function periodenBilanz(buchungen) {
   let eingang = 0;
   let ausgang = 0;
   for (const b of buchungen) {
-    const c = b.betrag || 0;
-    if (c > 0) eingang += c;
+    const c = istVerdeckt(b.betrag) ? NaN : b.betrag || 0;   // D-367: verdeckt sind nur Eingänge
+    if (!(c <= 0)) eingang += c;
     else if (c < 0) ausgang += c;
   }
   return { eingang, ausgang, summe: eingang + ausgang, anzahl: buchungen.length };
@@ -369,6 +369,7 @@ const BETRAG_TEILE = [["tilgung", "Tilgung", "Mindert die Schulden: Rückzahlung
   ["belastung", "Belastung", "Erhöht die Schulden: Kartenzahlung, Auszahlung, Zinsen"]];
 
 function betragTeile(cent) {
+  if (istVerdeckt(cent)) return betragEl("span", cent);
   return BETRAG_TEILE.map(([teil]) => {
     const hier = teil === "belastung" ? cent > 0 : cent < 0;
     return h("span", { class: `betrag-teil betrag-${teil}`, "data-teil": teil }, hier ? betragText(Math.abs(cent)) : "");
@@ -796,7 +797,16 @@ class Kontoansicht {
     // Gruppiert lädt die Liste die ganze Filtermenge, damit Eingang, Ausgang und Summe einer Periode vollständig sind.
     // Die weiteren Seiten laufen parallel; ohne Gruppierung bleibt es beim seitenweisen Nachladen.
     const bis = this.gruppierung ? 100000 : this.seiten;
-    const erste = await api("GET", "/api/buchungen" + abfrage({ ...basis, seite: 1 }));
+    const erste = await api("GET", "/api/buchungen" + abfrage({ ...basis, seite: 1 })).catch((e) => {
+      // D-367: Betrag als Filter oder Sortierung ist im Datenschutzmodus gesperrt; die Ansicht kehrt zur letzten gültigen zurück
+      if (istDatenschutz(e) && this.gueltig && nr === this.ladeNr) {
+        this.filter = this.gueltig;
+        this.urlSchreiben();
+        this.listeZeichnen();
+      }
+      throw e;
+    });
+    if (nr === this.ladeNr) this.gueltig = this.filter;
     // D-322: laufende Summe je Eintrag (vom Server, unabhängig von den Filtern)
     const mitSaldo = (s) => s.eintraege.map((b, i) => Object.assign(b, { saldo: s.salden ? s.salden[i] : null }));
     eintraege.push(...mitSaldo(erste));
@@ -821,7 +831,7 @@ class Kontoansicht {
     }
     for (const b of eintraege) if (erstattungen.has(b.id)) b.erstattungen = erstattungen.get(b.id);
     if (nr !== this.ladeNr) return;
-    if (vz < 0) for (const b of eintraege) { b.betrag = -(b.betrag || 0); if (b.saldo !== null) b.saldo = -b.saldo; }
+    if (vz < 0) for (const b of eintraege) { b.betrag = istVerdeckt(b.betrag) ? NaN : -(b.betrag || 0); if (b.saldo !== null) b.saldo = -b.saldo; }
     summe *= vz;
     this.vz = vz;
     // D-299: gleiche Abfrage (nur Daten geändert) – fällt die Markierung heraus, rückt die Buchung darunter nach
@@ -2105,7 +2115,8 @@ class Kontoansicht {
     this.anzahlEl.dataset.anzahl = String(this.gesamt);
     this.anzahlEl.textContent = this.gesamt === 1 ? "1 Buchung" : `${this.gesamt} Buchungen`;
     this.summeEl.dataset.betrag = String(this.summe);
-    this.summeEl.textContent = betragEl("span", this.summe).textContent;
+    if (istVerdeckt(this.summe)) this.summeEl.replaceChildren(betragEl("span", this.summe));
+    else this.summeEl.textContent = betragText(this.summe);
     this.leerEl.hidden = this.gesamt !== 0;
     this.mehrEl.hidden = this.eintraege.length >= this.gesamt;
     this.filterZahl.dataset.anzahl = String(this.filterAnzahl());
@@ -2240,7 +2251,7 @@ class Kontoansicht {
         "data-betrag": String(b.betrag) }, betragTeile(b.betrag))
       : betragEl("div", b.betrag, { role: "gridcell", class: "zelle zelle-betrag", "data-feld": "betrag" }),
     // D-322: Stand nach dieser Buchung; fehlt er (noch nicht vom Server bestätigt), bleibt die Zelle leer
-    typeof b.saldo === "number" ? betragEl("div", b.saldo, { role: "gridcell", class: "zelle zelle-saldo", "data-feld": "saldo" })
+    typeof b.saldo === "number" || istVerdeckt(b.saldo) ? betragEl("div", b.saldo, { role: "gridcell", class: "zelle zelle-saldo", "data-feld": "saldo" })
       : h("div", { role: "gridcell", class: "zelle zelle-saldo", "data-feld": "saldo" }));
     const bestaetigtVon = b.tags.map((t) => personVonTag(t.name)).filter(Boolean);
     if (bestaetigtVon.length) zeile.dataset.bestaetigt = bestaetigtVon.join(" ");
@@ -2408,7 +2419,7 @@ class Kontoansicht {
     for (const b of this.eintraege) {
       if (!this.auswahl.has(b.id)) continue;
       n += 1;
-      const c = b.betrag || 0;
+      const c = istVerdeckt(b.betrag) ? NaN : b.betrag || 0;
       if (c < 0) aus += c; else ein += c;
     }
     this.auswahlSummenEl.hidden = n === 0;

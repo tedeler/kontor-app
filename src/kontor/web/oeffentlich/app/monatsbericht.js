@@ -1,5 +1,5 @@
 /* Monatsbericht (Feature monatsbericht, D-206): Ausgaben eines Monats rein statistisch. Liest nur GET /api/berichte/monat. */
-import { aktion, api, betragEl, betragText, datumText, h, oberflaeche, stamm, tagHolen } from "./kern.js";
+import { aktion, api, betragEl, betragText, datumText, geschuetzteFlaeche, h, istVerdeckt, oberflaeche, stamm, tagHolen } from "./kern.js";
 import { centAchse, plotlyLayout } from "./seiten.js";
 import {
   MONATE_KURZ, MONAT_MUSTER, RHYTHMUS, WOCHENTAGE, WOCHENTAGE_KURZ, abweichung, balken, berichtRahmen, diagrammEl, empfName, euroKurz,
@@ -23,7 +23,7 @@ function kacheln(b) {
   const zumTag = b.laufend ? " am selben Tag" : "";
   const aus = [kachel("mb-kachel-ausgaben", "Ausgaben", betragEl("span", kz.ausgaben),
     abweichung(kz.ausgaben, vor, `im Vormonat${zumTag}`), abweichung(kz.ausgaben, schnitt, `im Schnitt${zumTag}`),
-    kz.erstattungen ? h("span", null, `darin ${betragText(kz.erstattungen)} Erstattungen verrechnet`) : null)];
+    kz.erstattungen && !istVerdeckt(kz.erstattungen) ? h("span", null, `darin ${betragText(kz.erstattungen)} Erstattungen verrechnet`) : null)];
   if (b.prognose) {
     const p = b.prognose;
     aus.push(kachel("mb-kachel-prognose", "Hochrechnung zum Monatsende", betragEl("span", p.summe),
@@ -36,7 +36,7 @@ function kacheln(b) {
   }
   aus.push(kachel("mb-kachel-einnahmen", "Einnahmen", betragEl("span", kz.einnahmen)));
   aus.push(kachel("mb-kachel-saldo", "Übrig", betragEl("span", kz.saldo),
-    kz.sparquote_promille === null ? h("span", null, "keine Einnahmen im Monat")
+    istVerdeckt(kz.sparquote_promille) ? null : kz.sparquote_promille === null ? h("span", null, "keine Einnahmen im Monat")
       : h("span", null, `${Math.round(kz.sparquote_promille / 10)} % der Einnahmen`)));
   aus.push(kachel("mb-kachel-buchungen", "Buchungen", String(kz.anzahl),
     kz.anzahl ? h("span", null, `Median ${betragText(kz.median)}`) : null,
@@ -337,7 +337,8 @@ export function monatsberichtSeite(seite, _param, suche) {
           b.zukunft ? null : karteAuffaellig(b, zeigen),
           hatAusgaben ? h("div", { class: "mb-breit" }, karteKalender(b, zeigen)) : null,
           h("div", { class: "mb-breit" }, karte("mb-kontostand", "Kontostand",
-            tief ? `Tiefster Stand ${betragText(tief.betrag)} am ${datumText(tief.datum)}; Anfang ${betragText(b.kontostand.anfang)}, zuletzt ${betragText(b.kontostand.ende)}.` : null, k.kontostand)))];
+            tief ? `Tiefster Stand ${betragText(tief.betrag)} am ${datumText(tief.datum)}; Anfang ${betragText(b.kontostand.anfang)}, zuletzt ${betragText(b.kontostand.ende)}.` : null,
+            istVerdeckt(b.kontostand.ende) ? geschuetzteFlaeche() : k.kontostand)))];
     },
     danach: (b, k) => {
       const heuteMonat = b.heute.slice(0, 7);
@@ -348,7 +349,7 @@ export function monatsberichtSeite(seite, _param, suche) {
           if (liste.length) k.zeigen(`Ausgaben am ${datumText(datum)}`, liste, null);
         }),
         monateZeichnen(k.monate, b, k.farben, (m) => { if (m !== b.monat) k.setzen({ monat: m === heuteMonat ? null : m }); }),
-        kontostandZeichnen(k.kontostand, b, k.farben),
+        istVerdeckt(b.kontostand.ende) ? null : kontostandZeichnen(k.kontostand, b, k.farben),
       ]);
     },
   });
