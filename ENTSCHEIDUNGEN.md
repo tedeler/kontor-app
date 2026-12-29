@@ -5741,5 +5741,7 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
   Monat bewegt haben, statt eines festen Kontos.
 - Der Filter bildet genau das ab, was der Balken zählt: laufender Monat bis heute, ohne Sonderposten. Beides steht als
   gewöhnlicher Filterausdruck im Kontoblatt und lässt sich dort ändern.
+- Der Monatsbericht des Monats steht als erster Eintrag (Wunsch des Auftraggebers): immer da und auch bei vielen Konten
+  ohne Rollen erreichbar.
 - Am Desktop dasselbe über die rechte Maustaste auf der Linie, wie sonst in der App.
 - **Tests:** `tests/test_browser_optik.py::test_monat_oeffnet_das_kontoblatt_mit_filter`.

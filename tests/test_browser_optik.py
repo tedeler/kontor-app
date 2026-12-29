@@ -185,9 +185,11 @@ def test_monat_oeffnet_das_kontoblatt_mit_filter(tmp_path, browser):  # noqa: F8
             expect(tid(page, "start-schritt-monat")).to_have_text("August 2026")   # der Monat ist auch gewählt
             eintraege = menue.get_by_role("menuitem")
             expect(eintraege.first).to_be_visible()
-            namen = [t.split(",")[0] for t in eintraege.all_inner_texts()]
-            assert "Girokonto" in namen and all("August 2026" in t for t in eintraege.all_inner_texts())
-            eintraege.nth(namen.index("Girokonto")).tap()
+            texte = eintraege.all_inner_texts()
+            assert texte[0] == "Monatsbericht August 2026 öffnen"
+            namen = [t.split(",")[0] for t in texte[1:]]
+            assert "Girokonto" in namen and all("August 2026" in t for t in texte)
+            eintraege.nth(1 + namen.index("Girokonto")).tap()
             bereit(page, "konto")
             adresse = urllib.parse.urlsplit(page.url)
             assert adresse.path == f"/konten/{konten['Girokonto']}"
@@ -200,8 +202,20 @@ def test_monat_oeffnet_das_kontoblatt_mit_filter(tmp_path, browser):  # noqa: F8
                 summe += sum(b["betrag"] for b in r["eintraege"])
                 ids |= {b["id"] for b in r["eintraege"]}
             assert summe == soll and kauf not in ids
+            # Monatsbericht des Monats; ein schon offener Bericht wechselt auf den zuletzt gewählten
+            for name, monat in (("August 2026", "2026-08"), ("März 2026", "2026-03")):
+                page.goto(url + "/")
+                bereit(page, "uebersicht")
+                balken = tid(page, "start-schritte").get_by_role("button", name=name)
+                expect(balken).to_be_visible()
+                _lang_druecken(page, balken)
+                with page.expect_response(lambda r, m=monat: "/api/berichte/monat?" in r.url and f"monat={m}" in r.url):
+                    tid(page, "start-monat-bericht").tap()
+                bereit(page, "berichte")
+                abfrage = urllib.parse.parse_qs(urllib.parse.urlsplit(page.url).query)
+                assert (abfrage["art"], abfrage["monat"]) == (["monat"], [monat])
             # Antippen wählt weiter nur aus
-            page.go_back()
+            page.goto(url + "/")
             bereit(page, "uebersicht")
             tid(page, "start-schritte").get_by_role("button", name="Mai 2026").tap()
             expect(tid(page, "start-schritt-monat")).to_have_text("Mai 2026")
@@ -212,6 +226,7 @@ def test_monat_oeffnet_das_kontoblatt_mit_filter(tmp_path, browser):  # noqa: F8
             bild = tid(page, "start-vermoegen").locator("svg[role=img]")
             kasten = bild.bounding_box()
             bild.click(button="right", position={"x": kasten["width"] - 2, "y": kasten["height"] / 2})
+            expect(tid(page, "start-monat-bericht")).to_have_text("Monatsbericht Dezember 2026 öffnen")
             eintrag = tid(page, "kontextmenue").get_by_role("menuitem", name="Girokonto")
             expect(eintrag).to_contain_text("Dezember 2026")
             eintrag.click()

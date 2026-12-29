@@ -3,7 +3,7 @@
  * eine Abfrage fehl, entfällt nur ihre Karte. */
 import { langeBeruehrung } from "./baum.js";
 import { api, betragEl, betragText, datumText, h, oberflaeche, stamm, sym } from "./kern.js";
-import { empfName, mehrzahl, monatPlus, monatText } from "./berichtsteile.js";
+import { berichtAdresse, empfName, mehrzahl, monatPlus, monatText } from "./berichtsteile.js";
 import { kontextmenue, menuePosition } from "./ui.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -23,7 +23,7 @@ const laden = async (k, pfad, zeigen) => {
   try { if (await zeigen(await api("GET", pfad)) === false) k.el.remove(); } catch { k.el.remove(); }
 };
 
-/** D-366: Menü eines Monats im Verlauf: das Kontoblatt der in ihm bewegten Konten, gefiltert auf die Buchungen, die der
+/** D-366: Menü eines Monats im Verlauf: der Monatsbericht und das Kontoblatt der in ihm bewegten Konten, gefiltert auf die Buchungen, die der
  *  Verlauf zählt (laufender Monat bis heute, ohne Sonderposten). Größte Veränderung zuerst. */
 function monatsMenue(b, monat, x, y, ausloeser) {
   const i = b.monate.indexOf(monat);
@@ -32,9 +32,10 @@ function monatsMenue(b, monat, x, y, ausloeser) {
   const zeit = monat === b.heute.slice(0, 7) ? `${monat}-01 .. heute` : monat;
   const tag = b.sonderposten[i].anzahl ? stamm.tags.find((t) => t.name.toLowerCase() === "sonderposten") : null;
   const filter = `datum in ${zeit}${tag ? ` and "${tag.name}" not in tags` : ""}`;
-  kontextmenue(x, y, konten.length ? konten.map((k) => ({ tid: `start-monat-konto-${k.id}`, text: `${k.name}, ${monatText(monat)} öffnen`,
-    tun: () => oberflaeche.gehe(`/konten/${k.id}?filter=${encodeURIComponent(filter)}`) }))
-    : [{ tid: "start-monat-leer", text: `Keine Bewegung im ${monatText(monat)}`, aktiv: false, tun: () => {} }], ausloeser);
+  kontextmenue(x, y, [{ tid: "start-monat-bericht", text: `Monatsbericht ${monatText(monat)} öffnen`,
+    tun: () => oberflaeche.gehe(berichtAdresse("monat", { monat })) },
+  ...konten.map((k) => ({ tid: `start-monat-konto-${k.id}`, text: `${k.name}, ${monatText(monat)} öffnen`,
+    tun: () => oberflaeche.gehe(`/konten/${k.id}?filter=${encodeURIComponent(filter)}`) }))], ausloeser);
 }
 
 /** D-364: Der Verlauf lässt Sonderposten aus. Er endet beim echten Stand; frühere Monate rechnen spätere Sonderposten heraus. */
