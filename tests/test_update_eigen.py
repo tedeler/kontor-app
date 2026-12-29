@@ -3,8 +3,15 @@ Update-Programm mit untergeschobenem Download und Befehlen. Ohne Netz; nur synth
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
+import os
+import pathlib
+import pwd
+import shutil
+import sqlite3
+import tempfile
 
 import pytest
 from fastapi.testclient import TestClient
@@ -16,6 +23,15 @@ from kontor.config import KontorConfig
 from kontor.fehler import KonfigurationsFehler
 
 WHEEL = b"kein echtes Wheel, nur Testbytes"
+
+
+@pytest.fixture(autouse=True)
+def _ohne_benutzerwechsel(monkeypatch):
+    """Auf einem Rechner mit dem Benutzer ``kontor`` gäbe das Update-Programm als root Rechte ab und käme nicht mehr an
+    die Testordner."""
+    def unbekannt(name):
+        raise KeyError(name)
+    monkeypatch.setattr(A.pwd, "getpwnam", unbekannt)
 
 
 def _naechste() -> str:
@@ -200,3 +216,34 @@ def test_ausgelieferte_units():
     assert "-m kontor.aktualisierung ausfuehren --verzeichnis /var/lib/kontor/update" in dienst
     env = b.joinpath("kontor.env").read_text()
     assert "KONTOR_UPDATE_PRUEFEN=1" in env and "KONTOR_UPDATE_VERZEICHNIS=/var/lib/kontor/update" in env
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="nur root kann Rechte abgeben")
+def test_datenbank_wird_nie_als_root_kopiert(monkeypatch):
+    """D-365: Kopieren und Zurückholen laufen mit den Rechten von ``kontor``; ein Verweis, den ein übernommener
+    Webprozess ablegt, trifft so keine fremde Datei."""
+    nutzer = next(p for p in pwd.getpwall() if p.pw_name == "nobody")
+    monkeypatch.setattr(A.pwd, "getpwnam", lambda name: nutzer)   # statt „kontor“
+    ordner = pathlib.Path(tempfile.mkdtemp(prefix="kontor-rechte-"))
+    try:
+        ordner.chmod(0o755)
+        daten = ordner / "var"
+        daten.mkdir()
+        fremd = ordner / "fremd"
+        fremd.write_text("bleibt")
+        with contextlib.closing(sqlite3.connect(daten / "k")) as con:
+            con.execute("CREATE TABLE meta (schluessel, wert)")
+        for p in (daten, daten / "k"):
+            os.chown(p, nutzer.pw_uid, nutzer.pw_gid)
+        stand = A.Datenbankstand(daten / "k")
+        stand.merken()
+        assert (stand.kopie.stat().st_uid, stand.kopie.stat().st_mode & 0o777) == (nutzer.pw_uid, 0o600)
+        (daten / "k").unlink()
+        (daten / "k").symlink_to(fremd)
+        stand.zurueck()
+        assert fremd.read_text() == "bleibt" and (daten / "k").stat().st_uid == nutzer.pw_uid
+        ordner.joinpath("nur-root").mkdir(mode=0o700)
+        with pytest.raises(A.UpdateFehler):
+            A.Datenbankstand(ordner / "nur-root" / "k").merken()
+    finally:
+        shutil.rmtree(ordner)

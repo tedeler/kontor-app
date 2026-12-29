@@ -21,6 +21,15 @@ NEU = versionsinfo.naechste(ALT)
 WHEEL = b"nur Testbytes"
 
 
+@pytest.fixture(autouse=True)
+def _ohne_benutzerwechsel(monkeypatch):
+    """Auf einem Rechner mit dem Benutzer ``kontor`` gäbe das Update-Programm als root Rechte ab und käme nicht mehr an
+    die Testordner."""
+    def unbekannt(name):
+        raise KeyError(name)
+    monkeypatch.setattr(A.pwd, "getpwnam", unbekannt)
+
+
 def _release(version=NEU):
     ma, mi = versionsinfo.zerlegen(version)
     name = f"kontor-{ma}.{mi}-py3-none-any.whl"
