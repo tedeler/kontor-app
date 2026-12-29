@@ -472,12 +472,15 @@ export function melde(art, text, extra) {
     el.append(h("button", { type: "button", class: "meldung-knopf", tid: "meldung-rueckgaengig",
       onclick: () => { el.remove(); rueckgaengig(); } }, "Rückgängig"));
   }
+  if (extra && extra.knopf) {
+    el.append(h("button", { type: "button", class: "meldung-knopf", tid: extra.knopf.tid, onclick: extra.knopf.tun }, extra.knopf.text));
+  }
   el.append(h("button", { type: "button", class: "meldung-knopf", tid: "meldung-schliessen",
     "aria-label": "Meldung schließen", onclick: () => el.remove() }, "×"));
   box.append(el);
   while (box.querySelectorAll('[data-testid="meldung"]').length > MAX_MELDUNGEN) box.firstElementChild.remove();
   const dauer = art === "fehler" ? 10000 : (extra && (extra.link || extra.rueckgaengig)) ? 12000 : 6000;
-  setTimeout(() => el.remove(), dauer);
+  if (!(extra && extra.bleibt)) setTimeout(() => el.remove(), dauer);
   return el;
 }
 

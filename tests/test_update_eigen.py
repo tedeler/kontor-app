@@ -130,7 +130,7 @@ def test_validierung(tmp_path):
 def test_konfiguration_aus_umgebung(tmp_path):
     c = KontorConfig.from_env({"KONTOR_DATENBANK": str(tmp_path / "k"), "KONTOR_UPDATE_PRUEFEN": "1",
                                "KONTOR_UPDATE_INTERVALL_STUNDEN": "6", "KONTOR_UPDATE_VERZEICHNIS": str(tmp_path)})
-    assert (c.update_pruefen, c.update_intervall_stunden, c.update_verzeichnis) == (True, 6, tmp_path)
+    assert (c.update_pruefen, c.update_intervall_minuten, c.update_verzeichnis) == (True, 360, tmp_path)
     with pytest.raises(KonfigurationsFehler):
         KontorConfig.from_env({"KONTOR_DATENBANK": "x", "KONTOR_UPDATE_INTERVALL_STUNDEN": "0"})
     with pytest.raises(KonfigurationsFehler):
@@ -145,6 +145,7 @@ def _programm(tmp_path, release, daten=WHEEL, version=None, befehl_fehler=None):
     verz.mkdir()
     ziel = version or _naechste()
     (verz / A.AUFTRAG).write_text(json.dumps({"version": ziel}))
+    (tmp_path / "venv" / "bin").mkdir(parents=True)
     befehle: list[list[str]] = []
 
     def laden(url):
@@ -154,7 +155,9 @@ def _programm(tmp_path, release, daten=WHEEL, version=None, befehl_fehler=None):
         befehle.append(args)
         if befehl_fehler and befehl_fehler in args:
             raise A.UpdateFehler("Befehl fehlgeschlagen")
-    erg = A.ausfuehren(verz, tmp_path / "venv", "https://api.invalid/latest", laden=laden, befehl=befehl)
+        return "ActiveState=active\nNRestarts=0\n"
+    erg = A.ausfuehren(verz, tmp_path / "venv", "https://api.invalid/latest", tmp_path / "k.sqlite3", laden=laden,
+                       befehl=befehl, gesund=lambda: ziel, warten=lambda s: None)
     assert not (verz / A.AUFTRAG).exists() and not (verz / A.LAEUFT).exists()
     assert json.loads((verz / A.ERGEBNIS).read_text()) == erg
     return erg, befehle
@@ -165,7 +168,7 @@ def test_programm_erfolg(tmp_path):
     assert erg["erfolg"] is True
     assert befehle[0] == ["systemctl", "start", "kontor-sicherung.service"]
     assert befehle[1][0] == str(tmp_path / "venv" / "bin" / "pip") and befehle[1][-1].endswith("-py3-none-any.whl")
-    assert befehle[2] == ["systemctl", "restart", "kontor.service"]
+    assert befehle[2:4] == [["systemctl", "stop", "kontor.service"], ["systemctl", "start", "kontor.service"]]
 
 
 def test_programm_pruefsumme_falsch(tmp_path):

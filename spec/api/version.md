@@ -145,3 +145,23 @@ M13 (E-177).
 - `POST /api/update/installieren` `{version}` → 202: legt den Auftrag für den Update-Dienst ab. 409 `update_mock`,
   `update_nicht_eingerichtet`, `update_laeuft` oder `update_nicht_verfuegbar` (nicht die neueste bekannte Version).
 - Ohne Wirkung auf den Buchbestand, ohne Protokolleintrag.
+
+## 8. Automatische Aktualisierung mit Rückfall (`update-automatisch`, D-365, ergänzt 7)
+
+- Suche 30 Sekunden nach dem Start und alle `KONTOR_UPDATE_INTERVALL_MINUTEN` (5–43200, Vorgabe 5; das frühere
+  `…_INTERVALL_STUNDEN` gilt weiter, Minuten haben Vorrang). `UpdateStatus` nennt `intervall_minuten` statt `intervall_stunden`.
+- `installiert_automatisch` = Suche an, Update-Dienst eingerichtet und `KONTOR_UPDATE_AUTOMATISCH` nicht `0`. Dann legt Kontor
+  für eine neuere Version selbst den Auftrag ab, außer
+  - es läuft ein Bankabruf, eine TAN steht aus oder eine Sicherung wird eingespielt: nächster Versuch beim nächsten Takt;
+  - diese Version wurde zurückgenommen (`letztes_ergebnis.zurueckgenommen`): nie wieder von selbst, von Hand schon;
+  - ihre Installation scheiterte aus anderem Grund vor weniger als einer Stunde.
+- Update-Dienst: Release und Prüfsumme → Sicherung → Kopie des venv → Installation → Kontor anhalten → Kopie der Datenbank
+  (nur für `kontor` lesbar) → starten. Gelungen ist der Start, wenn `GET /api/gesundheit` dreimal im Abstand von drei Sekunden
+  die neue Version nennt. Gescheitert ist er, wenn der Dienst aufgibt, zweimal neu startet oder fünf Minuten vergehen.
+- **Rückfall:** venv zurück; Datenbank zurück, wenn Schemaversion oder Aufbau sich geändert haben, sonst bleibt sie; Start der
+  alten Version. Beide Kopien werden danach gelöscht. Lässt sich die Datenbank nicht zurückholen, bleibt ihre Kopie liegen und
+  Kontor angehalten; die Meldung nennt den Pfad.
+- Scheitert schon die Installation, läuft Kontor ohne Unterbrechung weiter.
+- Ein liegen gebliebenes `laeuft.json` zählt nach 30 Minuten nicht mehr.
+- Oberfläche: Der Abschnitt `ueber-update` nennt die selbsttätige Installation. Nennt der Server eine andere Version als die
+  geladene Seite, erscheint einmal je Version eine bleibende Meldung mit `meldung-neu-laden`.

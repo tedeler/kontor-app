@@ -449,7 +449,13 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     sync.zustellung.vorbereiten()  # M6: neue Benachrichtigungen ausstehend oder „keine“ (benachrichtigungen.md 4.1)
     zustellung = sync.zustellung
     maildienst = sync.mail
-    updates = aktualisierung.UpdateDienst(config)  # D-107: Betriebszustand, nur im Arbeitsspeicher
+
+    def neustart_frei() -> None:
+        """D-365: 409, solange ein Bankabruf läuft, eine TAN aussteht oder eine Sicherung eingespielt wird."""
+        with sync.ohne_lauf():
+            pass
+
+    updates = aktualisierung.UpdateDienst(config, frei=neustart_frei)  # D-107: Betriebszustand, nur im Arbeitsspeicher
     stundenlauf = sicherungspunkte.Stundenlauf(config, sync.jetzt, sync.geheimnisse)
     ablage = paperless.PaperlessDienst(config, sync.geheimnisse, sync.jetzt_text)   # D-357
 

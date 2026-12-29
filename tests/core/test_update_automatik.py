@@ -200,6 +200,21 @@ def test_auch_die_alte_version_startet_nicht(tmp_path):
     assert erg["zurueckgenommen"] is True and "journalctl" in erg["meldung"] and r.version.read_text() == ALT
 
 
+def test_kopie_bleibt_wenn_das_zurueckholen_scheitert(tmp_path, monkeypatch):
+    """Lässt sich die Datenbank nicht zurückholen, ist die Kopie das Einzige, was noch hilft: nie wegräumen, und die
+    alte Version nicht auf den umgebauten Bestand loslassen."""
+    def scheitert(self):
+        raise A.UpdateFehler("kein Platz")
+    monkeypatch.setattr(A.Datenbankstand, "zurueck", scheitert)
+    r = Rechner(tmp_path, startet=(ALT,), migriert=True)
+    erg = A.ausfuehren(r.verz, r.venv, "https://example.invalid/latest", r.db,
+                       laden=lambda url: json.dumps(_release()).encode() if url.endswith("latest") else WHEEL,
+                       befehl=r.befehl, gesund=lambda: r.laeuft, warten=lambda s: None)
+    kopie = tmp_path / "k.sqlite3.vor-update"
+    assert erg["zurueckgenommen"] is True and str(kopie) in erg["meldung"] and r.laeuft is None
+    assert sqlite3.connect(kopie).execute("SELECT * FROM b").fetchall() == [("alt",)]
+
+
 def test_abgebrochener_auftrag_blockiert_nicht_fuer_immer(tmp_path):
     """Nach einem Stromausfall mitten im Update bleibt ``laeuft.json`` liegen."""
     import os

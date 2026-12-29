@@ -131,7 +131,17 @@ function zweigZeile() {
 }
 
 // ------------------------------------------------------------------ Aktualisierung (D-107)
-const UPDATE_ABFRAGE_MS = 60 * 60 * 1000;
+const UPDATE_ABFRAGE_MS = 5 * 60 * 1000;
+let gemeldeteVersion = null;
+
+/** D-365: Kontor hat sich im Hintergrund aktualisiert; diese Seite stammt noch von der alten Version. Nicht von selbst neu
+ *  laden, sonst ginge eine angefangene Eingabe verloren. */
+function neuLadenAnbieten(st) {
+  if (!st || versionKnopf.textContent.trim().endsWith(` ${st.version}`) || gemeldeteVersion === st.version) return;
+  gemeldeteVersion = st.version;
+  melde("hinweis", `Kontor wurde auf Version ${st.version} aktualisiert.`,
+    { bleibt: true, knopf: { tid: "meldung-neu-laden", text: "Neu laden", tun: () => location.reload() } });
+}
 
 /** Punkt am Versionsknopf (und mobil am Menüknopf), wenn eine neuere Version verfügbar ist. */
 function updateAnzeigen(st) {
@@ -144,7 +154,7 @@ function updateAnzeigen(st) {
 }
 
 async function updateLaden() {
-  try { const st = await api("GET", "/api/update"); updateAnzeigen(st); return st; } catch (e) { return null; }
+  try { const st = await api("GET", "/api/update"); updateAnzeigen(st); neuLadenAnbieten(st); return st; } catch (e) { return null; }
 }
 
 function zeitText(iso) {
@@ -179,6 +189,7 @@ function updateBereich(d, info) {
     else text = "Noch nicht nach Aktualisierungen gesucht.";
     if (st.geprueft_um && !st.laeuft) text += ` Zuletzt geprüft: ${zeitText(st.geprueft_um)}.`;
     if (!st.automatisch && !st.laeuft) text += " Automatische Suche abgeschaltet.";
+    if (st.installiert_automatisch && !st.laeuft) text += ` Neue Versionen installiert Kontor selbst (Suche alle ${st.intervall_minuten} Minuten).`;
     if (st.verfuegbar && !st.eingerichtet) text += " Der Update-Dienst ist nicht eingerichtet (siehe README).";
     status.textContent = text;
     if (st.verfuegbar && st.release_url) {
