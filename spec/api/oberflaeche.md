@@ -4123,3 +4123,12 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
 - **Symbole** (`.sym`, `aria-hidden="true"`) statt Emojis; der Name steht im Knopf (`aria-label`) oder daneben. Betroffene Texte:
   `beleg-marke-<id>` enthält nur noch die Anzahl (ab zwei), `erwartung-wiederholung-<id>` nur den Rhythmus.
 - Schriftgrößen und Eckenradien nur aus den Variablen `--t-…` und `--radius…`.
+
+## 71. Vermögen am Handy (`vermoegen-handy`, D-363, ergänzt 70)
+
+- Im Layout `mobil` zeigt `start-vermoegen` statt des Verlaufs `start-schritte`: je Monat eine Schaltfläche mit `data-betrag` =
+  Veränderung von `netto` gegenüber dem Vormonat, höchstens die letzten zwölf, `aria-label` mit Monat und Betrag. Genau eine trägt
+  `aria-pressed="true"`, zuerst der jüngste Monat.
+- `start-schritt-monat` und `start-schritt-betrag` (`data-betrag`) nennen den gewählten Monat; der laufende trägt den Zusatz „bisher“.
+- Mit weniger als zwei Monaten entfallen Verlauf und Schritte. Im Layout `desktop` bleibt der Verlauf aus 70.
+- Karten mit Verweis im Kopf: am Handy steht statt des Textes ein Pfeil, die ganze Kopfzeile ist antippbar.

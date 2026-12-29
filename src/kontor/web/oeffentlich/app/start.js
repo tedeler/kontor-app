@@ -14,7 +14,7 @@ const svg = (tag, attrs, ...kinder) => {
 const karte = (name, titel, verweis, text) => {
   const inhalt = h("div");
   const el = h("section", { class: `karte start-${name}`, tid: `start-${name}`, "data-geladen": "nein" },
-    h("div", { class: "start-kopf" }, h("h2", null, titel), verweis ? h("a", { href: verweis }, text) : null), inhalt);
+    h("div", { class: "start-kopf" }, h("h2", null, titel), verweis ? h("a", { href: verweis }, h("span", null, text), sym("weiter")) : null), inhalt);
   return { el, titel: el.querySelector("h2"), fuellen: (...kinder) => { inhalt.replaceChildren(...kinder.filter(Boolean)); el.dataset.geladen = "ja"; } };
 };
 const laden = async (k, pfad, zeigen) => {
@@ -51,6 +51,35 @@ function verlauf(monate, werte) {
   return h("figure", { class: "start-verlauf" }, rahmen, h("figcaption", null, links, rechts));
 }
 
+/** Am Handy statt der Linie (D-363): je Monat ein Balken mit der Veränderung, höchstens zwölf; Antippen nennt den Betrag. */
+function monatsschritte(monate, werte, heute) {
+  const alle = werte.slice(1).map((w, i) => ({ monat: monate[i + 1], betrag: w - werte[i] })).slice(-12);
+  const oben = Math.max(0, ...alle.map((s) => s.betrag));
+  const unten = Math.max(0, ...alle.map((s) => -s.betrag));
+  const anteil = (betrag) => (Math.abs(betrag) * 100) / (oben + unten || 1);
+  const null_ = oben + unten ? (oben * 100) / (oben + unten) : 100;
+  const name = h("span", { tid: "start-schritt-monat" });
+  const wert = h("strong", { tid: "start-schritt-betrag" });
+  const text = (s) => `${s.betrag > 0 ? "+" : ""}${betragText(s.betrag)}`;
+  const monatName = (s) => monatText(s.monat) + (s.monat === heute.slice(0, 7) ? " bisher" : "");
+  const knoepfe = alle.map((s) => h("button", { type: "button", "data-betrag": String(s.betrag), "aria-label": `${monatName(s)}: ${text(s)}`,
+    class: s.betrag < 0 ? "start-verlust" : null, onclick: () => waehlen(s) },
+  h("span", { class: "start-schritt-feld" }, h("span", { class: "start-schritt", stil: s.betrag < 0
+    ? { top: `${null_}%`, height: `max(3px, ${anteil(s.betrag)}%)` } : { bottom: `${100 - null_}%`, height: `max(3px, ${anteil(s.betrag)}%)` } })),
+  h("span", { class: "start-schritt-kurz" }, monatText(s.monat)[0])));
+  const waehlen = (s) => {
+    knoepfe.forEach((k, i) => k.setAttribute("aria-pressed", alle[i] === s ? "true" : "false"));
+    name.textContent = monatName(s);
+    wert.textContent = text(s);
+    wert.dataset.betrag = String(s.betrag);
+    wert.classList.toggle("negativ", s.betrag < 0);
+  };
+  waehlen(alle[alle.length - 1]);
+  return h("div", { class: "start-schritte", tid: "start-schritte" }, h("p", { "aria-live": "polite" }, name, wert),
+    h("div", { class: "start-schritte-bild", role: "group", "aria-label": "Veränderung je Monat" },
+      h("span", { class: "start-schritte-null", "aria-hidden": "true", stil: { top: `calc((100% - 1.3rem) * ${null_ / 100})` } }), knoepfe));
+}
+
 /** Vermögen: der Betrag steht sofort (Summe der Kontentabelle), der Verlauf folgt. */
 export function vermoegenKarte(summe) {
   const k = karte("vermoegen", "Vermögen abzüglich Schulden", "/berichte?art=vermoegen", "Vermögensbericht");
@@ -62,8 +91,8 @@ export function vermoegenKarte(summe) {
     const mehr = z.veraenderung_12;
     k.fuellen(zahl, h("p", { class: "start-stand" },
       typeof mehr === "number" ? h("span", null, h("strong", null, `${mehr > 0 ? "+" : ""}${betragText(mehr)}`), ` seit ${monatText(z.seit_12)}`) : null,
-      h("span", null, "Guthaben ", betragText(z.vermoegen)), z.schulden ? h("span", null, "Schulden ", betragText(z.schulden)) : null),
-    b.netto.length > 1 ? verlauf(b.monate, b.netto) : null);
+      h("span", { class: "start-bestand" }, "Guthaben ", betragText(z.vermoegen)), z.schulden ? h("span", { class: "start-bestand" }, "Schulden ", betragText(z.schulden)) : null),
+    b.netto.length > 1 ? verlauf(b.monate, b.netto) : null, b.netto.length > 1 ? monatsschritte(b.monate, b.netto, b.heute) : null);
   });
   return k.el;
 }

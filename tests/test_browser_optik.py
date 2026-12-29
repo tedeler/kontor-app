@@ -67,3 +67,51 @@ def test_kontextmenue_bleibt_in_niedrigen_fenstern_erreichbar(tmp_path, browser)
         letzter.scroll_into_view_if_needed()
         kasten = letzter.bounding_box()
         assert kasten["y"] >= 0 and kasten["y"] + kasten["height"] <= 560
+
+
+def test_vermoegen_am_handy_als_monatsschritte(tmp_path, browser):  # noqa: F811
+    """D-363: Am Handy zeigt die Karte je Monat die Veränderung statt der Linie; Antippen nennt den Betrag."""
+    with _demo(tmp_path) as url:
+        netto = _get(url + "/api/berichte/vermoegen")["netto"]
+        soll = [b - a for a, b in zip(netto, netto[1:])][-12:]
+        with seite(browser, url, person="Anna", **HANDY) as page:
+            page.goto(url + "/")
+            bereit(page, "uebersicht")
+            karte = tid(page, "start-vermoegen")
+            expect(karte).to_have_attribute("data-geladen", "ja")
+            expect(karte.locator("svg[role=img]")).to_be_hidden()
+            knoepfe = tid(page, "start-schritte").get_by_role("button")
+            expect(knoepfe).to_have_count(12)
+            assert [int(k.get_attribute("data-betrag")) for k in knoepfe.all()] == soll
+            wert = tid(page, "start-schritt-betrag")
+            expect(wert).to_have_attribute("data-betrag", str(soll[-1]))  # zuerst der laufende Monat
+            expect(tid(page, "start-schritt-monat")).to_have_text("Dezember 2026 bisher")
+            knoepfe.nth(4).tap()
+            expect(knoepfe.nth(4)).to_have_attribute("aria-pressed", "true")
+            expect(page.locator('[data-testid="start-schritte"] [aria-pressed="true"]')).to_have_count(1)
+            expect(wert).to_have_attribute("data-betrag", str(soll[4]))
+            expect(tid(page, "start-schritt-monat")).to_have_text("Mai 2026")
+            # Gewinne über, Verluste unter der Nulllinie; nichts läuft in die Monatsbuchstaben
+            null = tid(page, "start-schritte").locator(".start-schritte-null").bounding_box()["y"]
+            for knopf, betrag in zip(knoepfe.all(), soll):
+                b, k = knopf.locator(".start-schritt").bounding_box(), knopf.locator(".start-schritt-kurz").bounding_box()
+                assert (b["y"] >= null - 1) if betrag < 0 else (b["y"] + b["height"] <= null + 2)
+                assert b["y"] + b["height"] <= k["y"] + 1
+                assert knopf.bounding_box()["width"] >= 24
+            # zwischen den Balken bleibt Luft, und der letzte endet in der Karte
+            balken = [k.locator(".start-schritt").bounding_box() for k in knoepfe.all()]
+            assert all(b["x"] - (a["x"] + a["width"]) >= 3 for a, b in zip(balken, balken[1:]))
+            farben = {k.locator(".start-schritt").evaluate("(e) => getComputedStyle(e).backgroundColor")
+                      for k, betrag in zip(knoepfe.all(), soll) if betrag < 0}
+            gewinn = knoepfe.nth(0).locator(".start-schritt").evaluate("(e) => getComputedStyle(e).backgroundColor")
+            assert farben and gewinn not in farben  # Verluste haben eine eigene Farbe
+            rahmen = tid(page, "start-schritte").bounding_box()
+            assert balken[-1]["x"] + balken[-1]["width"] <= rahmen["x"] + rahmen["width"]
+            karte.get_by_role("link", name="Vermögensbericht").tap()
+            bereit(page, "berichte")
+            assert page.url.endswith("/berichte?art=vermoegen")
+        with seite(browser, url, person="Anna", **DESKTOP) as page:
+            page.goto(url + "/")
+            bereit(page, "uebersicht")
+            expect(tid(page, "start-vermoegen").locator("svg[role=img]")).to_be_visible()
+            expect(tid(page, "start-schritte")).to_be_hidden()
