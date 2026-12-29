@@ -93,6 +93,17 @@ def test_takt_nach_fehlschlag(tmp_path, zurueck, version, minuten, erwartet):
         assert d.installieren(NEU)["laeuft"] is True
 
 
+@pytest.mark.parametrize("zweig", [None, "feature/x"])
+def test_seite_nennt_ihre_version_auch_auf_einem_branch(tmp_path, monkeypatch, zweig):
+    """Auf einem Branch steht am Knopf „Über“ statt der Version; der Vergleich mit dem Server darf daran nicht hängen."""
+    from fastapi.testclient import TestClient
+
+    from kontor.app import create_app
+    monkeypatch.setattr(versionsinfo, "zweig", lambda: zweig)
+    seite = TestClient(create_app(KontorConfig(datenbank=tmp_path / "k.sqlite3"))).get("/").text
+    assert seite.count(f'data-version="{ALT}"') == 1
+
+
 def test_konfiguration():
     def aus(**env):
         return KontorConfig.from_env({"KONTOR_DATENBANK": "x", **env})

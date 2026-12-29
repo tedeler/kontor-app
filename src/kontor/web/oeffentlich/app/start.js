@@ -1,8 +1,10 @@
 /* Kontor – Karten der Startseite (Feature optik, D-362): Vermögen, laufender Monat, nächste Zahlungen, offene Zuordnung.
  * Nur lesend, aus bestehenden Abfragen. Die Karten füllen sich nach der Kontentabelle und halten ihren Platz frei; schlägt
  * eine Abfrage fehl, entfällt nur ihre Karte. */
-import { api, betragEl, betragText, datumText, h, sym } from "./kern.js";
-import { empfName, mehrzahl, monatPlus, monatText } from "./berichtsteile.js";
+import { langeBeruehrung } from "./baum.js";
+import { api, betragEl, betragText, datumText, h, oberflaeche, stamm, sym } from "./kern.js";
+import { berichtAdresse, empfName, mehrzahl, monatPlus, monatText } from "./berichtsteile.js";
+import { kontextmenue, menuePosition } from "./ui.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const svg = (tag, attrs, ...kinder) => {
@@ -20,6 +22,21 @@ const karte = (name, titel, verweis, text) => {
 const laden = async (k, pfad, zeigen) => {
   try { if (await zeigen(await api("GET", pfad)) === false) k.el.remove(); } catch { k.el.remove(); }
 };
+
+/** D-366: Menü eines Monats im Verlauf: der Monatsbericht und das Kontoblatt der in ihm bewegten Konten, gefiltert auf die Buchungen, die der
+ *  Verlauf zählt (laufender Monat bis heute, ohne Sonderposten). Größte Veränderung zuerst. */
+function monatsMenue(b, monat, x, y, ausloeser) {
+  const i = b.monate.indexOf(monat);
+  const bewegt = (k) => (i > 0 ? Math.abs(k.werte[i] - k.werte[i - 1]) : 1);
+  const konten = b.konten.filter(bewegt).sort((a, c) => bewegt(c) - bewegt(a));
+  const zeit = monat === b.heute.slice(0, 7) ? `${monat}-01 .. heute` : monat;
+  const tag = b.sonderposten[i].anzahl ? stamm.tags.find((t) => t.name.toLowerCase() === "sonderposten") : null;
+  const filter = `datum in ${zeit}${tag ? ` and "${tag.name}" not in tags` : ""}`;
+  kontextmenue(x, y, [{ tid: "start-monat-bericht", text: `Monatsbericht ${monatText(monat)} öffnen`,
+    tun: () => oberflaeche.gehe(berichtAdresse("monat", { monat })) },
+  ...konten.map((k) => ({ tid: `start-monat-konto-${k.id}`, text: `${k.name}, ${monatText(monat)} öffnen`,
+    tun: () => oberflaeche.gehe(`/konten/${k.id}?filter=${encodeURIComponent(filter)}`) }))], ausloeser);
+}
 
 /** D-364: Der Verlauf lässt Sonderposten aus. Er endet beim echten Stand; frühere Monate rechnen spätere Sonderposten heraus. */
 function ohneSonderposten(werte, sonder) {
@@ -39,7 +56,8 @@ function sonderHinweis(sonder) {
 }
 
 /** Verlauf als Fläche; Zeigen oder Antippen nennt den Monat und seinen Stand. */
-function verlauf(monate, werte, sonder) {
+function verlauf(b, werte) {
+  const { monate, sonderposten: sonder } = b;
   const oben = Math.max(...werte);
   const spanne = oben - Math.min(...werte) || 1;
   const x = (i) => (i * 100) / (werte.length - 1);
@@ -53,6 +71,10 @@ function verlauf(monate, werte, sonder) {
   const links = h("span");
   const rechts = h("span");
   const rahmen = h("div", { stil: { position: "relative" } }, bild, punkt);
+  const stelle = (e) => {
+    const r = rahmen.getBoundingClientRect();
+    return Math.max(0, Math.min(werte.length - 1, Math.round(((e.clientX - r.left) / r.width) * (werte.length - 1))));
+  };
   const setzen = (i) => {
     punkt.style.left = `${x(i)}%`;
     punkt.style.top = `${y(werte[i])}%`;
@@ -60,16 +82,18 @@ function verlauf(monate, werte, sonder) {
   };
   links.textContent = `${monatText(monate[0])}: ${betragText(werte[0])}`;
   setzen(werte.length - 1);
-  rahmen.addEventListener("pointermove", (e) => {
-    const r = rahmen.getBoundingClientRect();
-    setzen(Math.max(0, Math.min(werte.length - 1, Math.round(((e.clientX - r.left) / r.width) * (werte.length - 1)))));
+  rahmen.addEventListener("pointermove", (e) => setzen(stelle(e)));
+  rahmen.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    monatsMenue(b, monate[stelle(e)], e.clientX, e.clientY, null);
   });
   rahmen.addEventListener("pointerleave", () => setzen(werte.length - 1));
   return h("figure", { class: "start-verlauf" }, rahmen, h("figcaption", null, links, rechts), sonderHinweis(sonder.slice(1)));
 }
 
 /** Am Handy statt der Linie (D-363): je Monat ein Balken mit der Veränderung, höchstens zwölf; Antippen nennt den Betrag. */
-function monatsschritte(monate, werte, heute, sonder) {
+function monatsschritte(b, werte) {
+  const { monate, heute, sonderposten: sonder } = b;
   const alle = werte.slice(1).map((w, i) => ({ monat: monate[i + 1], betrag: w - werte[i] })).slice(-12);
   const oben = Math.max(0, ...alle.map((s) => s.betrag));
   const unten = Math.max(0, ...alle.map((s) => -s.betrag));
@@ -92,9 +116,18 @@ function monatsschritte(monate, werte, heute, sonder) {
     wert.classList.toggle("negativ", s.betrag < 0);
   };
   waehlen(alle[alle.length - 1]);
-  return h("div", { class: "start-schritte", tid: "start-schritte" }, h("p", { "aria-live": "polite" }, name, wert),
+  const menue = (knopf, x, y) => {
+    const s = alle[knoepfe.indexOf(knopf)];
+    waehlen(s);
+    monatsMenue(b, s.monat, x, y, knopf);
+  };
+  const teil = h("div", { class: "start-schritte", tid: "start-schritte" }, h("p", { "aria-live": "polite" }, name, wert),
     h("div", { class: "start-schritte-bild", role: "group", "aria-label": "Veränderung je Monat" },
       h("span", { class: "start-schritte-null", "aria-hidden": "true", stil: { top: `calc((100% - 1.3rem) * ${null_ / 100})` } }), knoepfe), sonderHinweis(sonder.slice(1).slice(-12)));
+  // Rechte Maustaste oder Menütaste, am Handy langes Drücken
+  for (const k of knoepfe) k.addEventListener("contextmenu", (e) => { e.preventDefault(); menue(k, ...menuePosition(e, k)); });
+  langeBeruehrung(teil, (ziel) => ziel.closest("button"), menue);
+  return teil;
 }
 
 /** Vermögen: der Betrag steht sofort (Summe der Kontentabelle), der Verlauf folgt. */
@@ -110,7 +143,7 @@ export function vermoegenKarte(summe) {
     k.fuellen(zahl, h("p", { class: "start-stand" },
       typeof mehr === "number" ? h("span", null, h("strong", null, `${mehr > 0 ? "+" : ""}${betragText(mehr)}`), ` seit ${monatText(z.seit_12)}`) : null,
       h("span", { class: "start-bestand" }, "Guthaben ", betragText(z.vermoegen)), z.schulden ? h("span", { class: "start-bestand" }, "Schulden ", betragText(z.schulden)) : null),
-    werte.length > 1 ? verlauf(b.monate, werte, b.sonderposten) : null, werte.length > 1 ? monatsschritte(b.monate, werte, b.heute, b.sonderposten) : null);
+    werte.length > 1 ? verlauf(b, werte) : null, werte.length > 1 ? monatsschritte(b, werte) : null);
   });
   return k.el;
 }

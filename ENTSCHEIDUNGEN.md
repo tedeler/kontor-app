@@ -5733,3 +5733,15 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
   auf. Der Rückfall wirkt erst ab dem Update nach der Version, die ihn einführt: Das Update-Programm ist immer das der
   installierten Version.
 - **Tests:** `tests/core/test_update_automatik.py`; angepasst `tests/test_update_eigen.py`.
+
+## D-366 Vom Monat der Finanzübersicht ins Kontoblatt (`monat-kontoblatt`, 2026-12-29, ergänzt D-363 und D-364)
+
+- **Wunsch (Auftraggeber):** Langes Drücken auf einen Monat bietet an, das Kontoblatt mit passendem Filter zu öffnen.
+- Der Verlauf fasst alle Bestandskonten zusammen, ein Kontoblatt zeigt eines. Deshalb nennt das Menü die Konten, die sich in dem
+  Monat bewegt haben, statt eines festen Kontos.
+- Der Filter bildet genau das ab, was der Balken zählt: laufender Monat bis heute, ohne Sonderposten. Beides steht als
+  gewöhnlicher Filterausdruck im Kontoblatt und lässt sich dort ändern.
+- Der Monatsbericht des Monats steht als erster Eintrag (Wunsch des Auftraggebers): immer da und auch bei vielen Konten
+  ohne Rollen erreichbar.
+- Am Desktop dasselbe über die rechte Maustaste auf der Linie, wie sonst in der App.
+- **Tests:** `tests/test_browser_optik.py::test_monat_oeffnet_das_kontoblatt_mit_filter`.

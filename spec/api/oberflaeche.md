@@ -4139,3 +4139,13 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   `netto` minus `sonderposten[].betrag`. Die Linie endet beim echten Stand; frühere Werte rechnen spätere Sonderposten heraus.
 - Gibt es welche im gezeigten Zeitraum, steht darunter `start-ohne-sonderposten`: „Ohne 1 Sonderposten (−24.990,00 €)“.
 - `start-netto`, Veränderung seit zwölf Monaten, Guthaben und Schulden sowie der Vermögensbericht zählen Sonderposten mit.
+
+## 73. Vom Monat ins Kontoblatt (`monat-kontoblatt`, D-366, ergänzt 70 bis 72)
+
+- Langes Drücken (500 ms), rechte Maustaste oder Menütaste auf einem Monat von `start-schritte` wählt ihn und öffnet
+  `kontextmenue`; am Desktop die rechte Maustaste auf dem Verlauf, für den Monat an der Stelle des Zeigers.
+- Zuerst `start-monat-bericht` („Monatsbericht Mai 2026 öffnen“) nach `/berichte?art=monat&monat=2026-05`.
+- Danach je Bestandskonto, dessen Stand sich in dem Monat geändert hat, ein Eintrag `start-monat-konto-<id>` („Girokonto, Mai 2026
+  öffnen“), größte Veränderung zuerst. Er öffnet `/konten/<id>?filter=datum in 2026-05`, im laufenden Monat `datum in 2026-12-01 .. heute`. Hat der Monat
+  Sonderposten, kommt `and "Sonderposten" not in tags` dazu. Die Buchungen aller angebotenen Konten ergeben den Balken.
+- Antippen wählt den Monat wie bisher nur aus.
