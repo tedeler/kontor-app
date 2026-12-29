@@ -1,6 +1,6 @@
 /* Kontor – Kontoansicht (oberflaeche.md 7): Filter, Buchungsliste, Auswahl und Fokus, Mehrfachbearbeitung,
  * Inline-Bearbeitung, Kontextmenü, Drag and Drop auf Kategorien, Panels (15) und Gesten (16.4). */
-import {
+import { sym,
   BESTAND, STATUS_TEXT, abfrage, aktion, anhaengen, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
   datumText, fehlerMelden, h, kategorien, klasse,
   kontoNach, ausdruckPfad, kontoPfad, melde, nameAnzeige, neueId, oberflaeche, ohnePersonText, PERSONEN, personBestaetigt, personFarbe, personLesen, personTag, personVonTag, pfadVon,
@@ -1230,7 +1230,7 @@ class Kontoansicht {
     const zielText = { links: "links andocken", rechts: "rechts andocken", unten: "unten andocken" }[ziel];
     const verschieben = h("button", { type: "button", class: "knopf-flach", tid: `panel-verschieben-${p}`,
       "data-ziel": ziel, title: `${PANEL_TITEL[p]} ${zielText}`, "aria-label": `Panel ${PANEL_TITEL[p]} ${zielText}`,
-      onclick: () => this.panelVerschieben(p, ziel) }, ziel === "unten" ? "⬓" : ziel === "rechts" ? "◨" : "◧");
+      onclick: () => this.panelVerschieben(p, ziel) }, ziel === "unten" ? sym("unten") : ziel === "rechts" ? sym("rechts") : sym("links"));
     const kopf = h("div", { class: "panel-kopf", tid: `panel-kopf-${p}` }, h("h2", { id: kopfId }, PANEL_TITEL[p]),
       verschieben, einklappen);
     const inhalt = h("div", { class: "panel-inhalt" });
@@ -1484,7 +1484,7 @@ class Kontoansicht {
     return h("button", { type: "button", class: "stift", tid: `stift-${feld}`,
       "aria-label": label, title: gesperrt ? "Abgestimmt bzw. abgeglichen" : label,
       disabled: gesperrt || null,
-      onclick: (e) => { e.stopPropagation(); tun(e.currentTarget); } }, "✎");
+      onclick: (e) => { e.stopPropagation(); tun(e.currentTarget); } }, sym("stift"));
   }
 
   /** Bestandteil der Einzelheiten mit Stift; wert ist Text oder Knoten. Optional eigene Klasse und verborgener Name. */
@@ -1631,7 +1631,7 @@ class Kontoansicht {
         this.detailZeile(b, "datum", "Datum", h("span", null, h("span", { class: "dk-wochentag" }, wochentag(b.datum)), datumText(b.datum)),
           gesperrt, { klasse: "dk-datum", ohneName: true }),
         this.detailZeile(b, "status", "Status", status, false, { klasse: "dk-status-feld", ohneName: true }),
-        gesperrt ? h("span", { class: "dk-schloss", title: "Abgestimmt bzw. abgeglichen – nur Status und Tags änderbar" }, "🔒") : null));
+        gesperrt ? h("span", { class: "dk-schloss", role: "img", "aria-label": "gesperrt", title: "Abgestimmt bzw. abgeglichen – nur Status und Tags änderbar" }, sym("schloss")) : null));
   }
 
   splitListe(b) {
@@ -2203,7 +2203,7 @@ class Kontoansicht {
         "data-nicht-ziehen": "", "data-anzahl": String(b.belege.length), tabindex: "-1",
         title: b.belege.map((d) => d.dateiname).join("\n"), "aria-label": `${b.belege.length} Dokument(e) ansehen`,
         onclick: (e) => { e.stopPropagation(); betrachter(b.belege, 0, e.currentTarget); } },
-      "📎", b.belege.length > 1 ? String(b.belege.length) : "") : null;
+      sym("klammer"), b.belege.length > 1 ? String(b.belege.length) : "") : null;
     // D-354: Kommentare links vor dem Verwendungszweck
     // D-356: genau ein Kommentar – Desktop als zweite Zeile unter dem Verwendungszweck, Handy mit Text vor dem Empfänger
     const kommentarMarke = this.kommentarMarke(b, kompakt);
@@ -3311,7 +3311,7 @@ class Kontoansicht {
     const text = es.map((x) => x.text).join("\n");
     return h("button", { type: "button", class: "erstattung-marke", tid: `erstattung-marke-${b.id}`, "data-stand": e.stand,
       "data-nicht-ziehen": "", tabindex: "-1", title: text, "aria-label": text,
-      onclick: (ev) => { ev.stopPropagation(); oberflaeche.gehe(`/erwartet?id=${e.id}`); } }, "↩", e.stand === "erstattet" ? "✓" : "");
+      onclick: (ev) => { ev.stopPropagation(); oberflaeche.gehe(`/erwartet?id=${e.id}`); } }, sym("zurueck"), e.stand === "erstattet" ? "✓" : "");
   }
 
   erstattungAbschnitt(b) {
@@ -3357,7 +3357,7 @@ class Kontoansicht {
       "data-anzahl": String(ks.length), tabindex: "-1", title: ks.map(kommentarKurz).join("\n\n"),
       "aria-label": ks.length === 1 ? "1 Kommentar ansehen" : `${ks.length} Kommentare ansehen`,
       onclick: (e) => { e.stopPropagation(); this.kommentarDialog([b.id], e.currentTarget); } },
-    "💬", ks.length > 1 ? h("span", { class: "kommentar-anzahl" }, String(ks.length)) : vorschau);
+    sym("kommentar"), ks.length > 1 ? h("span", { class: "kommentar-anzahl" }, String(ks.length)) : vorschau);
   }
 
   /** Abschnitt „Kommentare“ der Einzelheiten. */

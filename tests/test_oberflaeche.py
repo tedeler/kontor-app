@@ -62,7 +62,8 @@ def test_startseite_echt(client):
     r = client.get("/")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     assert "mock-hinweis" not in r.text
-    links = re.findall(r'<a href="([^"]+)" data-testid="nav-([a-z]+)">([^<]+)</a>', r.text)
+    links = re.findall(r'<a href="([^"]+)" data-testid="nav-([a-z]+)">'
+                       r'<span class="sym sym-[a-z]+" aria-hidden="true"></span>([^<]+)</a>', r.text)
     assert links == [(p, z, t) for z, p, t in NAVIGATION]
     gruppen = re.findall(r'data-testid="nav-gruppe-([a-z]+)">(.*?)</h2>', r.text)
     assert gruppen == NAV_GRUPPEN

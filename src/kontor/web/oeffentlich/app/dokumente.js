@@ -3,7 +3,7 @@
  * Anhängen per Dateiauswahl, Kamera (mobil), Ziehen auf eine Buchung und aus einem Postfach; Betrachter für PDF,
  * Bilder und E-Mails. Jede Änderung läuft über aktion() (Rückgängig, Neuladen). HTML von E-Mails wird nur im
  * abgeschotteten Rahmen des Servers gezeigt (sandbox, eigene Inhaltsrichtlinie, keine externen Inhalte). */
-import { BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
+import { sym, BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
 import { dialog, knopf, knopfLeiste } from "./ui.js";
 import { paperlessDialog } from "./paperless.js";
 
@@ -18,10 +18,10 @@ export function groesseText(n) {
 }
 
 export function symbol(typ) {
-  if (typ === "application/pdf") return "📄";
-  if (typ === "message/rfc822") return "✉️";
-  if (typ && typ.startsWith("image/")) return "🖼️";
-  return "📎";
+  if (typ === "application/pdf") return sym("dokument");
+  if (typ === "message/rfc822") return sym("mail");
+  if (typ && typ.startsWith("image/")) return sym("bild");
+  return sym("klammer");
 }
 
 // ---------------------------------------------------------------- Hochladen
@@ -366,7 +366,7 @@ export function unterlagenAbschnitt(e, ausloeser, danach) {
         : "Zum Beispiel die Rechnung. Beim Zuordnen gehen die Unterlagen an die Buchung."),
     h("div", { class: "knopf-leiste details-dokumente-knoepfe" },
       knopf("Datei anhängen…", { class: "knopf knopf-klein", tid: "erwartung-dokument-anhaengen", onclick: () => dateiWaehlen(ziel, { danach }) }),
-      oberflaeche.istMobil() ? knopf("📷 Foto aufnehmen", { class: "knopf knopf-klein", tid: "erwartung-dokument-foto",
+      oberflaeche.istMobil() ? knopf([sym("kamera"), "Foto aufnehmen"], { class: "knopf knopf-klein", tid: "erwartung-dokument-foto",
         onclick: () => dateiWaehlen(ziel, { kamera: true, danach }) }) : null,
       knopf("E-Mail…", { class: "knopf knopf-klein", tid: "erwartung-dokument-mail", onclick: () => nach(mailDialog(ziel, ausloeser)) }),
       knopf("Aus Paperless…", { class: "knopf knopf-klein", tid: "erwartung-dokument-paperless", onclick: () => nach(paperlessDialog(ziel, ausloeser, "")) })));
@@ -467,7 +467,7 @@ export function detailsAbschnitt(b) {
     h("h3", { class: "klein" }, "Dokumente"), liste,
     h("div", { class: "knopf-leiste details-dokumente-knoepfe" },
       knopf("Datei anhängen…", { class: "knopf knopf-klein", tid: "dokument-anhaengen", onclick: () => dateiWaehlen([b.id]) }),
-      mobil ? knopf("📷 Foto aufnehmen", { class: "knopf knopf-klein", tid: "dokument-foto", onclick: () => dateiWaehlen([b.id], { kamera: true }) }) : null,
+      mobil ? knopf([sym("kamera"), "Foto aufnehmen"], { class: "knopf knopf-klein", tid: "dokument-foto", onclick: () => dateiWaehlen([b.id], { kamera: true }) }) : null,
       knopf("E-Mail…", { class: "knopf knopf-klein", tid: "dokument-mail", onclick: (e) => mailDialog([b.id], e.currentTarget) }),
       knopf("Aus Paperless…", { class: "knopf knopf-klein", tid: "dokument-paperless",
         onclick: (e) => paperlessDialog([b.id], e.currentTarget, b.empfaenger ? b.empfaenger.name : "") })));

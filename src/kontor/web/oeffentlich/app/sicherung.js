@@ -2,7 +2,7 @@
 // Zeitleiste der Punkte nach Tagen (ältere nach Wochen und Monaten, eingeklappt) und dem Fenster eines Punkts
 // (Unterschied zum aktuellen Stand, Chronik, Wechseln, Herunterladen, Anheften, Benennen). Alle Texte laufen über
 // h()/textContent.
-import { aktion, api, h, melde, zeitText } from "./kern.js";
+import { sym, aktion, api, h, melde, zeitText } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
 import { quelleEl, titelText } from "./aenderung.js";
 import { shareKachel } from "./sicherungshare.js";
@@ -188,7 +188,7 @@ function eineZeile(p, oeffnen) {
     h("div", { class: "pr-unter" }, name ? h("span", { class: "pr-umfang" }, was) : null,
       h("span", { class: "pr-hinweis sp-groesse", tid: `punkt-groesse-${p.kennung}` }, groesseText(p.groesse)),
       p.geprueft_am ? h("span", { class: "pr-hinweis", title: `geprüft ${zeitText(p.geprueft_am)}` }, "✓ geprüft") : null,
-      p.angeheftet ? h("span", { class: "pr-hinweis" }, "📌 angeheftet") : null,
+      p.angeheftet ? h("span", { class: "pr-hinweis" }, sym("nadel"), " angeheftet") : null,
       p.auf_share ? h("span", { class: "pr-hinweis", tid: `punkt-share-${p.kennung}`, title: "liegt auch auf dem Share" }, "⇅ auf dem Share") : null,
       ...zusatz)),
   h("div", { class: "pr-aktionen" },

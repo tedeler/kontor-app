@@ -94,12 +94,14 @@ def test_marke_und_betrachter_pdf_bild(starte_server, neue_seite):
     seite = neue_seite(server)
     _konto(seite, server, api, d["k"]["giro"])
     marke = tid(seite, f"beleg-marke-{b1}")
-    expect(marke).to_have_text("📎2")
+    expect(marke).to_have_text("2")
+    expect(marke.locator(".sym-klammer")).to_have_count(1)
     expect(marke).to_have_attribute("data-anzahl", "2")
     expect(marke).to_have_attribute("aria-label", ARIA_2)
     assert marke.get_attribute("title") == "beleg.pdf\nfoto.png"
     assert zeile(seite, b1).locator('[data-feld="verwendungszweck"]').get_by_test_id(f"beleg-marke-{b1}").count() == 1
-    expect(tid(seite, f"beleg-marke-{b2}")).to_have_text("📎")
+    expect(tid(seite, f"beleg-marke-{b2}")).to_have_text("")
+    expect(tid(seite, f"beleg-marke-{b2}").locator(".sym-klammer")).to_have_count(1)
     expect(tid(seite, f"beleg-marke-{b2}")).to_have_attribute("aria-label", ARIA_1)
     assert tid(seite, f"beleg-marke-{b3}").count() == 0, "ohne Dokumente keine Marke"
     assert marke.get_attribute("draggable") != "true", "die Marke ist kein Ziehgriff"

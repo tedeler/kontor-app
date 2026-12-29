@@ -1,5 +1,5 @@
 /* Kontor – „Was kommt noch?“: erwartete Zahlungen aus Bestell- und Zahlungsmails (Feature mail-abgleich, D-128). */
-import {
+import { sym,
   aktion, api, betragEl, betragLesen, betragText, datumEl, datumText, h, kategorien, kontoNach, kontoPfad, melde, oberflaeche,
   stamm, tid,
 } from "./kern.js";
@@ -111,7 +111,7 @@ export function zahlungDialog(e, ausloeser, o = {}) {
     const ausPaperless = new Map();
     const gemerkt = h("ul", { class: "details-dokumente-liste", tid: "erwartung-aus-paperless-liste" });
     const gemerktZeichnen = () => gemerkt.replaceChildren(...[...ausPaperless.values()].map((t) => h("li", { class: "details-dokument" },
-      `📄 ${t.titel || "(ohne Titel)"}`, h("button", { type: "button", class: "mini-knopf", "aria-label": `„${t.titel}“ doch nicht anhängen`,
+      sym("dokument"), h("span", null, t.titel || "(ohne Titel)"), h("button", { type: "button", class: "mini-knopf", "aria-label": `„${t.titel}“ doch nicht anhängen`,
         onclick: () => { ausPaperless.delete(t.paperless_id); gemerktZeichnen(); } }, "×"))));
     const paperlessKnopf = knopf("Aus Paperless wählen…", { class: "knopf knopf-klein", tid: "erwartung-aus-paperless", onclick: (ev) =>
       paperlessDialog({ merken: (t) => { ausPaperless.set(t.paperless_id, t); gemerktZeichnen(); } }, ev.currentTarget, "") });
@@ -223,8 +223,8 @@ export async function erwartetSeite(seite, _param, suche) {
       // D-238: geplante Zahlung mit Wiederholung
       e.wiederholung ? h("span", { class: "marke e-wiederholung", tid: `erwartung-wiederholung-${e.id}`,
         title: e.wiederholung.bis ? `wiederholt sich bis ${datumText(e.wiederholung.bis)}` : "wiederholt sich ohne Ende" },
-      `↻ ${WIEDERHOLUNG[e.wiederholung.rhythmus] || e.wiederholung.rhythmus}`) : null),
-    e.dokument_ids && e.dokument_ids.length ? h("span", { class: "klein", tid: `erwartung-unterlagen-${e.id}`, title: `${e.dokument_ids.length} Unterlage(n)` }, " 📎") : null,
+      sym("abruf"), WIEDERHOLUNG[e.wiederholung.rhythmus] || e.wiederholung.rhythmus) : null),
+    e.dokument_ids && e.dokument_ids.length ? h("span", { class: "klein", tid: `erwartung-unterlagen-${e.id}`, title: `${e.dokument_ids.length} Unterlage(n)`, role: "img", "aria-label": `${e.dokument_ids.length} Unterlage(n)` }, sym("klammer")) : null,
     e.beschreibung ? h("small", { class: "klein" }, e.beschreibung) : null),
     h("td", { class: "e-kennung" }, e.kennung || e.referenz || ""),
     betragEl("td", e.vorzeichen_betrag, { class: "zahl e-betrag" }), h("td", { class: "e-zustand" }, zustandText),

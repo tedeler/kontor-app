@@ -11,6 +11,7 @@
 <link rel="icon" href="/oeffentlich/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/oeffentlich/icon-192.png">
 <script src="/oeffentlich/thema.js"></script>
+<link rel="stylesheet" href="/oeffentlich/symbole.css">
 <link rel="stylesheet" href="/oeffentlich/app.css">
 <script type="module" src="/oeffentlich/app/haupt.js"></script>
 </head>
@@ -19,7 +20,7 @@
 <div id="app" class="app" data-testid="app" data-bereit="nein" data-layout="desktop">
   <header class="kopf" data-testid="app-kopf">
     <button type="button" class="kopf-knopf menue-knopf" id="menue-knopf" data-testid="menue-knopf"
-            aria-label="Navigation einblenden" aria-controls="navigation" aria-expanded="false">&#9776;</button>
+            aria-label="Navigation einblenden" aria-controls="navigation" aria-expanded="false"><span class="sym sym-menue" aria-hidden="true"></span></button>
     <a class="marke" href="/" aria-label="Kontor – Finanzübersicht">Kontor</a>
     <form class="suche-kopf" id="suche-form" role="search" aria-label="Volltextsuche">
       <input type="search" id="suche-feld" data-testid="suche-feld" placeholder="Suchen … (/)"
@@ -28,17 +29,17 @@
     </form>
     <div class="kopf-knoepfe">
       <button type="button" class="kopf-knopf nur-mobil" id="suche-knopf" data-testid="suche-knopf"
-              aria-label="Suche einblenden" aria-controls="suche-form" aria-expanded="false">&#128269;</button>
+              aria-label="Suche einblenden" aria-controls="suche-form" aria-expanded="false"><span class="sym sym-suche" aria-hidden="true"></span></button>
       <button type="button" class="kopf-knopf" id="sync-starten" data-testid="sync-starten"
-              aria-label="Bankkonten jetzt synchronisieren" title="Bankkonten jetzt synchronisieren">&#8635;</button>
+              aria-label="Bankkonten jetzt synchronisieren" title="Bankkonten jetzt synchronisieren"><span class="sym sym-abruf" aria-hidden="true"></span></button>
       <button type="button" class="kopf-knopf" id="rueckgaengig-knopf" data-testid="rueckgaengig-knopf" disabled
-              aria-label="Rückgängig (Strg+Z)" title="Rückgängig (Strg+Z)">&#8630;</button>
+              aria-label="Rückgängig (Strg+Z)" title="Rückgängig (Strg+Z)"><span class="sym sym-zurueck" aria-hidden="true"></span></button>
       <button type="button" class="kopf-knopf" id="wiederholen-knopf" data-testid="wiederholen-knopf" disabled
-              aria-label="Wiederholen (Strg+Umschalt+Z)" title="Wiederholen (Strg+Umschalt+Z)">&#8631;</button>
+              aria-label="Wiederholen (Strg+Umschalt+Z)" title="Wiederholen (Strg+Umschalt+Z)"><span class="sym sym-vor" aria-hidden="true"></span></button>
       <button type="button" class="kopf-knopf" id="befehlspalette-knopf" data-testid="befehlspalette-knopf"
-              aria-label="Befehlspalette (Strg+K)" title="Befehlspalette (Strg+K)">&#8984;</button>
+              aria-label="Befehlspalette (Strg+K)" title="Befehlspalette (Strg+K)"><span class="sym sym-befehl" aria-hidden="true"></span></button>
       <a class="kopf-knopf glocke" id="benachrichtigungen-knopf" data-testid="benachrichtigungen-knopf"
-         href="/benachrichtigungen" aria-label="Benachrichtigungen" title="Benachrichtigungen">&#128276;<span
+         href="/benachrichtigungen" aria-label="Benachrichtigungen" title="Benachrichtigungen"><span class="sym sym-glocke" aria-hidden="true"></span><span
          class="zahl-marke" id="benachrichtigungen-anzahl" data-testid="benachrichtigungen-anzahl"
          data-anzahl="0"></span></a>
       <button type="button" class="kopf-knopf nur-mobil tabs-knopf" id="tabs-knopf" data-testid="tabs-knopf"
@@ -50,35 +51,35 @@
     <nav class="navigation" id="navigation" data-testid="navigation" aria-label="Hauptnavigation">
       <section class="nav-gruppe nav-ton-buchhaltung" aria-labelledby="nav-gruppe-buchhaltung">
         <h2 id="nav-gruppe-buchhaltung" class="nav-ueberschrift" data-testid="nav-gruppe-buchhaltung">Buchhaltung</h2>
-        <a href="/" data-testid="nav-uebersicht">Finanzübersicht</a>
-        <a href="/konten" data-testid="nav-konten">Konten</a>
-        <a href="/kategorien" data-testid="nav-kategorien">Kategorien</a>
-        <a href="/tags" data-testid="navlink-tags">Tags</a>
-        <a href="/empfaenger" data-testid="nav-empfaenger">Empfänger</a>
-        <a href="/kredite" data-testid="nav-kredite">Kredite</a>
+        <a href="/" data-testid="nav-uebersicht"><span class="sym sym-uebersicht" aria-hidden="true"></span>Finanzübersicht</a>
+        <a href="/konten" data-testid="nav-konten"><span class="sym sym-konten" aria-hidden="true"></span>Konten</a>
+        <a href="/kategorien" data-testid="nav-kategorien"><span class="sym sym-kategorien" aria-hidden="true"></span>Kategorien</a>
+        <a href="/tags" data-testid="navlink-tags"><span class="sym sym-tags" aria-hidden="true"></span>Tags</a>
+        <a href="/empfaenger" data-testid="nav-empfaenger"><span class="sym sym-empfaenger" aria-hidden="true"></span>Empfänger</a>
+        <a href="/kredite" data-testid="nav-kredite"><span class="sym sym-kredite" aria-hidden="true"></span>Kredite</a>
       </section>
       <section class="nav-gruppe nav-ton-zahlungen" aria-labelledby="nav-gruppe-zahlungen">
         <h2 id="nav-gruppe-zahlungen" class="nav-ueberschrift" data-testid="nav-gruppe-zahlungen">Zahlungen</h2>
-        <a href="/erwartet" data-testid="navlink-erwartet">Was kommt noch?</a>
-        <a href="/mail" data-testid="navlink-mail">Mail-Blatt</a>
+        <a href="/erwartet" data-testid="navlink-erwartet"><span class="sym sym-kalender" aria-hidden="true"></span>Was kommt noch?</a>
+        <a href="/mail" data-testid="navlink-mail"><span class="sym sym-mail" aria-hidden="true"></span>Mail-Blatt</a>
       </section>
       <section class="nav-gruppe nav-ton-auswertung" aria-labelledby="nav-gruppe-auswertung">
         <h2 id="nav-gruppe-auswertung" class="nav-ueberschrift" data-testid="nav-gruppe-auswertung">Auswertung</h2>
-        <a href="/berichte" data-testid="nav-berichte">Berichte</a>
+        <a href="/berichte" data-testid="nav-berichte"><span class="sym sym-berichte" aria-hidden="true"></span>Berichte</a>
       </section>
       <section class="nav-gruppe nav-ton-regeln" aria-labelledby="nav-gruppe-regeln">
         <h2 id="nav-gruppe-regeln" class="nav-ueberschrift" data-testid="nav-gruppe-regeln">Regeln</h2>
-        <a href="/regeln" data-testid="nav-regeln">Regeln</a>
-        <a href="/vorlagen" data-testid="nav-vorlagen">Split-Vorlagen</a>
-        <a href="/dubletten" data-testid="nav-dubletten">Dubletten</a>
+        <a href="/regeln" data-testid="nav-regeln"><span class="sym sym-regeln" aria-hidden="true"></span>Regeln</a>
+        <a href="/vorlagen" data-testid="nav-vorlagen"><span class="sym sym-vorlagen" aria-hidden="true"></span>Split-Vorlagen</a>
+        <a href="/dubletten" data-testid="nav-dubletten"><span class="sym sym-dubletten" aria-hidden="true"></span>Dubletten</a>
       </section>
       <section class="nav-gruppe nav-ton-betrieb" aria-labelledby="nav-gruppe-betrieb">
         <h2 id="nav-gruppe-betrieb" class="nav-ueberschrift" data-testid="nav-gruppe-betrieb">Betrieb</h2>
-        <a href="/import" data-testid="nav-import">Import</a>
-        <a href="/sync" data-testid="nav-sync">Synchronisation</a>
-        <a href="/protokoll" data-testid="nav-protokoll">Änderungsprotokoll</a>
-        <a href="/einstellungen" data-testid="nav-einstellungen">Einstellungen</a>
-        <a href="/konfiguration" data-testid="navlink-konfiguration" class="nav-zusatz">Konfiguration</a>
+        <a href="/import" data-testid="nav-import"><span class="sym sym-import" aria-hidden="true"></span>Import</a>
+        <a href="/sync" data-testid="nav-sync"><span class="sym sym-abruf" aria-hidden="true"></span>Synchronisation</a>
+        <a href="/protokoll" data-testid="nav-protokoll"><span class="sym sym-protokoll" aria-hidden="true"></span>Änderungsprotokoll</a>
+        <a href="/einstellungen" data-testid="nav-einstellungen"><span class="sym sym-zahnrad" aria-hidden="true"></span>Einstellungen</a>
+        <a href="/konfiguration" data-testid="navlink-konfiguration" class="nav-zusatz"><span class="sym sym-konfiguration" aria-hidden="true"></span>Konfiguration</a>
       </section>
       <!--ZWEIG--><button type="button" class="version-knopf" id="version-knopf" data-testid="version-knopf" aria-haspopup="dialog"
               title="Über Kontor">Version {{VERSION}}</button>
