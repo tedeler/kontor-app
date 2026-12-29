@@ -60,7 +60,7 @@ def _code(r) -> str:
 
 def test_ohne_pin_bleibt_alles_wie_bisher(geraet):
     c, _, uhr = geraet
-    assert c.get("/api/geraet").json() == {"verfuegbar": True, "pin_gesetzt": False, "gesperrt": False,
+    assert c.get("/api/geraet").json() == {"verfuegbar": True, "pin_gesetzt": False, "gesperrt": False, "datenschutz_pin_gesetzt": False, "datenschutz": False,
                                            "versuche_uebrig": 5, "sperre_nach_sekunden": 300}
     uhr.t += 3600
     assert c.get("/api/konten").status_code == 200

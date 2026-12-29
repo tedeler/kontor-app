@@ -37,7 +37,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, geraetesperre, paperless, sicherung_share, sicherungspunkte, kommentare, sonderposten, umbuchung
+from . import analysen, datenschutz, geraetesperre, paperless, sicherung_share, sicherungspunkte, kommentare, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -497,7 +497,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         finally:
             con.close()
 
-    def geraet_gesperrt(token: str, methode: str, pfad_: str) -> bool:
+    def geraet_gesperrt(token: str, methode: str, pfad_: str) -> tuple[bool, int | None]:
         """D-345: Sperr-PIN des Geräts auswerten (True = 423)."""
         con = db.verbinde(pfad)
         try:
@@ -547,9 +547,17 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         def deko(f):
             @functools.wraps(f)
             async def wrapper(request: Request):
+                privat = request.scope.get("state", {}).get("kontor_datenschutz")
                 try:
+                    if privat is not None:   # D-367: nur Freigegebenes, geschwärzt
+                        await datenschutz_vorher(request, methode, pfad_vorlage, privat)
                     ergebnis = await f(request)
+                    if privat is not None and not isinstance(ergebnis, Response):
+                        ergebnis = await lesen(datenschutz.nachher, methode, pfad_vorlage, ergebnis)
                 except ApiFehler as e:
+                    if privat is not None:
+                        return fehler_antwort(e.status, e.code, datenschutz.text_schwaerzen(e.meldung),
+                                              datenschutz.text_schwaerzen(e.details))
                     return fehler_antwort(e.status, e.code, e.meldung, e.details)
                 except Exception:
                     log.exception("Interner Fehler bei %s %s", request.method, request.url.path)
@@ -569,6 +577,17 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             app.router.routes.append(route)
             return wrapper
         return deko
+
+    async def datenschutz_vorher(request: Request, methode: str, vorlage: str, seit: int) -> None:
+        koerper_: Any = {}
+        if methode != "GET" and (methode, vorlage) in datenschutz.FREIGABEN:
+            try:
+                koerper_ = json.loads(await request.body() or b"{}")
+            except ValueError:   # der Endpunkt meldet den Formfehler
+                koerper_ = {}
+        a = datenschutz.Anfrage(request.path_params, request.query_params,
+                                koerper_ if isinstance(koerper_, dict) else {}, seit)
+        await lesen(datenschutz.vorher, methode, vorlage, a)
 
     async def neue_zustellen():
         """benachrichtigungen.md 4.3 Schritt 1: erster Versuch noch in derselben Anfrage, vor der Antwort."""
@@ -2775,6 +2794,30 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
                 geraetesperre.pin_entfernen(con, h)
             return geraetesperre.status(con, h)
         return await lesen(ausfuehren)
+
+    async def _am_geraet(request: Request, f: Callable, *args) -> dict:
+        _abgeschaltet()
+        h = _eigene(request)
+
+        def ausfuehren(con):
+            with db.transaktion(con):
+                f(con, h, *args)
+            return geraetesperre.status(con, h)
+        return await lesen(ausfuehren)
+
+    # D-367: Datenschutz-PIN und der Knopf in den Datenschutzmodus (datenschutz.md)
+    @endpunkt("PUT", "/api/geraet/datenschutz-pin")
+    async def geraet_datenschutz_pin_setzen(request: Request):
+        d = await koerper(request, PIN_KOERPER)
+        return await _am_geraet(request, geraetesperre.datenschutz_pin_setzen, d["pin"])
+
+    @endpunkt("DELETE", "/api/geraet/datenschutz-pin")
+    async def geraet_datenschutz_pin_entfernen(request: Request):
+        return await _am_geraet(request, geraetesperre.datenschutz_pin_entfernen)
+
+    @endpunkt("POST", "/api/geraet/datenschutz")
+    async def geraet_datenschutz_ein(request: Request):
+        return await _am_geraet(request, geraetesperre.datenschutz_ein)
 
     @endpunkt("POST", "/api/geraet/entsperren")
     async def geraet_entsperren(request: Request):

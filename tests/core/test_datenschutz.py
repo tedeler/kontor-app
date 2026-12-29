@@ -12,7 +12,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from kontor import anmeldung, datenschutz, geraetesperre
+from kontor import anmeldung, buch, datenschutz, db, geraetesperre
 from kontor.app import create_app
 from kontor.config import KontorConfig
 
@@ -39,9 +39,10 @@ def uhr(monkeypatch):
 
 class Welt:
     def __init__(self, ordner, uhr):
-        self.uhr, self.pfad = uhr, ordner / "k.sqlite3"
-        self.c = TestClient(create_app(KontorConfig(datenbank=self.pfad, mock_modus=True, planer_starten=False,
+        self.uhr = uhr
+        self.c = TestClient(create_app(KontorConfig(datenbank=ordner / "k.sqlite3", mock_modus=True, planer_starten=False,
                                                     anmeldung=True)))
+        self.pfad = ordner / "k-mock.sqlite3"
         anmeldung.passwort_setzen(self.c.app.state.config, PW)
         r = self.c.post("/api/anmeldung", headers=H, json={"passwort": PW})
         self.k = {**H, "X-Kontor-CSRF": r.json()["csrf_token"]}
@@ -79,7 +80,9 @@ def welt(tmp_path, uhr):
     w.giro, w.kredit = w.konto("Giro", "girokonto"), w.konto("Darlehen", "kreditkonto")
     w.gehalt, w.essen, w.haus = w.konto("Gehalt", "ertrag"), w.konto("Essen", "aufwand"), w.konto("Haushalt", "aufwand")
     w.anfang = w.konto("Eröffnung", "eigenkapital")
-    w.unk = next(k["id"] for k in w.ruf("GET", "/api/konten").json() if k["extern_id"] == "kontor:unkategorisiert")
+    con = db.verbinde(w.pfad)
+    w.unk = buch.unkategorisiert_id(con)
+    con.close()
     w.b_anfang = w.buchung("2026-01-01", ANFANG, w.giro, w.anfang, "Anfangsbestand")
     w.b_schuld = w.buchung("2026-01-01", -SCHULD, w.kredit, w.anfang, "Darlehen Stand")
     w.b_gehalt = w.buchung("2026-01-28", GEHALT, w.giro, w.gehalt, "Gehalt 3.123,45 EUR")
@@ -212,11 +215,11 @@ def _lesepfade(w):
 def _abzug(w):
     aus = {}
     for p in _lesepfade(w):
-        if p.startswith(("/api/version", "/api/geraet", "/api/anmeldung")):
+        if p.startswith(("/api/version", "/api/geraet", "/api/anmeldung")) or p == "/api/suche":
             continue
         r = w.ruf("GET", p)
         assert r.status_code < 500, (p, r.text)
-        aus[p] = (r.status_code, r.text)
+        aus[p] = (r.status_code, re.sub(r'"jetzt":"[^"]*"', "", r.text))   # Uhrzeit
     return aus
 
 

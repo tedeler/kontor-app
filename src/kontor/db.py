@@ -18,7 +18,7 @@ from .text import norm
 
 _log = logging.getLogger("kontor.db")
 
-SCHEMA_VERSION = 23
+SCHEMA_VERSION = 24
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -625,7 +625,9 @@ CREATE TABLE IF NOT EXISTS geraet (
     fehlversuche INTEGER NOT NULL DEFAULT 0,
     gesperrt INTEGER NOT NULL DEFAULT 0,
     hintergrund_seit REAL,
-    zuletzt REAL NOT NULL
+    zuletzt REAL NOT NULL,
+    datenschutz_hash TEXT,      -- D-367: zweite PIN, öffnet ohne Kontostände und Einnahmen
+    datenschutz_ab INTEGER      -- D-367: NULL = volle Anzeige, sonst letzte Änderung beim Eintritt in den Modus
 );
 CREATE TABLE IF NOT EXISTS sitzung_geraet (
     token_hash TEXT PRIMARY KEY,
@@ -668,6 +670,9 @@ _NEUE_SPALTEN = (
     ("dokument_inhalt", "verfahren", "TEXT CHECK (verfahren IS NULL OR verfahren IN ('', 'zlib'))"),
     ("mail_nachricht", "roh_verfahren", "TEXT CHECK (roh_verfahren IS NULL OR roh_verfahren IN ('', 'zlib'))"),
     ("mail_nachricht", "roh_sha256", "TEXT"),
+    # Schema 24 (D-367): Datenschutz-PIN und -modus je Gerät
+    ("geraet", "datenschutz_hash", "TEXT"),
+    ("geraet", "datenschutz_ab", "INTEGER"),
 )
 _NACH_MIGRATION = (
     "CREATE INDEX IF NOT EXISTS split_abstimmung ON split(abstimmung_id)",
