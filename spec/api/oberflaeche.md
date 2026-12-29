@@ -4132,3 +4132,10 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
 - `start-schritt-monat` und `start-schritt-betrag` (`data-betrag`) nennen den gewählten Monat; der laufende trägt den Zusatz „bisher“.
 - Mit weniger als zwei Monaten entfallen Verlauf und Schritte. Im Layout `desktop` bleibt der Verlauf aus 70.
 - Karten mit Verweis im Kopf: am Handy steht statt des Textes ein Pfeil, die ganze Kopfzeile ist antippbar.
+
+## 72. Verlauf ohne Sonderposten (`verlauf-ohne-sonderposten`, D-364, ergänzt 70 und 71)
+
+- Verlauf und `start-schritte` der Karte `start-vermoegen` lassen Sonderposten aus: `data-betrag` je Monat = Veränderung von
+  `netto` minus `sonderposten[].betrag`. Die Linie endet beim echten Stand; frühere Werte rechnen spätere Sonderposten heraus.
+- Gibt es welche im gezeigten Zeitraum, steht darunter `start-ohne-sonderposten`: „Ohne 1 Sonderposten (−24.990,00 €)“.
+- `start-netto`, Veränderung seit zwölf Monaten, Guthaben und Schulden sowie der Vermögensbericht zählen Sonderposten mit.

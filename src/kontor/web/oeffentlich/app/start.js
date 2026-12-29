@@ -21,8 +21,25 @@ const laden = async (k, pfad, zeigen) => {
   try { if (await zeigen(await api("GET", pfad)) === false) k.el.remove(); } catch { k.el.remove(); }
 };
 
+/** D-364: Der Verlauf lässt Sonderposten aus. Er endet beim echten Stand; frühere Monate rechnen spätere Sonderposten heraus. */
+function ohneSonderposten(werte, sonder) {
+  let spaeter = 0;
+  const aus = werte.slice();
+  for (let i = werte.length - 1; i >= 0; i -= 1) {
+    aus[i] += spaeter;
+    spaeter += sonder[i].betrag;
+  }
+  return aus;
+}
+/** Hinweis unter dem Verlauf; *sonder* sind die Monate, deren Veränderung er zeigt. */
+function sonderHinweis(sonder) {
+  const anzahl = sonder.reduce((n, s) => n + s.anzahl, 0);
+  return anzahl ? h("p", { class: "klein", tid: "start-ohne-sonderposten" },
+    `Ohne ${mehrzahl(anzahl, "Sonderposten", "Sonderposten")} (${betragText(sonder.reduce((n, s) => n + s.betrag, 0))})`) : null;
+}
+
 /** Verlauf als Fläche; Zeigen oder Antippen nennt den Monat und seinen Stand. */
-function verlauf(monate, werte) {
+function verlauf(monate, werte, sonder) {
   const oben = Math.max(...werte);
   const spanne = oben - Math.min(...werte) || 1;
   const x = (i) => (i * 100) / (werte.length - 1);
@@ -30,7 +47,7 @@ function verlauf(monate, werte) {
   const punkte = werte.map((w, i) => `${x(i).toFixed(2)},${y(w).toFixed(2)}`).join(" ");
   const bild = svg("svg", { viewBox: "0 0 100 100", preserveAspectRatio: "none", role: "img",
     "aria-label": `Vermögen abzüglich Schulden, ${monatText(monate[0])} bis ${monatText(monate[monate.length - 1])}` },
-  svg("polygon", { points: `0,100 ${punkte} 100,100`, class: "start-flaeche" }), svg("polyline", { points: punkte, class: "start-linie" }));
+  svg("polygon", { points: `0,100 ${punkte} 100,100`, class: "start-flaeche" }), svg("polyline", { points: punkte, class: "start-linie", "data-werte": werte.join(",") }));
   if (oben > 0 && oben - spanne < 0) bild.append(svg("line", { x1: 0, x2: 100, y1: y(0), y2: y(0), class: "start-null" }));
   const punkt = h("span", { class: "start-punkt", "aria-hidden": "true" });
   const links = h("span");
@@ -48,11 +65,11 @@ function verlauf(monate, werte) {
     setzen(Math.max(0, Math.min(werte.length - 1, Math.round(((e.clientX - r.left) / r.width) * (werte.length - 1)))));
   });
   rahmen.addEventListener("pointerleave", () => setzen(werte.length - 1));
-  return h("figure", { class: "start-verlauf" }, rahmen, h("figcaption", null, links, rechts));
+  return h("figure", { class: "start-verlauf" }, rahmen, h("figcaption", null, links, rechts), sonderHinweis(sonder.slice(1)));
 }
 
 /** Am Handy statt der Linie (D-363): je Monat ein Balken mit der Veränderung, höchstens zwölf; Antippen nennt den Betrag. */
-function monatsschritte(monate, werte, heute) {
+function monatsschritte(monate, werte, heute, sonder) {
   const alle = werte.slice(1).map((w, i) => ({ monat: monate[i + 1], betrag: w - werte[i] })).slice(-12);
   const oben = Math.max(0, ...alle.map((s) => s.betrag));
   const unten = Math.max(0, ...alle.map((s) => -s.betrag));
@@ -77,7 +94,7 @@ function monatsschritte(monate, werte, heute) {
   waehlen(alle[alle.length - 1]);
   return h("div", { class: "start-schritte", tid: "start-schritte" }, h("p", { "aria-live": "polite" }, name, wert),
     h("div", { class: "start-schritte-bild", role: "group", "aria-label": "Veränderung je Monat" },
-      h("span", { class: "start-schritte-null", "aria-hidden": "true", stil: { top: `calc((100% - 1.3rem) * ${null_ / 100})` } }), knoepfe));
+      h("span", { class: "start-schritte-null", "aria-hidden": "true", stil: { top: `calc((100% - 1.3rem) * ${null_ / 100})` } }), knoepfe), sonderHinweis(sonder.slice(1).slice(-12)));
 }
 
 /** Vermögen: der Betrag steht sofort (Summe der Kontentabelle), der Verlauf folgt. */
@@ -89,10 +106,11 @@ export function vermoegenKarte(summe) {
   laden(k, "/api/berichte/vermoegen", (b) => {
     const z = b.kennzahlen;
     const mehr = z.veraenderung_12;
+    const werte = ohneSonderposten(b.netto, b.sonderposten);
     k.fuellen(zahl, h("p", { class: "start-stand" },
       typeof mehr === "number" ? h("span", null, h("strong", null, `${mehr > 0 ? "+" : ""}${betragText(mehr)}`), ` seit ${monatText(z.seit_12)}`) : null,
       h("span", { class: "start-bestand" }, "Guthaben ", betragText(z.vermoegen)), z.schulden ? h("span", { class: "start-bestand" }, "Schulden ", betragText(z.schulden)) : null),
-    b.netto.length > 1 ? verlauf(b.monate, b.netto) : null, b.netto.length > 1 ? monatsschritte(b.monate, b.netto, b.heute) : null);
+    werte.length > 1 ? verlauf(b.monate, werte, b.sonderposten) : null, werte.length > 1 ? monatsschritte(b.monate, werte, b.heute, b.sonderposten) : null);
   });
   return k.el;
 }
