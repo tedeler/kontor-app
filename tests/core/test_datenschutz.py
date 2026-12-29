@@ -1,6 +1,7 @@
 """Core-Tests Feature `datenschutz-modus` (D-367, datenschutz.md): zweite PIN, die Kontor ohne Kontostände und
 Einnahmen öffnet. Der Server hält die Werte zurück. Kern ist der Vergleich zweier Bestände, die sich nur in
-geschützten Beträgen unterscheiden: Im Datenschutzmodus sind alle Antworten gleich."""
+geschützten Beträgen unterscheiden: Im Datenschutzmodus sind alle Antworten gleich.
+Weitere Fälle (Positivliste, PINs, Knopf, Raten, Ausfragen, Zuordnen, Rücknahme) in `tests/test_datenschutz_eigen.py` (Zeitbudget der Core-Tests)."""
 
 from __future__ import annotations
 
@@ -96,91 +97,6 @@ def _code(r):
     return r.json()["fehler"]["code"]
 
 
-# ------------------------------------------------------------------ PIN und Zustand
-def test_datenschutz_pin_festlegen(welt):
-    w = welt
-    r = w.ruf("PUT", "/api/geraet/datenschutz-pin", {"pin": PRIVAT}, 409)
-    assert _code(r) == "keine_geraete_pin"                       # erst die Sperr-PIN
-    w.ruf("PUT", "/api/geraet/pin", {"pin": VOLL}, 200)
-    r = w.ruf("PUT", "/api/geraet/datenschutz-pin", {"pin": VOLL}, 422)
-    assert VOLL not in r.text                                    # muss sich unterscheiden, nennt den Wert nie
-    w.ruf("PUT", "/api/geraet/datenschutz-pin", {"pin": "12"}, 422)
-    st = w.ruf("PUT", "/api/geraet/datenschutz-pin", {"pin": PRIVAT}, 200).json()
-    assert st["datenschutz_pin_gesetzt"] is True and st["datenschutz"] is False
-    w.ruf("PUT", "/api/geraet/pin", {"pin": PRIVAT}, 422)         # auch umgekehrt nicht gleich
-    con = sqlite3.connect(w.pfad)
-    assert PRIVAT not in str(con.execute("SELECT * FROM geraet").fetchall())
-    st = w.ruf("DELETE", "/api/geraet/datenschutz-pin", status=200).json()
-    assert st["datenschutz_pin_gesetzt"] is False
-    w.sperren()
-    w.ruf("POST", "/api/geraet/entsperren", {"pin": PRIVAT}, 403)
-
-
-def test_die_eingegebene_pin_entscheidet(welt):
-    w = welt
-    w.privat()
-    assert _code(w.ruf("GET", "/api/kredite", status=403)) == "datenschutz_gesperrt"
-    st = w.ruf("POST", "/api/geraet/entsperren", {"pin": PRIVAT}, 200).json()
-    assert st["datenschutz"] is True                             # die Datenschutz-PIN hebt den Modus nicht auf
-    st = w.ruf("POST", "/api/geraet/entsperren", {"pin": VOLL}, 200).json()
-    assert st["datenschutz"] is False
-    w.ruf("GET", "/api/kredite", status=200)
-    w.sperren()
-    assert w.ruf("POST", "/api/geraet/entsperren", {"pin": VOLL}, 200).json()["datenschutz"] is False
-
-
-def test_knopf_schaltet_sofort_um(welt):
-    w = welt
-    assert _code(w.ruf("POST", "/api/geraet/datenschutz", status=409)) == "keine_geraete_pin"   # sonst käme man nicht zurück
-    w.ruf("PUT", "/api/geraet/pin", {"pin": VOLL}, 200)
-    assert w.ruf("POST", "/api/geraet/datenschutz", status=200).json()["datenschutz"] is True     # auch ohne zweite PIN
-    w.ruf("GET", "/api/kredite", status=403)
-    assert w.ruf("POST", "/api/geraet/entsperren", {"pin": VOLL}, 200).json()["datenschutz"] is False
-
-
-def test_raten_der_vollen_pin_ist_begrenzt(welt):
-    w = welt
-    w.privat()
-    for rest in (4, 3, 2, 1):
-        r = w.ruf("POST", "/api/geraet/entsperren", {"pin": "0000"}, 403)
-        assert r.json()["fehler"]["details"]["versuche_uebrig"] == rest
-        w.ruf("POST", "/api/geraet/entsperren", {"pin": PRIVAT}, 200)   # setzt den Zähler nicht zurück
-        w.sperren()
-        w.ruf("POST", "/api/geraet/entsperren", {"pin": PRIVAT}, 200)
-    w.ruf("POST", "/api/geraet/entsperren", {"pin": "0000"}, 401)
-
-
-def test_im_modus_keine_pin_aendern_passwort_oeffnet_voll(welt):
-    w = welt
-    w.privat()
-    w.ruf("PUT", "/api/geraet/pin", {"pin": "1234"}, 403)
-    w.ruf("DELETE", "/api/geraet/pin", status=403)
-    w.ruf("PUT", "/api/geraet/datenschutz-pin", {"pin": "1234"}, 403)
-    w.ruf("DELETE", "/api/geraet/datenschutz-pin", status=403)
-    st = w.ruf("POST", "/api/geraet/pin/vergessen", {"passwort": PW, "pin": "2468"}, 200).json()
-    assert st["datenschutz"] is False
-
-
-# ------------------------------------------------------------------ Umfang: alles Unbekannte ist zu
-def test_nicht_freigegebene_endpunkte_sind_gesperrt(welt):
-    w = welt
-    w.privat()
-    geprueft = 0
-    for route in w.c.app.routes:
-        pfad = getattr(route, "path", "")
-        if not pfad.startswith("/api/") or pfad.startswith(("/api/anmeldung", "/api/gesundheit")):
-            continue
-        for m in route.methods - {"HEAD"}:
-            if (m, pfad) in datenschutz.FREIGABEN:
-                continue
-            r = w.ruf(m, re.sub(r"\{[^}]*\}", "1", pfad), {} if m != "GET" else None)
-            assert r.status_code == 403 and _code(r) == "datenschutz_gesperrt", (m, pfad, r.status_code)
-            geprueft += 1
-    assert geprueft > 100
-    for m, pfad in datenschutz.FREIGABEN:                          # keine Freigabe ohne Endpunkt
-        assert any(getattr(r, "path", "") == pfad and m in r.methods for r in w.c.app.routes), (m, pfad)
-
-
 # ------------------------------------------------------------------ Umfang: was verdeckt ist und was nicht
 def test_kontostaende_und_einnahmen_verdeckt_ausgaben_lesbar(welt):
     w, v = welt, datenschutz.VERDECKT
@@ -237,50 +153,3 @@ def test_antworten_haengen_nicht_von_geschuetzten_betraegen_ab(welt):
     nachher = _abzug(w)
     for p in vorher:
         assert vorher[p] == nachher[p], p
-
-
-def test_kein_ausfragen_ueber_filter_und_sortierung(welt):
-    w = welt
-    w.privat()
-    for q in ("betrag_min=300000", "betrag_max=5", "sortierung=betrag", "sortierung=-betrag", "filter=betrag > 3000",
-              "filter=not (bet == 5)", "filter=BETRAG<9"):
-        assert _code(w.ruf("GET", "/api/buchungen?" + q, status=403)) == "datenschutz_gesperrt", q
-    r = w.ruf("GET", '/api/buchungen?filter="markt" in empfänger', status=200)
-    assert [e["id"] for e in r.json()["eintraege"]] == [w.b_essen]
-
-
-# ------------------------------------------------------------------ Zuordnen
-def test_zuordnen_geht_ohne_betraege_zu_verraten(welt):
-    w = welt
-    w.privat()
-    r = w.ruf("PUT", f"/api/buchungen/{w.b_essen2}/kategorie", {"kategorie_id": w.haus}, 200).json()
-    assert r["kategorie_id"] == w.haus and r["betrag"] != datenschutz.VERDECKT
-    r = w.ruf("PUT", f"/api/buchungen/{w.b_offen}/kategorie", {"kategorie_id": w.gehalt}, 200).json()
-    assert r["betrag"] == datenschutz.VERDECKT
-    # Ein Eingang auf einer Ausgaben-Kategorie stünde als Differenz in deren Summe
-    for i in (w.b_gehalt, w.b_offen, w.b_schuld):
-        w.ruf("PUT", f"/api/buchungen/{i}/kategorie", {"kategorie_id": w.haus}, 403)
-        w.ruf("POST", "/api/buchungen/mehrfach/kategorie", {"buchung_ids": [w.b_essen, i], "kategorie_id": w.haus}, 403)
-    # Umbuchungen (Ziel ein Konto) ändern Kontostände
-    w.ruf("PUT", f"/api/buchungen/{w.b_essen}/kategorie", {"kategorie_id": w.kredit}, 403)
-    tag = w.ruf("POST", "/api/tags", {"name": "Urlaub"}, 201).json()["id"]
-    w.ruf("POST", "/api/buchungen/mehrfach/tags", {"buchung_ids": [w.b_gehalt], "hinzufuegen": [tag]}, 200)
-    w.ruf("POST", f"/api/buchungen/{w.b_gehalt}/kommentare", {"text": "geprüft"}, 201)
-    w.ruf("POST", "/api/buchungen/mehrfach/aendern", {"buchung_ids": [w.b_essen], "status": "bestaetigt"}, 200)
-    w.ruf("POST", "/api/buchungen/mehrfach/aendern", {"buchung_ids": [w.b_essen], "datum": "2026-03-01"}, 403)
-    w.ruf("DELETE", f"/api/buchungen/{w.b_essen}", status=403)
-
-
-def test_rueckgaengig_nur_fuer_aenderungen_aus_dem_modus(welt):
-    w = welt
-    w.ruf("PUT", f"/api/buchungen/{w.b_essen}/kategorie", {"kategorie_id": w.haus}, 200)
-    alt = w.ruf("GET", "/api/aenderungen?pro_seite=1").json()["eintraege"][0]["id"]
-    w.privat()
-    w.ruf("PUT", f"/api/buchungen/{w.b_essen}/kategorie", {"kategorie_id": w.essen}, 200)
-    e = w.ruf("GET", "/api/aenderungen?pro_seite=1").json()["eintraege"][0]
-    assert e["id"] > alt and e["eintraege"] == []                   # Protokoll ohne Vorher/Nachher
-    w.ruf("POST", f"/api/aenderungen/{alt}/rueckgaengig", status=403)
-    w.ruf("POST", "/api/aenderungen/rueckgaengig", {"bis_id": alt}, 403)
-    r = w.ruf("POST", f"/api/aenderungen/{e['id']}/rueckgaengig", status=200)
-    assert "splits" not in r.text
-    assert w.ruf("GET", f"/api/buchungen/{w.b_essen}").json()["kategorie_id"] == w.haus
