@@ -2270,7 +2270,7 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 /* Vermögen am Handy: Monatsschritte statt Linie (D-363) */
 .start-kopf a .sym { display: none; }
 .start-schritte { display: none; margin-top: .8rem; border-top: 1px solid var(--hg-3); padding-top: .6rem; }
-.start-schritte p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .5rem; }
+.start-schritte > p:first-child { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .5rem; }
 .start-schritte p strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .start-schritte-bild { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 8rem; }
 .start-schritte-null { position: absolute; left: 0; right: 0; height: 1px; background: var(--text-2); }
@@ -2284,6 +2284,7 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .start-schritt-kurz { height: 1.3rem; padding-top: .15rem; text-align: center; font-size: var(--t-mini); line-height: 1.15rem; }
 .start-schritte [aria-pressed="true"] { color: var(--text); font-weight: 700; }
 .start-schritte [aria-pressed="true"] .start-schritt { background: var(--balken); }
+[data-testid="start-ohne-sonderposten"] { margin: .5rem 0 0; }
 [data-layout="mobil"] .start-schritte { display: block; }
 [data-layout="mobil"] :is(.start-verlauf, .start-bestand) { display: none; }
 /* Überschrift und Verweis in einer Zeile: Die ganze Zeile führt zum Bericht, sichtbar bleibt der Pfeil */

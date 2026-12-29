@@ -5705,3 +5705,13 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - Karten der Startseite am Handy: Die ganze Kopfzeile führt zum Bericht, sichtbar ist nur ein Pfeil; der Name bleibt für Vorleser.
 - **Tests:** `tests/test_browser_optik.py::test_vermoegen_am_handy_als_monatsschritte`. Keine neuen Core-Tests, weil sich weder
   Schnittstelle noch Regeln ändern.
+
+## D-364 Verlauf der Startseite ohne Sonderposten (`verlauf-ohne-sonderposten`, 2026-12-29, ergänzt D-300 und D-363)
+
+- **Vorgabe (Auftraggeber):** Sonderposten dürfen im Verlauf nicht auftauchen. Ein Autokauf drückt sonst alle anderen Monate platt.
+- Gilt für die Balken am Handy und die Linie am Desktop, damit beide dasselbe zeigen. Die Linie endet beim echten Stand; frühere
+  Punkte sind dadurch gerechnete, nicht gebuchte Stände. Deshalb nennt ein Hinweis Anzahl und Betrag der ausgelassenen Posten.
+- Der Vermögensstand, die Veränderung seit zwölf Monaten und der Vermögensbericht bleiben vollständig (D-300: echtes Geld).
+- Die Wirkung je Monat liefert der Server (`sonderposten` im Bericht `vermoegen`); die Oberfläche rechnet nur damit.
+- **Tests:** `tests/core/test_sonderposten.py::test_vermoegen_nennt_die_wirkung_je_monat`,
+  `tests/test_browser_optik.py::test_verlauf_laesst_sonderposten_aus`.

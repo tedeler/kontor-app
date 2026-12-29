@@ -359,12 +359,30 @@ def vermoegen(con, monate: int, heute: str) -> dict:
     i12 = max(0, n - 13)
     return {
         "heute": heute, "monate": reihe, "zeitraum": monate, "konten": zeilen, "vermoegen": plus, "schulden": minus,
-        "netto": netto, "sparen": sparen, "kredite": kredite,
+        "netto": netto, "sonderposten": _sonder_wirkung(con, bestand, reihe, heute), "sparen": sparen, "kredite": kredite,
         "kennzahlen": {"netto": netto[-1], "vermoegen": plus[-1], "schulden": minus[-1],
                        "veraenderung": netto[-1] - netto[0], "seit": reihe[0],
                        "veraenderung_12": netto[-1] - netto[i12] if n > 1 else None, "seit_12": reihe[i12],
                        "sparquote_promille": (ein - aus) * 1000 // ein if ein > 0 else None},
     }
+
+
+def _sonder_wirkung(con, bestand: list[int], reihe: list[str], heute: str) -> list[dict]:
+    """D-364: je Monat, wie viele Sonderposten das Vermögen um welchen Betrag bewegt haben (Umbuchungen: gar nicht)."""
+    je = {m: {"anzahl": 0, "betrag": 0} for m in reihe}
+    zugelassen = set(bestand)
+    wirkung: dict[tuple[int, str], int] = defaultdict(int)
+    for r in con.execute(
+            "SELECT b.id, substr(b.datum, 1, 7) AS m, s.konto_id AS k, s.betrag AS n FROM buchung_tag t"
+            " JOIN buchung b ON b.id = t.buchung_id JOIN split s ON s.buchung_id = b.id"
+            " WHERE t.tag_id = ? AND b.datum <= ?", (sp.tag_id(con), heute)):
+        if r["k"] in zugelassen and r["m"] in je:
+            wirkung[r["id"], r["m"]] += r["n"]
+    for (_, m), n in wirkung.items():
+        if n:
+            je[m]["anzahl"] += 1
+            je[m]["betrag"] += n
+    return [je[m] for m in reihe]
 
 
 def _laufend(je_monat: dict[str, int]) -> list[int]:

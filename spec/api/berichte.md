@@ -313,6 +313,9 @@ nicht Tags des Empfängers). Es gibt keinen weiteren Zustand.
   Empfängers nur dessen, bei der Rangliste die der zwölf Monate.
 - Kontostand, Vorschau, Vermögen, Verträge, Datenqualität und Tag-Bericht zählen Sonderposten immer mit (echtes Geld
   bzw. eigene Auswahl); sie kennen den Parameter nicht.
+- `GET /api/berichte/vermoegen` nennt zusätzlich `sonderposten` (D-364): je Eintrag von `monate` `{anzahl, betrag}` =
+  Sonderposten bis heute, die das Vermögen bewegt haben, und ihre Wirkung darauf in Cent. Umbuchungen zwischen
+  Bestandskonten wirken nicht und zählen nicht. `netto` und alle übrigen Werte enthalten Sonderposten weiter.
 - **Vorschlag im Monatsbericht:** `auffaellig.sonderposten` listet nicht feste Ausgaben des Monats ab 2.000 €, die
   mindestens die Hälfte des Monatsschnitts der Ausgaben der zwölf Monate davor ausmachen (ohne Schnitt nur die
   Grenze): `{buchung, ueblich_monat}`, größte zuerst. Bereits markierte Sonderposten erscheinen dort mit `ohne` nicht.
