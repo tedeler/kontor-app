@@ -941,7 +941,7 @@ const BEFEHLE = [
   ["datenschutz", "Datenschutzmodus ein/aus", () => datenschutzKnopf.click(), () => !datenschutzKnopf.hidden],
   ["ueber", "Über Kontor (Version, nach Updates suchen)", () => ueberOeffnen()],
   ["gehe-lernmodell", "Gehe zu: Lernmodell", () => gehe("/lernmodell")],
-  ...BERICHTSARTEN.map(([art, titel]) => [`gehe-bericht-${art}`, `Gehe zu Bericht: ${titel}`, () => gehe(`/berichte?art=${art}`)]),
+  ...BERICHTSARTEN.map(([art, titel]) => [`bericht-${art}`, `Gehe zu Bericht: ${titel}`, () => gehe(`/berichte?art=${art}`)]),
 ];
 
 /** Knöpfe und Links im Kopf der Seite als Befehle (D-370); das Kontoblatt bringt eigene mit. */

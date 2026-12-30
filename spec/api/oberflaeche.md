@@ -4196,7 +4196,7 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
   Treffer, `↑` am ersten zurück ins Suchfeld. Eingabe im Suchfeld wartet auf die Suche und wählt noch nichts aus.
 - `betrachter-bild` ist ein Schalter für die volle Größe (Eingabe, Leertaste).
 - Befehlspalette zusätzlich: `befehl-hilfe`, `befehl-person`, `befehl-datenschutz`, `befehl-ueber`, `befehl-gehe-lernmodell`, je Bericht
-  `befehl-gehe-bericht-<art>` und die Knöpfe im Kopf der Seite als `befehl-seite-<n>` („Auf dieser Seite: …“).
+  `befehl-bericht-<art>` und die Knöpfe im Kopf der Seite als `befehl-seite-<n>` („Auf dieser Seite: …“).
 - Was mit der Maus anklickbar ist, kann den Fokus bekommen oder hat einen gleichwertigen Weg. Klicks in Diagrammen haben ihn
   in der Tabelle, im Kalender oder in der Liste desselben Berichts.
 - Das Suchfeld nennt `w s` statt der entfallenen Taste `/`.
