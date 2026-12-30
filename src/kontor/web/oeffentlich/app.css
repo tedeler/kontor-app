@@ -2308,6 +2308,10 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 /* Auswahl aus Paperless (D-368) */
 .paperless-suchzeile { display: flex; gap: .5rem; align-items: center; }
 .paperless-suchzeile input { flex: 1 1 auto; min-width: 0; }
+.paperless-suchzeile .knopf { white-space: nowrap; }
+[data-layout="mobil"] .paperless-suchzeile { flex-direction: column; align-items: stretch; }
+[data-layout="mobil"] .paperless-suchzeile input { flex: none; }
+[data-layout="mobil"] .paperless-suchzeile .knopf { align-self: flex-start; }
 .paperless-auswahl { list-style: none; padding: 0; margin: .3rem 0 .8rem; }
 .paperless-eintrag { display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid var(--hg-3); }
 .paperless-waehlen { flex: 1 1 auto; min-width: 0; display: flex; gap: .7rem; align-items: center; padding: .4rem; border: 0; background: none; color: inherit;
