@@ -318,3 +318,131 @@ def test_bestand_frueherer_version_wird_uebernommen(tmp_path):
 def test_testinstanz_kennt_die_einrichtung_nicht():
     from kontor import testinstanz
     assert any(m.startswith(paperless.META) for m in testinstanz._META_ENTFERNEN)
+
+
+# ---------------------------------------------------------------------------------------------- Enge Verbindung (D-368)
+
+
+def _links(c):
+    return _abgleich(c)["stand"]["links"]
+
+
+def test_gesperrtes_dokument_haelt_die_uebrigen_nicht_auf(p):
+    """Setzt Paperless beim Hochladen Rechte, in denen Kontors Benutzer fehlt, betrifft das nur dieses Dokument. Es wird
+    nicht noch einmal hochgeladen, und nach der Freigabe geht es ohne Zutun weiter."""
+    m = _mock(p)
+    m.schalten("neue_gesperrt", True)
+    zu = _hoch(p, p.buchungen[:1])
+    stand = _abgleich(p)["stand"]
+    assert stand["fehler"] is None and [x["code"] for x in stand["abgelehnt"]] == ["paperless_rechte_dokument"]
+    assert p.get(f"/api/dokumente/{zu['id']}/inhalt").content == PDF
+    m.schalten("neue_gesperrt", False)
+    offen = _archiviert(p, p.buchungen[1:2], PDF + b"2")
+    assert offen["paperless_id"] and _links(p)["gesetzt"] == 1
+    vorher = m.anzahl()
+    _abgleich(p)
+    assert m.anzahl() == vorher, "kein zweites Hochladen"
+    for pid in range(1, vorher + 1):
+        m.schalten(f"gesperrt:{pid}", False)
+    stand = _abgleich(p)["stand"]
+    assert (stand["ausstehend"], stand["abgelehnt"], m.anzahl()) == (0, [], vorher)
+    assert stand["links"] == {"gesamt": 2, "gesetzt": 2, "fehler": []}
+
+
+def test_nicht_gesetzter_link_wird_genannt_und_nachgeholt(p):
+    d = _archiviert(p, p.buchungen[:1])
+    e = _archiviert(p, p.buchungen[1:2], PDF + b"2")
+    m, pid = _mock(p), d["paperless_id"]
+    m.schalten(f"gesperrt:{pid}", True)
+    _ok(p.put("/api/paperless", json={**EINSTELLUNG, "token": None, "kontor_url": "https://neu.example.invalid"}))
+    links = _links(p)
+    assert (links["gesamt"], links["gesetzt"]) == (2, 1)
+    assert [(x["paperless_id"], x["dateiname"], x["code"]) for x in links["fehler"]] == [
+        (pid, "Rechnung.pdf", "paperless_rechte_dokument")]
+    assert m.felder(e["paperless_id"])["Kontor"].startswith("https://neu.example.invalid/")
+    assert not p.app.state.paperless.steht_an(), "wartet, statt Paperless alle paar Sekunden zu fragen"
+    m.schalten(f"gesperrt:{pid}", False)
+    assert _links(p) == {"gesamt": 2, "gesetzt": 2, "fehler": []}
+    assert m.felder(pid)["Kontor"] == f"https://neu.example.invalid/paperless/{pid}"
+
+
+def test_abgleich_stellt_in_paperless_geloeschte_links_wieder_her(p):
+    d = _archiviert(p, p.buchungen[:1])
+    m = _mock(p)
+    m.link_setzen(d["paperless_id"], "Kontor", None)
+    assert m.felder(d["paperless_id"]) == {}
+    assert _links(p)["gesetzt"] == 1 and "Kontor" in m.felder(d["paperless_id"])
+
+
+def test_viele_links_ziehen_im_hintergrund_um(p, monkeypatch):
+    """Der Aufruf bleibt kurz, auch wenn Hunderte Links zu ändern sind; der Stand zeigt, wie weit es ist."""
+    from kontor import paperless
+    for i in range(3):
+        _archiviert(p, p.buchungen[i:i + 1], PDF + bytes([65 + i]))
+    _ok(p.put("/api/paperless", json={**EINSTELLUNG, "token": None, "kontor_url": "https://neu.example.invalid"}))
+    assert _ok(p.get("/api/paperless"))["stand"]["links"] == {"gesamt": 3, "gesetzt": 0, "fehler": []}
+    monkeypatch.setattr(paperless, "ANFRAGE_FRIST", 0.0)
+    assert _links(p)["gesetzt"] < 3 and p.app.state.paperless.steht_an()
+    p.app.state.paperless.einmal()   # der Hintergrundlauf kennt keine Frist
+    assert _ok(p.get("/api/paperless"))["stand"]["links"] == {"gesamt": 3, "gesetzt": 3, "fehler": []}
+    assert not p.app.state.paperless.steht_an()
+
+
+BASIS = "http://paperless.example.invalid:8000/documents"
+
+
+@pytest.mark.parametrize("eingabe", ["{basis}/{pid}/details", "https://anders.example.invalid/x/documents/{pid}", "{pid}", "#{pid}"])
+def test_suche_versteht_link_und_nummer(p, eingabe):
+    """In Paperless gefunden, Adresse kopiert, hier eingefügt: genau dieses Dokument steht oben."""
+    m = _mock(p)
+    m.anlegen("Anderes", PDF, "a.pdf")
+    pid = m.anlegen("Kaufvertrag", PDF + b"x", "v.pdf")
+    r = _ok(p.get("/api/paperless/dokumente", params={"suche": eingabe.format(basis=BASIS, pid=pid)}))
+    assert [t["paperless_id"] for t in r["treffer"]] == [pid] and r["gesamt"] == 1
+
+
+def test_nummer_ohne_dokument_sucht_als_text(p):
+    pid = _mock(p).anlegen("Rechnung 4711", PDF, "a.pdf")
+    r = _ok(p.get("/api/paperless/dokumente", params={"suche": "4711"}))
+    assert [t["paperless_id"] for t in r["treffer"]] == [pid]
+    assert _ok(p.get("/api/paperless/dokumente", params={"suche": f"{BASIS}/999/details"})) ["treffer"] == []
+
+
+def test_treffer_mit_adresse_und_verknuepfung(p):
+    pid = _mock(p).anlegen("Strom", PDF, "a.pdf")
+    frage = {"suche": "strom & gas"}
+    assert _ok(p.get("/api/paperless/dokumente", params=frage))["adresse"] == f"{BASIS}?query=strom%20%26%20gas"
+    r = _ok(p.get("/api/paperless/dokumente"))
+    assert r["adresse"] == BASIS
+    assert (r["treffer"][0]["adresse"], r["treffer"][0]["buchungen"]) == (f"{BASIS}/{pid}/details", 0)
+    _ok(p.post("/api/dokumente/aus-paperless", json={"paperless_id": pid, "buchung_ids": p.buchungen[:2]}), 201)
+    assert _ok(p.get("/api/paperless/dokumente"))["treffer"][0]["buchungen"] == 2
+
+
+def test_vorschlaege_zur_buchung(p):
+    """Betrag schlägt Name, beides zusammen steht oben; bei Gleichstand das Dokument, das zeitlich näher liegt."""
+    m = _mock(p)
+    giro, kat = (next(k["id"] for k in _ok(p.get("/api/konten")) if k["name"] == n) for n in ("Giro", "Haushalt"))
+    b = _ok(p.post("/api/buchungen", json={"datum": "2026-12-10", "empfaenger": "Stadtwerke Musterstadt GmbH", "verwendungszweck": "Abschlag",
+            "splits": [{"konto_id": giro, "betrag": -123_456}, {"konto_id": kat, "betrag": 123_456}]}), 201)["id"]
+    name_nah = m.anlegen("Stadtwerke Info", PDF, "a.pdf", datum="2026-12-01")
+    name_fern = m.anlegen("Stadtwerke Vertrag", PDF, "b.pdf", datum="2024-01-01")
+    betrag = m.anlegen("Rechnung über 1.234,56 EUR", PDF, "c.pdf", datum="2026-11-20")
+    beides = m.anlegen("Stadtwerke Rechnung 1234,56", PDF, "d.pdf", datum="2026-11-01")
+    m.anlegen("Ganz anderes", PDF, "e.pdf", datum="2026-12-10")
+    r = _ok(p.get("/api/paperless/vorschlaege", params={"buchung_id": b}))["treffer"]
+    assert [(t["paperless_id"], t["gruende"]) for t in r] == [
+        (beides, ["betrag", "empfaenger"]), (betrag, ["betrag"]), (name_nah, ["empfaenger"])]
+    assert name_fern not in [t["paperless_id"] for t in r]
+    # Was schon an der Buchung hängt, wird nicht noch einmal vorgeschlagen
+    _ok(p.post("/api/dokumente/aus-paperless", json={"paperless_id": beides, "buchung_ids": [b]}), 201)
+    assert beides not in [t["paperless_id"] for t in _ok(p.get("/api/paperless/vorschlaege", params={"buchung_id": b}))["treffer"]]
+    assert p.get("/api/paperless/vorschlaege", params={"buchung_id": 99999}).status_code == 404
+    assert p.get("/api/paperless/vorschlaege").status_code == 422
+
+
+def test_vorschaubild(p):
+    pid = _mock(p).anlegen("Strom", PDF, "a.pdf")
+    r = p.get(f"/api/paperless/dokumente/{pid}/bild")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("image/")
+    assert p.get("/api/paperless/dokumente/999/bild").status_code == 404
