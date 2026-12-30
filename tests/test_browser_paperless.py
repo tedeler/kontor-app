@@ -6,7 +6,7 @@ import re
 
 import httpx
 
-from kontor.plugins.paperless import MockPaperless
+from kontor.plugins.paperless import MockPaperless, PaperlessFehler
 
 from .test_browser import bereit, browser, expect, tid  # noqa: F401
 from .test_browser_dokumente import _oeffnen, umgebung  # noqa: F401
@@ -57,3 +57,35 @@ def test_einrichten_uebertragen_verknuepfen_und_zurueck(umgebung, tmp_path):  # 
         con.execute("DELETE FROM dokument WHERE id = ?", (pid,))
     tid(page, f"beleg-marke-{bid2}").click()
     expect(tid(page, "betrachter-fehler")).to_contain_text("nicht (mehr)")
+
+
+def test_ausfall_nennt_nummer_link_und_erneut_versuchen(umgebung, monkeypatch):  # noqa: F811
+    """D-368: Ist Paperless weg, zeigt der Betrachter Nummer und Adresse; kommt es zurück, reicht ein Klick."""
+    url, page, konten, zweck = umgebung
+    bid = zweck["Einkauf 3"]
+    with httpx.Client(trust_env=False) as c:
+        c.post(f"{url}/api/dokumente?buchung_id={bid}", files={"datei": ("Rechnung.pdf", PDF, "application/pdf")})
+        c.put(f"{url}/api/paperless", json={"url": "http://paperless.example.invalid", "token": "t", "kontor_url": url})
+        c.post(f"{url}/api/paperless/abgleich")
+        pid = c.get(f"{url}/api/buchungen/{bid}/dokumente").json()["eintraege"][0]["paperless_id"]
+
+    def aus(self, *a, **k):
+        raise PaperlessFehler("paperless_nicht_erreichbar")
+    with monkeypatch.context() as m:
+        m.setattr(MockPaperless, "inhalt", aus)
+        _oeffnen(page, url, konten["Giro"], bid)
+        tid(page, f"beleg-marke-{bid}").click()
+        fehler = tid(page, "betrachter-fehler")
+        expect(fehler).to_contain_text("Paperless ist nicht erreichbar.")
+        expect(tid(page, "betrachter-fehler-nummer")).to_have_text(str(pid))
+        adresse = f"http://paperless.example.invalid/documents/{pid}/details"
+        expect(tid(page, "betrachter-fehler-link")).to_have_attribute("href", adresse)
+        expect(tid(page, "betrachter-fehler-link")).to_have_text(adresse)
+        tid(page, "betrachter-fehler-kopieren").click()
+        expect(tid(page, "meldung").last).to_contain_text(f"{pid} kopiert")
+        tid(page, "betrachter-erneut").click()   # noch immer weg
+        expect(fehler).to_be_visible()
+    tid(page, "betrachter-erneut").click()
+    expect(tid(page, "betrachter-pdf")).to_be_visible()
+    expect(fehler).to_have_count(0)
+    expect(tid(page, "betrachter-paperless")).to_have_text(f"In Paperless öffnen (Nr. {pid})")

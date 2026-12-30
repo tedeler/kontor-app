@@ -189,6 +189,24 @@ def test_nicht_erreichbar(p, monkeypatch):
         assert r.status_code == 502 and r.json()["fehler"]["code"] == "paperless_nicht_erreichbar"
 
 
+def test_fehler_nennt_nummer_und_adresse(p, monkeypatch):
+    """D-368: Wer ein Dokument gerade nicht öffnen kann, soll es in Paperless selbst finden."""
+    def aus(self, *a, **k):
+        raise PaperlessFehler("paperless_nicht_erreichbar")
+    monkeypatch.setattr(MockPaperless, "inhalt", aus)
+    for daten, name, pfad in ((PDF, "Rechnung.pdf", "inhalt"), (MAIL, "Mail.eml", "mail")):
+        d = _archiviert(p, p.buchungen[:1], daten, name)
+        pid = d["paperless_id"]
+        f = p.get(f"/api/dokumente/{d['id']}/{pfad}").json()["fehler"]
+        assert f["code"] == "paperless_nicht_erreichbar"
+        ziel = p.get(f"/api/dokumente/{d['id']}/paperless", follow_redirects=False).headers["location"]
+        assert f["details"] == {"paperless_id": pid, "adresse": ziel} and ziel.endswith(f"/documents/{pid}/details")
+    # Ohne Verbindung gibt es keine Adresse, die Nummer schon
+    assert p.delete("/api/paperless").status_code == 204
+    f = p.get(f"/api/dokumente/{d['id']}/mail").json()["fehler"]
+    assert (f["code"], f["details"]) == ("paperless_nicht_eingerichtet", {"paperless_id": pid, "adresse": None})
+
+
 # ---------------------------------------------------------------------------------------------- Verweise und Rückweg
 
 
