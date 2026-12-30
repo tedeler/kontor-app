@@ -423,7 +423,8 @@ def test_vorschlaege_zur_buchung(p):
     """Betrag schlägt Name, beides zusammen steht oben; bei Gleichstand das Dokument, das zeitlich näher liegt."""
     m = _mock(p)
     giro, kat = (next(k["id"] for k in _ok(p.get("/api/konten")) if k["name"] == n) for n in ("Giro", "Haushalt"))
-    b = _ok(p.post("/api/buchungen", json={"datum": "2026-12-10", "empfaenger": "Stadtwerke Musterstadt GmbH", "verwendungszweck": "Abschlag",
+    e = _ok(p.post("/api/empfaenger", json={"name": "Stadtwerke Musterstadt GmbH"}), 201)["id"]
+    b = _ok(p.post("/api/buchungen", json={"datum": "2026-12-10", "empfaenger_id": e, "verwendungszweck": "Abschlag",
             "splits": [{"konto_id": giro, "betrag": -123_456}, {"konto_id": kat, "betrag": 123_456}]}), 201)["id"]
     name_nah = m.anlegen("Stadtwerke Info", PDF, "a.pdf", datum="2026-12-01")
     name_fern = m.anlegen("Stadtwerke Vertrag", PDF, "b.pdf", datum="2024-01-01")

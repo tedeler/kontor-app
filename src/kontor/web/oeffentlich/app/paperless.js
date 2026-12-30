@@ -10,13 +10,21 @@ const dokumente = (n) => (n === 1 ? "1 Dokument" : `${n} Dokumente`);
 
 // ---------------------------------------------------------------- Auswahl für Buchungen
 
+const GRUENDE = { betrag: "Betrag passt", empfaenger: "Empfänger passt" };
+
 /** Dokument aus Paperless an Buchungen oder eine geplante Zahlung (`dokumentZiel`) hängen – oder nur
- *  merken (`{ merken: (treffer) => … }`); vorschlag = Suchtext, mit dem die Liste beginnt. */
+ *  merken (`{ merken: (treffer) => … }`). Für eine einzelne Buchung stehen passende Dokumente oben (D-368); sonst beginnt die
+ *  Liste mit `vorschlag` als Suchtext. */
 export function paperlessDialog(buchungIds, ausloeser, vorschlag) {
+  const buchung = Array.isArray(buchungIds) && buchungIds.length === 1 ? buchungIds[0] : null;
+  const anfang = buchung === null ? vorschlag || "" : "";
   return dialog("paperless-auswahl-dialog", "Aus Paperless wählen", (inhalt, d) => {
-    const suche = h("input", { type: "search", tid: "paperless-suche", placeholder: "Titel oder Inhalt", value: vorschlag || "",
-      "aria-label": "Dokumente in Paperless suchen" });
-    const liste = h("ul", { class: "mail-auswahl", tid: "paperless-liste", role: "listbox", "aria-label": "Dokumente in Paperless", "data-geladen": "nein" });
+    const suche = h("input", { type: "search", tid: "paperless-suche", placeholder: "Titel, Inhalt, Nummer oder Link", value: anfang,
+      "aria-label": "Dokumente in Paperless suchen", "aria-describedby": "paperless-suche-hinweis", autocomplete: "off" });
+    const dort = h("a", { class: "knopf", target: "_blank", rel: "noopener", tid: "paperless-dort-suchen", hidden: true });
+    const passend = h("section", { tid: "paperless-vorschlaege", hidden: true, "aria-labelledby": "paperless-vorschlaege-titel" });
+    const titel = h("h3", { class: "klein" }, "Neueste Dokumente");
+    const liste = h("ul", { class: "paperless-auswahl", tid: "paperless-liste", "aria-label": "Dokumente in Paperless", "data-geladen": "nein" });
     const mehr = knopf("Weitere laden", { tid: "paperless-mehr", class: "knopf knopf-klein", hidden: true });
     const stand = h("p", { class: "klein", role: "status", tid: "paperless-treffer" });
     let nr = 0;
@@ -33,24 +41,35 @@ export function paperlessDialog(buchungIds, ausloeser, vorschlag) {
         if (d.offen) d.fehler(e.message || String(e));
       }
     };
-    const zeile = (t) => {
-      const el = h("li", { role: "option", tabindex: "0", tid: `paperless-dokument-${t.paperless_id}`, class: "mail-eintrag" },
-        h("div", { class: "mail-betreff" }, t.titel || "(ohne Titel)"),
-        h("div", { class: "klein" }, [t.korrespondent, t.datum ? datumText(t.datum) : null].filter(Boolean).join(" · ")));
-      el.addEventListener("click", () => waehlen(t));
-      el.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); waehlen(t); } });
-      return el;
+    // Kennungen der Vorschläge tragen einen Zusatz: Dasselbe Dokument kann darunter noch einmal in der Liste stehen
+    const zeile = (t, zusatz) => {
+      const bild = h("img", { src: `/api/paperless/dokumente/${t.paperless_id}/bild`, alt: "", loading: "lazy", class: "paperless-bild" });
+      bild.addEventListener("error", () => { bild.classList.add("fehlt"); bild.removeAttribute("src"); });
+      const angaben = [t.korrespondent, t.datum ? datumText(t.datum) : null, `Nr. ${t.paperless_id}`,
+        t.buchungen ? `hängt an ${t.buchungen === 1 ? "1 Buchung" : `${t.buchungen} Buchungen`}` : null].filter(Boolean).join(" · ");
+      return h("li", { class: "paperless-eintrag" },
+        h("button", { type: "button", tid: `paperless-${zusatz || ""}dokument-${t.paperless_id}`, class: "paperless-waehlen", onclick: () => waehlen(t) }, bild,
+          h("span", { class: "paperless-angaben" }, h("span", { class: "mail-betreff" }, t.titel || "(ohne Titel)"), h("span", { class: "klein" }, angaben),
+            (t.gruende || []).length ? h("span", { class: "paperless-gruende" }, t.gruende.map((g) => h("span", { class: "paperless-grund" }, GRUENDE[g]))) : null)),
+        h("a", { class: "knopf knopf-klein", href: t.adresse, target: "_blank", rel: "noopener", tid: `paperless-${zusatz || ""}ansehen-${t.paperless_id}`,
+          "aria-label": `„${t.titel || "ohne Titel"}“ in Paperless ansehen` }, "Ansehen"));
     };
     const laden = async (weiter) => {
       const meine = ++nr;
+      const text = suche.value.trim();
       seite = weiter ? seite + 1 : 1;
       liste.dataset.geladen = "nein";
       try {
-        const r = await api("GET", `/api/paperless/dokumente?suche=${encodeURIComponent(suche.value.trim())}&seite=${seite}`);
+        const r = await api("GET", `/api/paperless/dokumente?suche=${encodeURIComponent(text)}&seite=${seite}`);
         if (meine !== nr) return;
         if (!weiter) { liste.replaceChildren(); gezeigt = 0; }
-        liste.append(...r.treffer.map(zeile));
+        liste.append(...r.treffer.map((t) => zeile(t)));
         gezeigt += r.treffer.length;
+        titel.textContent = text ? "Treffer" : "Neueste Dokumente";
+        passend.hidden = !!text || !passend.childElementCount;
+        dort.href = r.adresse;
+        dort.textContent = text ? "In Paperless suchen" : "Paperless öffnen";
+        dort.hidden = false;
         if (!gezeigt) liste.replaceChildren(h("li", { class: "leer" }, "Kein passendes Dokument in Paperless."));
         stand.textContent = r.gesamt > gezeigt ? `${gezeigt} von ${r.gesamt} Dokumenten` : dokumente(gezeigt);
         mehr.hidden = r.gesamt <= gezeigt || !r.treffer.length;
@@ -68,10 +87,20 @@ export function paperlessDialog(buchungIds, ausloeser, vorschlag) {
     let warten;
     suche.addEventListener("input", () => { clearTimeout(warten); warten = setTimeout(() => laden(false), 300); });
     mehr.addEventListener("click", () => laden(true));
-    inhalt.append(suche, stand, liste, knopfLeiste(mehr, knopf("Abbrechen", { tid: "paperless-abbrechen", onclick: () => d.schliessen(null) })));
+    inhalt.append(h("div", { class: "paperless-suchzeile" }, suche, dort),
+      h("p", { class: "klein", id: "paperless-suche-hinweis" }, "In Paperless gefunden? Füge die Adresse oder Nummer des Dokuments hier ein."),
+      passend, titel, stand, liste, knopfLeiste(mehr, knopf("Abbrechen", { tid: "paperless-abbrechen", onclick: () => d.schliessen(null) })));
     laden(false).then(() => {   // Vorschlag ohne Treffer: die neuesten Dokumente zeigen
-      if (vorschlag && !gezeigt && suche.value === vorschlag && d.offen) { suche.value = ""; laden(false); }
+      if (anfang && !gezeigt && suche.value === anfang && d.offen) { suche.value = ""; laden(false); }
     });
+    if (buchung !== null) {
+      api("GET", `/api/paperless/vorschlaege?buchung_id=${buchung}`).then((r) => {
+        if (!r.treffer.length) return;
+        passend.append(h("h3", { class: "klein", id: "paperless-vorschlaege-titel" }, "Passt zur Buchung"),
+          h("ul", { class: "paperless-auswahl" }, r.treffer.map((t) => zeile(t, "vorschlag-"))));
+        passend.hidden = !!suche.value.trim();
+      }).catch(() => {});   // Beiwerk; einen Fehler der Verbindung zeigt schon die Liste
+    }
   }, { schliessenKnopf: "paperless-schliessen", klasse: "dialog-breit", ausloeser });
 }
 
@@ -112,29 +141,59 @@ export function paperlessStand(p) {
   }
   if (s.fehler) return { zustand: "fehler", text: `${s.fehler.text} Seit ${zeitText(s.fehler.seit)}.` };
   if (s.abgelehnt.length) return { zustand: "fehler", text: `${dokumente(s.abgelehnt.length)} nicht übertragen.` };
+  if (s.links.fehler.length) return { zustand: "fehler", text: `${dokumente(s.links.fehler.length)} in Paperless ohne aktuellen Link zu Kontor.` };
   if (s.ausstehend) return { zustand: "offen", text: `${dokumente(s.ausstehend)} ${s.ausstehend === 1 ? "wird" : "werden"} übertragen.` };
-  return { zustand: "ok", text: `${dokumente(s.verweise)} verknüpft, nichts ausstehend.` };
+  if (s.links.gesetzt < s.links.gesamt) return { zustand: "offen", text: `Links in Paperless werden gesetzt: ${s.links.gesetzt} von ${s.links.gesamt}.` };
+  return { zustand: "ok", text: `${dokumente(s.verweise)} verknüpft, alle mit Link zurück zu Kontor.` };
+}
+
+/** D-368: Kontor ist unter einer anderen Adresse geöffnet, als die Links in Paperless nennen – etwa nach einem Umzug des
+ *  Servers. Ein Knopf stellt alle um; von selbst nicht, denn es kann auch nur ein zweiter Weg zu demselben Server sein. */
+function umzugHinweis(p, zeichnen) {
+  const hier = location.origin;
+  if (!p.eingerichtet || p.kontor_url === hier || /^(localhost|127\.|\[::1\])/.test(location.hostname)) return null;
+  const n = p.stand.links.gesamt;
+  const um = knopf("Links auf diese Adresse umstellen", { tid: "paperless-umstellen", class: "knopf knopf-haupt", onclick: async () => {
+    um.disabled = true;
+    try {
+      zeichnen(await api("PUT", "/api/paperless", { url: p.url, link_url: p.link_url, feld: p.feld, kontor_url: hier }));
+      melde("erfolg", n ? `${n === 1 ? "Der Link wird" : `${n} Links werden`} umgestellt.` : "Adresse gespeichert.");
+    } catch (e) { melde("fehler", e.message); um.disabled = false; }
+  } });
+  return h("div", { tid: "paperless-umzug" }, h("p", null, "Die Links in Paperless führen zu ", h("strong", null, p.kontor_url),
+    ". Du hast Kontor gerade unter ", h("strong", null, hier), " geöffnet."), um);
 }
 
 /** Abschnitt „Dokumente in Paperless“ (Bereich „Daten und Sicherung“). */
 export function paperlessAbschnitt(p) {
   const el = h("section", { class: "karte", "data-einstellung": "paperless", tid: "paperless" });
+  let uhr;
   const zeichnen = (neu) => {
     const st = paperlessStand(neu);
     el.dataset.zustand = st.zustand;
-    const jetzt = knopf("Jetzt übertragen", { tid: "paperless-abgleich", onclick: async () => {
+    clearTimeout(uhr);
+    if (st.zustand === "offen" && neu.eingerichtet) {   // Fortschritt zeigen, solange der Abschnitt zu sehen ist
+      uhr = setTimeout(async () => {
+        if (!el.isConnected) return;
+        try { const frisch = await api("GET", "/api/paperless"); if (el.isConnected) zeichnen(frisch); } catch { /* nächstes Öffnen */ }
+      }, 2000);
+    }
+    const jetzt = knopf("Jetzt abgleichen", { tid: "paperless-abgleich", onclick: async () => {
       jetzt.disabled = true;
       try { zeichnen(await api("POST", "/api/paperless/abgleich")); } catch (e) { melde("fehler", e.message); jetzt.disabled = false; }
     } });
     // replaceChildren schreibt null als Wort „null“: leere Teile vorher aussortieren
     el.replaceChildren(...[h("h3", null, "Dokumente in Paperless"),
       h("p", null, "Belege liegen in Paperless-ngx, Kontor verweist darauf. Was du in Kontor anhängst, wird dorthin übertragen; "
-        + "in Paperless steht am Dokument der Link zur Buchung."),
+        + "in Paperless steht am Dokument unter „Details“ im Feld ", h("strong", null, `„${neu.feld}“`), " der Link zur Buchung."),
       h("p", { class: st.zustand === "fehler" ? "fehler" : null, role: st.zustand === "fehler" ? "alert" : null, tid: "paperless-stand" }, st.text),
       neu.stand.abgelehnt.length ? h("ul", { tid: "paperless-abgelehnt" }, neu.stand.abgelehnt.map((x) => h("li", null, `„${x.dateiname}“: ${x.text}`))) : null,
+      neu.stand.links.fehler.length ? h("ul", { tid: "paperless-links-fehler" }, neu.stand.links.fehler.map((x) => h("li", null, `„${x.dateiname}“ (Nr. ${x.paperless_id}): ${x.text}`))) : null,
+      umzugHinweis(neu, zeichnen),
       knopfLeiste(knopf(neu.eingerichtet ? "Einstellungen …" : "Paperless einrichten …", { tid: "paperless-einrichten",
         onclick: (e) => einrichtenDialog(neu, e.currentTarget, async () => zeichnen(await api("GET", "/api/paperless"))) }),
-      neu.eingerichtet ? jetzt : null)].filter(Boolean));
+      neu.eingerichtet ? jetzt : null,
+      neu.eingerichtet ? h("a", { class: "knopf", href: `${neu.link_url || neu.url}/dashboard`, target: "_blank", rel: "noopener", tid: "paperless-oeffnen" }, "Paperless öffnen") : null)].filter(Boolean));
   };
   zeichnen(p);
   return el;
@@ -174,7 +233,7 @@ function einrichtenDialog(p, ausloeser, neuLaden) {
     inhalt.append(...[feld("Adresse von Paperless", url, "So, wie der Kontor-Server Paperless erreicht: mit http:// oder https:// und Port."),
       feld("API-Token", token, "In Paperless unter „Mein Profil“. Am besten von einem eigenen Benutzer, der Dokumente und "
         + "benutzerdefinierte Felder ansehen, hinzufügen und ändern darf."),
-      feld("Adresse von Kontor", kontorUrl, "Steht in den Links, die Paperless zeigt."),
+      feld("Adresse von Kontor", kontorUrl, "Steht in den Links, die Paperless zeigt. Nach einer Änderung stellt Kontor alle vorhandenen Links um."),
       h("details", null, h("summary", null, "Erweitert"),
         feld("Adresse von Paperless im Browser", linkUrl, "Nur, wenn sie von der Adresse oben abweicht."),
         feld("Feld in Paperless", name, "Benutzerdefiniertes Feld vom Typ URL; Kontor legt es bei Bedarf an.")),

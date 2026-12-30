@@ -2069,7 +2069,28 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             q.fehler.append(fehler_eintrag(["query", "seite"], "Ganze Zahl ab 1 erwartet."))
         q.pruefen()
         text = request.query_params.get("suche", "").strip()[:200]
-        return await paperless_ruf(lambda c: c.suchen(text, seite))
+        ergebnis = await paperless_ruf(lambda c: paperless.suchen(c, text, seite))
+        return await lesen(paperless.suche_sicht, ergebnis, text)
+
+    @endpunkt("GET", "/api/paperless/vorschlaege")
+    async def paperless_vorschlaege(request: Request):
+        q = Query(request.query_params)
+        for name in sorted(set(request.query_params) - {"buchung_id"}):
+            q.fehler.append(fehler_eintrag(["query", name], "Unbekannter Parameter."))
+        nummer = request.query_params.get("buchung_id", "")
+        if not (nummer.isascii() and nummer.isdigit() and 1 <= len(nummer) <= 18):
+            q.fehler.append(fehler_eintrag(["query", "buchung_id"], "Ganze Zahl ab 1 erwartet."))
+        q.pruefen()
+        merkmale = await lesen(paperless.buchung_merkmale, int(nummer))
+        treffer = await paperless_ruf(lambda c: paperless.vorschlagen(c, merkmale))
+        return {"treffer": await lesen(paperless.treffer_ergaenzen, treffer)}
+
+    @endpunkt("GET", "/api/paperless/dokumente/{paperless_id:int}/bild")
+    async def paperless_bild(request: Request):
+        typ, daten = await paperless_ruf(lambda c: c.bild(pid(request, "paperless_id")))
+        if typ not in ("image/webp", "image/png", "image/jpeg"):
+            raise paperless_fehler(paperless.PaperlessFehler("paperless_antwort"))
+        return Response(daten, media_type=typ, headers={"Cache-Control": "private, max-age=3600"})
 
     @endpunkt("GET", "/api/paperless/dokumente/{paperless_id:int}")
     async def paperless_buchungen(request: Request):

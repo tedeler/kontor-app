@@ -240,7 +240,7 @@ async function mailAnsicht(dok, betrachten, erneut) {
     flaeche.replaceChildren(...[kopf, umschalter ? h("div", { class: "mail-umschalter" }, umschalter) : null, bilderLeiste, koerper,
       anh ? h("h3", { class: "klein" }, "Anhänge") : null, anh].filter(Boolean));
   } catch (e) {
-    flaeche.replaceChildren(h("p", { class: "fehler" }, e.message || "Die E-Mail konnte nicht gelesen werden."));
+    flaeche.replaceChildren(ladeFehler(dok, e.message || "Die E-Mail konnte nicht gelesen werden.", e.details, erneut));
   }
   return flaeche;
 }

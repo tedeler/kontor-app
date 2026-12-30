@@ -312,6 +312,7 @@ def test_adresswechsel_fragt_feldliste_nur_einmal(c, attrappe):
     c.put("/api/paperless", json={"url": attrappe.url, "token": None, "kontor_url": "https://neu.example.invalid"})
     attrappe.anfragen.clear()
     assert _abgleich(c)["links"] == {"gesamt": 2, "gesetzt": 2, "fehler": []}
-    assert [a for a in attrappe.anfragen if "custom_fields" in a[1]] == [("GET", "/api/custom_fields/")]
+    # 2.14 lehnt die allererste Anfrage eines Laufs wegen der Versionsangabe ab und bekommt sie noch einmal
+    assert [a for a in attrappe.anfragen if "custom_fields" in a[1]] == [("GET", "/api/custom_fields/")] * (1 if attrappe.neu else 2)
     assert {d["custom_fields"][0]["value"] for d in attrappe.dokumente.values()} == {
         f"https://neu.example.invalid/paperless/{i}" for i in (1, 2)}
