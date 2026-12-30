@@ -2305,3 +2305,29 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 [data-layout="mobil"] .start-kopf > a::after { content: ""; position: absolute; inset: -.4rem 0; }
 [data-layout="mobil"] .start-kopf > a > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 [data-layout="mobil"] .start-kopf > a .sym { display: block; color: var(--text-2); }
+/* Auswahl aus Paperless (D-368) */
+.paperless-suchzeile { display: flex; gap: .5rem; align-items: center; }
+.paperless-suchzeile input { flex: 1 1 auto; min-width: 0; }
+.paperless-suchzeile .knopf { white-space: nowrap; }
+.paperless-auswahl { list-style: none; padding: 0; margin: .3rem 0 .8rem; }
+.paperless-eintrag { display: flex; align-items: center; gap: .5rem; border-bottom: 1px solid var(--hg-3); }
+.paperless-waehlen { flex: 1 1 auto; min-width: 0; display: flex; gap: .7rem; align-items: center; padding: .4rem; border: 0; background: none; color: inherit;
+  font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-klein); }
+.paperless-waehlen:hover, .paperless-waehlen:focus-visible { background: var(--auswahl); }
+.paperless-bild { flex: none; width: 2.6rem; height: 3.4rem; object-fit: cover; object-position: top; border: 1px solid var(--rand); background: #fff; }
+.paperless-bild.fehlt { visibility: hidden; }
+.paperless-angaben { display: grid; gap: .1rem; min-width: 0; overflow-wrap: anywhere; }
+.paperless-gruende { display: flex; flex-wrap: wrap; gap: .3rem; }
+.paperless-grund { font-size: var(--t-mini); padding: .05rem .45rem; border-radius: 999px; background: var(--auswahl); }
+.betrachter-fehler { padding: 1rem 0; }
+.betrachter-fehler dl { display: grid; grid-template-columns: auto 1fr; gap: .4rem 1rem; align-items: center; margin: .8rem 0; }
+.betrachter-fehler dd { margin: 0; display: flex; align-items: center; gap: .6rem; min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.betrachter-fehler a { overflow-wrap: anywhere; min-width: 0; }
+@media (max-width: 760px) {   /* Dialoge liegen außerhalb des Layoutrahmens */
+  .paperless-suchzeile { flex-direction: column; align-items: stretch; }
+  .paperless-suchzeile input { flex: none; }
+  .paperless-suchzeile .knopf { align-self: flex-start; }
+  .betrachter-fehler dl { grid-template-columns: 1fr; gap: .2rem; }
+  .betrachter-fehler dd { margin-bottom: .5rem; }
+}
+[data-testid="paperless-umzug"] { border-left: 3px solid var(--akzent); padding: .2rem .8rem .6rem; margin: .6rem 0; background: var(--hg-3); overflow-wrap: anywhere; }

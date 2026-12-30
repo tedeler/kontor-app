@@ -7,6 +7,7 @@ festen Texten (nie Antworten oder Ausnahmetexte des Servers, nie das Token). Kei
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import http.client
 import json
@@ -45,6 +46,8 @@ class PaperlessFehler(Exception):
         "token_fehlt": "Das Token fehlt oder ist nicht lesbar.",
         # je Dokument
         "paperless_unbekannt": "Das Dokument gibt es in Paperless nicht (mehr).",
+        "paperless_rechte_dokument": "Der Paperless-Benutzer von Kontor darf dieses Dokument dort nicht ansehen und ändern. Gib "
+                                     "ihm die Rechte am Dokument – auch in einem Arbeitsablauf, der sie beim Hinzufügen setzt.",
         "paperless_typ": "Paperless nimmt diesen Dateityp nicht an. E-Mails brauchen dort Tika und Gotenberg.",
         "paperless_abgelehnt": "Paperless hat die Datei abgelehnt.",
         "paperless_verarbeitung": "Paperless konnte die Datei nicht verarbeiten.",
@@ -52,13 +55,14 @@ class PaperlessFehler(Exception):
                                 "löschen.",
         "paperless_abweichend": "Die Datei in Paperless weicht vom Original ab; das Original bleibt in Kontor.",
     }
-    JE_DOKUMENT = ("paperless_unbekannt", "paperless_typ", "paperless_abgelehnt", "paperless_verarbeitung",
+    JE_DOKUMENT = ("paperless_unbekannt", "paperless_rechte_dokument", "paperless_typ", "paperless_abgelehnt", "paperless_verarbeitung",
                    "paperless_papierkorb", "paperless_abweichend")
 
     def __init__(self, code: str) -> None:
         super().__init__(code)
         self.code = code
         self.text = self.TEXTE[code]
+        self.nummer: int | None = None   # Dokument in Paperless, an dem es scheiterte, wenn es schon dort liegt
 
     @property
     def allgemein(self) -> bool:
@@ -77,6 +81,11 @@ def _ganzzahl(wert: Any) -> int | None:
         return int(wert) if wert is not None and not isinstance(wert, bool) else None
     except (TypeError, ValueError):
         return None
+
+
+_AN_DOKUMENT = re.compile(r"documents/\d+/")
+# Vorschaubild im Mock-Modus: ein graues Blatt (PNG, 2 × 3 Punkte)
+_MOCK_BILD = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAIAAAADCAAAAACcgYFdAAAADUlEQVR4nGO4cYMBjAAW0QURhFUcMQAAAABJRU5ErkJggg==")
 
 
 def auftrag_deuten(a: dict) -> tuple[str, int | None]:
@@ -105,6 +114,7 @@ class PaperlessHttp:
         self.basis = basis
         self._token = token
         self._version = "; version=9"
+        self._felder: dict[str, int] = {}   # Name → Nummer; ein Zugriff lebt nur für einen Lauf
 
     def __repr__(self) -> str:   # nie das Token
         return f"PaperlessHttp({self.basis!r})"
@@ -129,6 +139,8 @@ class PaperlessHttp:
             break
         if a.status < 300:
             return a
+        if a.status == 403 and _AN_DOKUMENT.match(pfad):   # D-368: Rechte je Dokument, nicht der Zugang als Ganzes
+            raise PaperlessFehler("paperless_rechte_dokument")
         code = {401: "paperless_anmeldung", 403: "paperless_rechte", 404: "paperless_unbekannt"}.get(a.status)
         if code is None:
             if a.status < 400:
@@ -164,11 +176,13 @@ class PaperlessHttp:
             raise
         self._feld(feld, anlegen=False)
 
-    def suchen(self, text: str, seite: int) -> dict:
+    def suchen(self, text: str, seite: int, von: str | None = None, bis: str | None = None) -> dict:
         par: dict[str, Any] = {"page_size": SEITE, "page": seite, "ordering": "-created", "truncate_content": "true",
                                "fields": "id,title,created,correspondent"}
         if text:
-            par["title_content"] = text
+            par["title_content"] = text   # ab 3.x heißt der Filter auch „text“; diesen Namen kennen alle Versionen
+        if von and bis:
+            par["created__date__gte"], par["created__date__lte"] = von, bis
         zeilen, gesamt = self._liste("documents/", par)
         kids = sorted({z["correspondent"] for z in zeilen if isinstance(z.get("correspondent"), int)})
         namen: dict[int, str] = {}
@@ -182,11 +196,21 @@ class PaperlessHttp:
             {"paperless_id": z["id"], "titel": str(z.get("title") or ""), "datum": str(z.get("created") or "")[:10] or None,
              "korrespondent": namen.get(z.get("correspondent"))} for z in zeilen if isinstance(z.get("id"), int)]}
 
+    def _dokument(self, pid: int) -> dict:
+        """Ohne Leserecht meldet Paperless das Dokument als nicht vorhanden (404); erst die Metadaten sagen „verboten“."""
+        try:
+            return self._json("GET", f"documents/{pid}/")
+        except PaperlessFehler as f:
+            if f.code == "paperless_unbekannt":
+                self._anfrage("GET", f"documents/{pid}/metadata/")   # 403 → paperless_rechte_dokument, 404 → unbekannt
+            raise
+
     def dokument(self, pid: int) -> dict:
-        d = self._json("GET", f"documents/{pid}/")
+        d = self._dokument(pid)
         m = self._json("GET", f"documents/{pid}/metadata/")
         return {"titel": str(d.get("title") or ""), "mime_typ": str(m.get("original_mime_type") or "")
-                or "application/octet-stream", "groesse": _ganzzahl(m.get("original_size")) or 0}
+                or "application/octet-stream", "groesse": _ganzzahl(m.get("original_size")) or 0,
+                "datum": str(d.get("created") or "")[:10] or None}
 
     def pruefsummen(self, pid: int) -> set[str]:
         return {str(self._json("GET", f"documents/{pid}/metadata/").get("original_checksum") or "").lower()}
@@ -204,6 +228,10 @@ class PaperlessHttp:
         a = self._anfrage("GET", f"documents/{pid}/{'download' if original else 'preview'}/",
                           {"original": "true"} if original else None, zeitlimit=ZEITLIMIT_DATEI)
         return a.koepfe.get("content-type", "").split(";")[0].strip().lower() or "application/octet-stream", a.koerper
+
+    def bild(self, pid: int) -> tuple[str, bytes]:
+        a = self._anfrage("GET", f"documents/{pid}/thumb/")
+        return a.koepfe.get("content-type", "").split(";")[0].strip().lower(), a.koerper
 
     # ---------------------------------------------------------------- Schreiben
     def hochladen(self, dateiname: str, typ: str, roh: bytes) -> str:
@@ -224,19 +252,25 @@ class PaperlessHttp:
         return auftrag_deuten(treffer[0]) if treffer else ("laeuft", None)
 
     def _feld(self, name: str, anlegen: bool = True) -> int | None:
+        if name in self._felder:
+            return self._felder[name]
         for z in self._liste("custom_fields/", {"page_size": 1000})[0]:
             if z.get("name") == name:
                 if z.get("data_type") != "url":
                     raise PaperlessFehler("paperless_feld")
+                self._felder[name] = z["id"]
                 return z["id"]
-        return self._json("POST", "custom_fields/", None, {"name": name, "data_type": "url"})["id"] if anlegen else None
+        if not anlegen:
+            return None
+        self._felder[name] = self._json("POST", "custom_fields/", None, {"name": name, "data_type": "url"})["id"]
+        return self._felder[name]
 
     def link_setzen(self, pid: int, feld: str, url: str | None) -> None:
         """Nur das eine Feld ändern; ``custom_fields`` ersetzt immer die ganze Liste, also die übrigen mitgeben."""
         fid = self._feld(feld, anlegen=url is not None)
         if fid is None:
             return
-        alt = self._json("GET", f"documents/{pid}/").get("custom_fields")
+        alt = self._dokument(pid).get("custom_fields")
         if not isinstance(alt, list):
             raise PaperlessFehler("paperless_antwort")
         neu = [{"field": f["field"], "value": f["value"]} for f in alt if f.get("field") != fid]
@@ -254,9 +288,11 @@ class MockPaperless:
         with self._con() as con:
             con.executescript(
                 "CREATE TABLE IF NOT EXISTS dokument (id INTEGER PRIMARY KEY AUTOINCREMENT, titel TEXT, typ TEXT,"
-                " inhalt BLOB, korrespondent TEXT, felder TEXT NOT NULL DEFAULT '{}');"
+                " inhalt BLOB, korrespondent TEXT, felder TEXT NOT NULL DEFAULT '{}', datum TEXT);"
                 "CREATE TABLE IF NOT EXISTS auftrag (kennung TEXT PRIMARY KEY, dokument_id INTEGER);"
                 "CREATE TABLE IF NOT EXISTS schalter (name TEXT PRIMARY KEY, an INTEGER);")
+            if "datum" not in {r[1] for r in con.execute("PRAGMA table_info(dokument)")}:   # Datei einer früheren Version
+                con.execute("ALTER TABLE dokument ADD COLUMN datum TEXT")
 
     @classmethod
     def fuer(cls, config: KontorConfig) -> MockPaperless:
@@ -276,14 +312,25 @@ class MockPaperless:
             r = con.execute(f"SELECT {spalten} FROM dokument WHERE id = ?", (pid,)).fetchone()
         if r is None:
             raise PaperlessFehler("paperless_unbekannt")
+        if self._an(f"gesperrt:{pid}"):
+            raise PaperlessFehler("paperless_rechte_dokument")
         return r
+
+    def _an(self, name: str) -> bool:
+        with self._con() as con:
+            r = con.execute("SELECT an FROM schalter WHERE name = ?", (name,)).fetchone()
+        return r is not None and bool(r[0])
 
     # nur für Tests und Vorführungen
     def anlegen(self, titel: str, roh: bytes, dateiname: str, korrespondent: str | None = None,
-                felder: dict | None = None, typ: str = "application/pdf") -> int:
+                felder: dict | None = None, typ: str = "application/pdf", datum: str | None = None) -> int:
         with self._con() as con:
-            return con.execute("INSERT INTO dokument (titel, typ, inhalt, korrespondent, felder) VALUES (?, ?, ?, ?, ?)",
-                               (titel, typ, roh, korrespondent, json.dumps(felder or {}))).lastrowid or 0
+            return con.execute("INSERT INTO dokument (titel, typ, inhalt, korrespondent, felder, datum) VALUES (?, ?, ?, ?, ?, ?)",
+                               (titel, typ, roh, korrespondent, json.dumps(felder or {}), datum)).lastrowid or 0
+
+    def anzahl(self) -> int:
+        with self._con() as con:
+            return con.execute("SELECT COUNT(*) FROM dokument").fetchone()[0]
 
     def schalten(self, name: str, an: bool) -> None:
         with self._con() as con:
@@ -295,17 +342,18 @@ class MockPaperless:
     def pruefen(self, feld: str) -> None:
         return None
 
-    def suchen(self, text: str, seite: int) -> dict:
+    def suchen(self, text: str, seite: int, von: str | None = None, bis: str | None = None) -> dict:
         with self._con() as con:
-            zeilen = [r for r in con.execute("SELECT id, titel, korrespondent FROM dokument ORDER BY id DESC")
-                      if text.casefold() in f"{r[1]} {r[2] or ''}".casefold()]
+            zeilen = [r for r in con.execute("SELECT id, titel, korrespondent, datum FROM dokument ORDER BY id DESC")
+                      if text.casefold() in f"{r[1]} {r[2] or ''}".casefold() and (not (von and bis and r[3]) or von <= r[3] <= bis)]
+        zeilen = [r for r in zeilen if not self._an(f"gesperrt:{r[0]}")]
         return {"gesamt": len(zeilen), "treffer": [
-            {"paperless_id": r[0], "titel": r[1], "datum": None, "korrespondent": r[2]}
+            {"paperless_id": r[0], "titel": r[1], "datum": r[3], "korrespondent": r[2]}
             for r in zeilen[(seite - 1) * SEITE:seite * SEITE]]}
 
     def dokument(self, pid: int) -> dict:
-        t, typ, n = self._wert("titel, typ, length(inhalt)", pid)
-        return {"titel": t, "mime_typ": typ, "groesse": n}
+        t, typ, n, datum = self._wert("titel, typ, length(inhalt), datum", pid)
+        return {"titel": t, "mime_typ": typ, "groesse": n, "datum": datum}
 
     def pruefsummen(self, pid: int) -> set[str]:
         return summen(self._wert("inhalt", pid)[0])
@@ -314,6 +362,10 @@ class MockPaperless:
         with self._con() as con:
             r = con.execute("SELECT id FROM dokument WHERE inhalt = ?", (roh,)).fetchone()
         return r[0] if r else None
+
+    def bild(self, pid: int) -> tuple[str, bytes]:
+        self._wert("id", pid)
+        return "image/png", _MOCK_BILD
 
     def inhalt(self, pid: int, original: bool) -> tuple[str, bytes]:
         typ, roh = self._wert("typ, inhalt", pid)
@@ -325,6 +377,8 @@ class MockPaperless:
         if typ == "message/rfc822" and aus is not None and not aus[0]:
             raise PaperlessFehler("paperless_typ")
         pid = self.anlegen(dateiname.rpartition(".")[0] or dateiname, roh, dateiname, typ=typ)
+        if self._an("neue_gesperrt"):   # wie ein Arbeitsablauf, der Kontors Benutzer die Rechte entzieht
+            self.schalten(f"gesperrt:{pid}", True)
         kennung = secrets.token_hex(16)
         with self._con() as con:
             con.execute("INSERT INTO auftrag VALUES (?, ?)", (kennung, pid))

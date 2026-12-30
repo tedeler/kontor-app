@@ -34,6 +34,7 @@ class Attrappe:
         self.warten = 0          # so oft meldet ein Auftrag noch STARTED
         self.anfragen: list[tuple[str, str]] = []
         self.status: int | None = None
+        self.gesperrt: set[int] = set()   # Dokumente, die dem Benutzer von Kontor nicht freigegeben sind
         attrappe = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -109,7 +110,9 @@ class Attrappe:
         if pfad == "/api/correspondents/":
             return seite([{"id": 9, "name": "Stadtwerke"}])
         if pfad == "/api/documents/":
-            z = list(self.dokumente.values())
+            z = [d for d in self.dokumente.values() if d["id"] not in self.gesperrt]
+            if "created__date__gte" in q:
+                z = [d for d in z if q["created__date__gte"] <= d["created"] <= q["created__date__lte"]]
             if "checksum__iexact" in q:
                 z = [d for d in z if self.summe(d["roh"]) == q["checksum__iexact"]]
             if "title_content" in q:
@@ -119,6 +122,10 @@ class Attrappe:
         d = self.dokumente.get(int(m.group(1))) if m else None
         if d is None:
             return 404, {"detail": "No Document matches"}
+        if d["id"] in self.gesperrt:   # wie Paperless 3.6: das Dokument selbst „gibt es nicht“, alles darunter ist verboten
+            return (403, {"detail": "Insufficient permissions"}) if m.group(2) else (404, {"detail": "No Document matches"})
+        if m.group(2) == "thumb":
+            return 200, b"RIFFbild", "image/webp"
         if m.group(2) == "metadata":
             return 200, {"original_checksum": self.summe(d["roh"]), "original_size": len(d["roh"]), "original_mime_type": d["typ"]}
         if m.group(2) == "download":
@@ -190,8 +197,9 @@ def test_andere_felder_bleiben_und_suche(c, attrappe):
     fremd = {"field": 4, "value": "EUR12.50"}
     attrappe.dokumente[pid]["custom_fields"] = [fremd]
     t = c.get("/api/paperless/dokumente", params={"suche": "strom"}).json()
-    assert t == {"gesamt": 1, "treffer": [{"paperless_id": pid, "titel": "Stromrechnung", "datum": "2026-12-01",
-                                           "korrespondent": "Stadtwerke"}]}
+    assert t == {"gesamt": 1, "adresse": f"{attrappe.url}/documents?query=strom", "treffer": [
+        {"paperless_id": pid, "titel": "Stromrechnung", "datum": "2026-12-01", "korrespondent": "Stadtwerke",
+         "adresse": f"{attrappe.url}/documents/{pid}/details", "buchungen": 0}]}
     d = c.post("/api/dokumente/aus-paperless", json={"paperless_id": pid, "buchung_ids": [c.b[0]]}).json()
     assert (d["mime_typ"], d["dateiname"]) == ("image/tiff", "Stromrechnung")
     # Unbekannter Typ: eingebettet die Vorschau, beim Herunterladen das Original
@@ -267,3 +275,45 @@ def test_inhalt_entfaellt_mit_dem_protokoll(c, attrappe):
         assert con.execute("SELECT COUNT(*) FROM dokument_inhalt").fetchone()[0] == 0
     finally:
         con.close()
+
+
+def test_rechte_nur_fuer_ein_dokument(c, attrappe):
+    """403 an einem Dokument ist kein Fehler der Verbindung (D-368, so geschehen mit einem Arbeitsablauf in Paperless 3.6)."""
+    d = _hoch(c, c.b[0])
+    attrappe.gesperrt.add(1)   # der Arbeitsablauf entzieht das Recht beim Hinzufügen
+    s = _abgleich(c)
+    assert s["fehler"] is None and [x["code"] for x in s["abgelehnt"]] == ["paperless_rechte_dokument"]
+    _hoch(c, c.b[1], PDF + b"zwei")
+    s = _abgleich(c)
+    assert (s["verweise"], s["links"]["gesetzt"], len(attrappe.dokumente)) == (1, 1, 2), "läuft weiter, nichts doppelt"
+    attrappe.gesperrt.clear()
+    s = _abgleich(c)
+    assert (s["ausstehend"], s["links"]["gesetzt"], len(attrappe.dokumente)) == (0, 2, 2)
+    pid = c.get(f"/api/dokumente/{d}").json()["paperless_id"]
+    attrappe.gesperrt.add(pid)
+    assert [(x["paperless_id"], x["code"]) for x in _abgleich(c)["links"]["fehler"]] == [(pid, "paperless_rechte_dokument")]
+    r = c.get(f"/api/dokumente/{d}/inhalt")
+    assert r.status_code == 502 and r.json()["fehler"]["details"]["paperless_id"] == pid
+
+
+def test_vorschlag_und_bild_ueber_http(c, attrappe):
+    pid = attrappe.ablegen(PDF, "Rechnung 1,00")
+    attrappe.ablegen(PDF, "Rechnung 2,00")
+    r = c.get("/api/paperless/vorschlaege", params={"buchung_id": c.b[0]}).json()["treffer"]
+    assert [(t["paperless_id"], t["gruende"]) for t in r] == [(pid, ["betrag"])]
+    b = c.get(f"/api/paperless/dokumente/{pid}/bild")
+    assert (b.content, b.headers["content-type"]) == (b"RIFFbild", "image/webp")
+
+
+def test_adresswechsel_fragt_feldliste_nur_einmal(c, attrappe):
+    """Massenänderung: je Dokument lesen und schreiben, die Liste der Felder einmal je Lauf."""
+    for i in range(2):
+        _hoch(c, c.b[i], PDF + bytes([65 + i]))
+    _abgleich(c)
+    c.put("/api/paperless", json={"url": attrappe.url, "token": None, "kontor_url": "https://neu.example.invalid"})
+    attrappe.anfragen.clear()
+    assert _abgleich(c)["links"] == {"gesamt": 2, "gesetzt": 2, "fehler": []}
+    # 2.14 lehnt die allererste Anfrage eines Laufs wegen der Versionsangabe ab und bekommt sie noch einmal
+    assert [a for a in attrappe.anfragen if "custom_fields" in a[1]] == [("GET", "/api/custom_fields/")] * (1 if attrappe.neu else 2)
+    assert {d["custom_fields"][0]["value"] for d in attrappe.dokumente.values()} == {
+        f"https://neu.example.invalid/paperless/{i}" for i in (1, 2)}

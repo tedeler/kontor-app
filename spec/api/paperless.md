@@ -84,6 +84,36 @@ Schemaversion 14, Tabelle `dokument_paperless`. Gesichert sind Verweise und der 
 
 ## 7. Grenzen
 
-- Unterstützt sind Paperless-ngx 2.14 bis 3.x; geprüft gegen eine Attrappe nach deren Quelltext, nicht gegen eine echte Instanz.
+- Unterstützt sind Paperless-ngx 2.14 bis 3.x; geprüft gegen eine Attrappe nach deren Quelltext und einmal von Hand gegen eine
+  echte Instanz 3.6.3 (2026-12-30, D-368).
 - Der Titel wird beim Verknüpfen übernommen und danach nicht nachgeführt.
-- Keine Vorschläge, welches Dokument zu welcher Buchung passt; Betrag und Zahldatum schreibt Kontor nicht nach Paperless.
+- Betrag und Zahldatum schreibt Kontor nicht nach Paperless.
+- Rechte an Dokumenten setzt Kontor nicht (8.4).
+
+## 8. Enge Verbindung (`paperless-eng`, D-368)
+
+### 8.1 Fehler nennen den Weg
+Scheitert das Laden eines Inhalts, trägt der Fehler `details: {paperless_id, adresse}`; `adresse` ist null, wenn Paperless nicht
+eingerichtet ist. Die Oberfläche zeigt Nummer (mit „Kopieren“), Adresse und „Erneut versuchen“.
+
+### 8.2 Links pflegen
+- `stand.links` zählt, wie viele Verweise in Paperless den aktuellen Link tragen, und nennt die, bei denen es scheiterte. Neuer
+  Versuch nach 1, 10, 60 Minuten, dann alle 6 Stunden.
+- Ändert sich `kontor_url` oder `feld`, stellt der Hintergrundlauf alle Links um. `POST /api/paperless/abgleich` prüft jeden Link
+  in Paperless nach und setzt fehlende neu; nach 8 Sekunden übernimmt der Hintergrundlauf den Rest.
+
+### 8.3 Suche und Vorschläge
+- `suche` versteht auch die Adresse eines Dokuments in Paperless (dann nur dieses) und seine Nummer (`5`, `#5`; gibt es sie
+  nicht, zählt der Text). Antwort und Treffer tragen die `adresse` in Paperless, Treffer die Zahl ihrer `buchungen`.
+- `GET /api/paperless/vorschlaege?buchung_id=`: Dokumente mit dem Betrag im Text (200 Tage vor bis 60 nach der Buchung) oder dem
+  ersten Wort des Empfängers ab vier Buchstaben (120 vor bis 45 nach). Beides vor Betrag vor Name, dann zeitliche Nähe;
+  höchstens acht, ohne die schon an der Buchung hängenden.
+- `GET /api/paperless/dokumente/{id}/bild`: Vorschaubild.
+
+### 8.4 Rechte in Paperless
+Besitzer und Rechte setzt ein Arbeitsablauf in Paperless, nicht Kontor. Der Benutzer, dessen Token Kontor verwendet, muss darin
+Lese- und Schreibrechte behalten. Empfohlen: Auslöser „Dokument hinzugefügt“, Quelle „API-Upload“; Aktion „Zuweisung“ mit dem
+Besitzer und den Benutzern oder der Gruppe für Ansicht und Bearbeiten, darunter Kontors Benutzer.
+
+Fehlen ihm die Rechte an einem Dokument (`paperless_rechte_dokument`, bei `…/inhalt` 502), betrifft das nur dieses: Alle übrigen
+laufen weiter, die Datei wird nicht noch einmal hochgeladen, und nach dem Ergänzen der Rechte geht es von selbst weiter.

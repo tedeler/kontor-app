@@ -189,6 +189,24 @@ def test_nicht_erreichbar(p, monkeypatch):
         assert r.status_code == 502 and r.json()["fehler"]["code"] == "paperless_nicht_erreichbar"
 
 
+def test_fehler_nennt_nummer_und_adresse(p, monkeypatch):
+    """D-368: Wer ein Dokument gerade nicht öffnen kann, soll es in Paperless selbst finden."""
+    def aus(self, *a, **k):
+        raise PaperlessFehler("paperless_nicht_erreichbar")
+    monkeypatch.setattr(MockPaperless, "inhalt", aus)
+    for daten, name, pfad in ((PDF, "Rechnung.pdf", "inhalt"), (MAIL, "Mail.eml", "mail")):
+        d = _archiviert(p, p.buchungen[:1], daten, name)
+        pid = d["paperless_id"]
+        f = p.get(f"/api/dokumente/{d['id']}/{pfad}").json()["fehler"]
+        assert f["code"] == "paperless_nicht_erreichbar"
+        ziel = p.get(f"/api/dokumente/{d['id']}/paperless", follow_redirects=False).headers["location"]
+        assert f["details"] == {"paperless_id": pid, "adresse": ziel} and ziel.endswith(f"/documents/{pid}/details")
+    # Ohne Verbindung gibt es keine Adresse, die Nummer schon
+    assert p.delete("/api/paperless").status_code == 204
+    f = p.get(f"/api/dokumente/{d['id']}/mail").json()["fehler"]
+    assert (f["code"], f["details"]) == ("paperless_nicht_eingerichtet", {"paperless_id": pid, "adresse": None})
+
+
 # ---------------------------------------------------------------------------------------------- Verweise und Rückweg
 
 
@@ -300,3 +318,71 @@ def test_bestand_frueherer_version_wird_uebernommen(tmp_path):
 def test_testinstanz_kennt_die_einrichtung_nicht():
     from kontor import testinstanz
     assert any(m.startswith(paperless.META) for m in testinstanz._META_ENTFERNEN)
+
+
+# ---------------------------------------------------------------------------------------------- Enge Verbindung (D-368)
+
+
+def _links(c):
+    return _abgleich(c)["stand"]["links"]
+
+
+def test_gesperrtes_dokument_haelt_die_uebrigen_nicht_auf(p):
+    """Setzt Paperless beim Hochladen Rechte, in denen Kontors Benutzer fehlt, betrifft das nur dieses Dokument. Es wird
+    nicht noch einmal hochgeladen, und nach der Freigabe geht es ohne Zutun weiter."""
+    m = _mock(p)
+    m.schalten("neue_gesperrt", True)
+    zu = _hoch(p, p.buchungen[:1])
+    stand = _abgleich(p)["stand"]
+    assert stand["fehler"] is None and [x["code"] for x in stand["abgelehnt"]] == ["paperless_rechte_dokument"]
+    assert p.get(f"/api/dokumente/{zu['id']}/inhalt").content == PDF
+    m.schalten("neue_gesperrt", False)
+    offen = _archiviert(p, p.buchungen[1:2], PDF + b"2")
+    assert offen["paperless_id"] and _links(p)["gesetzt"] == 1
+    vorher = m.anzahl()
+    _abgleich(p)
+    assert m.anzahl() == vorher, "kein zweites Hochladen"
+    for pid in range(1, vorher + 1):
+        m.schalten(f"gesperrt:{pid}", False)
+    stand = _abgleich(p)["stand"]
+    assert (stand["ausstehend"], stand["abgelehnt"], m.anzahl()) == (0, [], vorher)
+    assert stand["links"] == {"gesamt": 2, "gesetzt": 2, "fehler": []}
+
+
+def test_nicht_gesetzter_link_wird_genannt_und_nachgeholt(p):
+    d = _archiviert(p, p.buchungen[:1])
+    e = _archiviert(p, p.buchungen[1:2], PDF + b"2")
+    m, pid = _mock(p), d["paperless_id"]
+    m.schalten(f"gesperrt:{pid}", True)
+    _ok(p.put("/api/paperless", json={**EINSTELLUNG, "token": None, "kontor_url": "https://neu.example.invalid"}))
+    links = _links(p)
+    assert (links["gesamt"], links["gesetzt"]) == (2, 1)
+    assert [(x["paperless_id"], x["dateiname"], x["code"]) for x in links["fehler"]] == [
+        (pid, "Rechnung.pdf", "paperless_rechte_dokument")]
+    assert m.felder(e["paperless_id"])["Kontor"].startswith("https://neu.example.invalid/")
+    assert not p.app.state.paperless.steht_an(), "wartet, statt Paperless alle paar Sekunden zu fragen"
+    m.schalten(f"gesperrt:{pid}", False)
+    assert _links(p) == {"gesamt": 2, "gesetzt": 2, "fehler": []}
+    assert m.felder(pid)["Kontor"] == f"https://neu.example.invalid/paperless/{pid}"
+
+
+def test_abgleich_stellt_in_paperless_geloeschte_links_wieder_her(p):
+    d = _archiviert(p, p.buchungen[:1])
+    m = _mock(p)
+    m.link_setzen(d["paperless_id"], "Kontor", None)
+    assert m.felder(d["paperless_id"]) == {}
+    assert _links(p)["gesetzt"] == 1 and "Kontor" in m.felder(d["paperless_id"])
+
+
+def test_viele_links_ziehen_im_hintergrund_um(p, monkeypatch):
+    """Der Aufruf bleibt kurz, auch wenn Hunderte Links zu ändern sind; der Stand zeigt, wie weit es ist."""
+    from kontor import paperless
+    for i in range(3):
+        _archiviert(p, p.buchungen[i:i + 1], PDF + bytes([65 + i]))
+    _ok(p.put("/api/paperless", json={**EINSTELLUNG, "token": None, "kontor_url": "https://neu.example.invalid"}))
+    assert _ok(p.get("/api/paperless"))["stand"]["links"] == {"gesamt": 3, "gesetzt": 0, "fehler": []}
+    monkeypatch.setattr(paperless, "ANFRAGE_FRIST", 0.0)
+    assert _links(p)["gesetzt"] < 3 and p.app.state.paperless.steht_an()
+    p.app.state.paperless.einmal()   # der Hintergrundlauf kennt keine Frist
+    assert _ok(p.get("/api/paperless"))["stand"]["links"] == {"gesamt": 3, "gesetzt": 3, "fehler": []}
+    assert not p.app.state.paperless.steht_an()

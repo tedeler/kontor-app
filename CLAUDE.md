@@ -284,6 +284,9 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 - In Abfragen mit `NOT IN (SELECT sha256 FROM dokument)` die `NULL` ausschließen, sonst trifft die Bedingung nie.
 - Neue Fehler nur als feste Codes in `PaperlessFehler.TEXTE`; `JE_DOKUMENT` trennt Ablehnungen einzelner Dateien von
   Verbindungsfehlern. In Paperless nie ein Dokument löschen.
+- D-368: 403 an `documents/<id>/…` ist ein Fehler je Dokument, nie der Verbindung. Liegt eine Datei schon in Paperless, die Nummer im
+  Ausgang merken (`IM_PAPERLESS`), sonst entstehen Doppel. Die Attrappe in `tests/test_paperless_eigen.py` verhält sich wie 3.6.3.
+- Ohne Postfach (`mitMail()` in `kern.js`, D-369) zeigt die Oberfläche nichts, was von abgerufenen Mails lebt; neue Einstiege ebenso.
 
 ## Hinweise zu den Einstellungen (Feature `einstellungen`, D-207)
 

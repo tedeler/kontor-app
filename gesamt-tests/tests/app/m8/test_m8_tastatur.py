@@ -15,6 +15,7 @@ expect = pytest.importorskip("playwright.sync_api", reason="Browsertests übersp
 def bereit(starte_server, neue_seite):
     server = starte_server()
     erw, ids = m8.oberflaeche(server)
+    m8.mit_postfach(server.api)
     seite = neue_seite(server)
     oeffnen(seite, server, "/einstellungen", seitenname="einstellungen")
     return server, seite, erw, ids

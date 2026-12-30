@@ -467,6 +467,13 @@ CREATE TABLE IF NOT EXISTS paperless_link (
     feld TEXT NOT NULL,
     url TEXT NOT NULL
 );
+-- D-368: Links, die sich an einzelnen Dokumenten nicht setzen ließen, mit dem nächsten Versuch.
+CREATE TABLE IF NOT EXISTS paperless_link_fehler (
+    paperless_id INTEGER PRIMARY KEY,
+    fehler TEXT NOT NULL,
+    versuche INTEGER NOT NULL DEFAULT 1,
+    naechster REAL NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS dokument_buchung (
     dokument_id INTEGER NOT NULL REFERENCES dokument(id) ON DELETE CASCADE,
     buchung_id INTEGER NOT NULL REFERENCES buchung(id) ON DELETE CASCADE,

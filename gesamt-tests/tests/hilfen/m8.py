@@ -521,6 +521,11 @@ def _cdp(seite):
 LISTE_RUHE_MS = 600
 
 
+def mit_postfach(api) -> None:
+    """D-369: Mail-Blatt und „E-Mail anhängen“ zeigt die Oberfläche nur, wenn es ein Postfach gibt."""
+    api.post("/api/mail/postfaecher", json={"adresse": "haushalt.eins@example.invalid"}, erwartet=201)
+
+
 def lange_beruehrung(seite, locator, dauer_ms: int = 800) -> None:
     x, y = _mitte(locator)
     # Gestenbedingung (D-282), kein Warten auf einen Zustand: _mitte kann die Liste gerade gerollt haben

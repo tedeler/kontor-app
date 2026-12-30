@@ -3,9 +3,10 @@
  * Anhängen per Dateiauswahl, Kamera (mobil), Ziehen auf eine Buchung und aus einem Postfach; Betrachter für PDF,
  * Bilder und E-Mails. Jede Änderung läuft über aktion() (Rückgängig, Neuladen). HTML von E-Mails wird nur im
  * abgeschotteten Rahmen des Servers gezeigt (sandbox, eigene Inhaltsrichtlinie, keine externen Inhalte). */
-import { sym, BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
+import { sym, BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, mitMail, oberflaeche, zeitText } from "./kern.js";
 import { dialog, knopf, knopfLeiste } from "./ui.js";
 import { paperlessDialog } from "./paperless.js";
+import { kopieren } from "./regeleditor.js";
 
 export const ANNAHME = "application/pdf,.pdf,message/rfc822,.eml,image/jpeg,image/png,image/webp";
 const KAMERA_MAX_KANTE = 2400;          // Fotos der Kamera werden auf diese Kantenlänge verkleinert
@@ -88,6 +89,10 @@ export function dateiWaehlen(buchungIds, optionen) {
 // ---------------------------------------------------------------- E-Mail aus Postfach
 
 export function mailDialog(buchungIds, ausloeser) {
+  if (!mitMail()) {   // nur über das Tastenkürzel erreichbar
+    melde("hinweis", "Kein Postfach eingerichtet.");
+    return { ergebnis: Promise.resolve(null) };
+  }
   return dialog("mail-auswahl-dialog", "E-Mail anhängen", async (inhalt, d) => {
     const suche = h("input", { type: "search", tid: "mail-auswahl-suche", placeholder: "Absender oder Betreff",
       "aria-label": "E-Mails durchsuchen" });
@@ -169,7 +174,7 @@ function adressText(liste) {
   }).filter(Boolean).join(", ");
 }
 
-async function mailAnsicht(dok, betrachten) {
+async function mailAnsicht(dok, betrachten, erneut) {
   const flaeche = h("div", { class: "betrachter-flaeche betrachter-mail", tid: "betrachter-mail" }, h("p", { class: "leer" }, "Lade E-Mail …"));
   try {
     const m = await api("GET", `/api/dokumente/${dok.id}/mail`);
@@ -235,7 +240,7 @@ async function mailAnsicht(dok, betrachten) {
     flaeche.replaceChildren(...[kopf, umschalter ? h("div", { class: "mail-umschalter" }, umschalter) : null, bilderLeiste, koerper,
       anh ? h("h3", { class: "klein" }, "Anhänge") : null, anh].filter(Boolean));
   } catch (e) {
-    flaeche.replaceChildren(h("p", { class: "fehler" }, e.message || "Die E-Mail konnte nicht gelesen werden."));
+    flaeche.replaceChildren(ladeFehler(dok, e.message || "Die E-Mail konnte nicht gelesen werden.", e.details, erneut));
   }
   return flaeche;
 }
@@ -330,17 +335,34 @@ export function verknuepfenDialog(dok, schonIds, ausloeser) {
 }
 
 /** D-357: Der Inhalt kommt aus Paperless; ein Fehler (nicht erreichbar, dort gelöscht) stünde im Rahmen nicht lesbar.
- *  Liefert den Fehlertext oder null. Der Inhalt selbst wird hier nicht gelesen. */
+ *  Liefert `{ meldung, details }` oder null. Der Inhalt selbst wird hier nicht gelesen. */
 async function ladbar(url) {
   const ab = new AbortController();
+  const unbekannt = { meldung: "Das Dokument konnte nicht geladen werden.", details: null };
   try {
     const r = await fetch(url, { signal: ab.signal });
-    if (!r.ok) return ((await r.json()).fehler || {}).meldung || "Das Dokument konnte nicht geladen werden.";
+    if (!r.ok) return (await r.json()).fehler || unbekannt;
     ab.abort();
     return null;
   } catch (e) {
-    return "Das Dokument konnte nicht geladen werden.";
+    return unbekannt;
   }
+}
+
+/** D-368: Statt des Inhalts die Meldung und, was hilft, das Dokument in Paperless selbst zu finden: Nummer und Adresse. */
+function ladeFehler(dok, meldung, details, erneut) {
+  const adresse = details && details.adresse;
+  return h("div", { class: "betrachter-fehler", tid: "betrachter-fehler" }, h("p", { class: "fehler", role: "alert" }, meldung),
+    dok.paperless_id ? h("dl", null,
+      h("dt", null, "Nummer in Paperless"),
+      h("dd", null, h("strong", { tid: "betrachter-fehler-nummer" }, String(dok.paperless_id)),
+        knopf("Kopieren", { class: "knopf knopf-klein", tid: "betrachter-fehler-kopieren", "aria-label": "Nummer kopieren", onclick: async () => {
+          const ok = await kopieren(String(dok.paperless_id));
+          melde(ok ? "erfolg" : "fehler", ok ? `Nummer ${dok.paperless_id} kopiert.` : "Kopieren nicht möglich; bitte die Nummer markieren.");
+        } })),
+      adresse ? [h("dt", null, "Adresse"),
+        h("dd", null, h("a", { href: adresse, target: "_blank", rel: "noopener", tid: "betrachter-fehler-link" }, adresse))] : null) : null,
+    knopf("Erneut versuchen", { class: "knopf", tid: "betrachter-erneut", onclick: erneut }));
 }
 
 /** Unterlagen einer von Hand geplanten Zahlung, etwa der Erstattungsantrag (D-360). `danach` zeichnet das Fenster neu. */
@@ -368,7 +390,7 @@ export function unterlagenAbschnitt(e, ausloeser, danach) {
       knopf("Datei anhängen…", { class: "knopf knopf-klein", tid: "erwartung-dokument-anhaengen", onclick: () => dateiWaehlen(ziel, { danach }) }),
       oberflaeche.istMobil() ? knopf([sym("kamera"), "Foto aufnehmen"], { class: "knopf knopf-klein", tid: "erwartung-dokument-foto",
         onclick: () => dateiWaehlen(ziel, { kamera: true, danach }) }) : null,
-      knopf("E-Mail…", { class: "knopf knopf-klein", tid: "erwartung-dokument-mail", onclick: () => nach(mailDialog(ziel, ausloeser)) }),
+      mitMail() ? knopf("E-Mail…", { class: "knopf knopf-klein", tid: "erwartung-dokument-mail", onclick: () => nach(mailDialog(ziel, ausloeser)) }) : null,
       knopf("Aus Paperless…", { class: "knopf knopf-klein", tid: "erwartung-dokument-paperless", onclick: () => nach(paperlessDialog(ziel, ausloeser, "")) })));
 }
 
@@ -385,7 +407,9 @@ export function betrachter(dokumente, index, ausloeser) {
     const laden = h("a", { class: "knopf knopf-klein", tid: "betrachter-herunterladen" }, "Herunterladen");
     const inPaperless = h("a", { class: "knopf knopf-klein", tid: "betrachter-paperless", target: "_blank", rel: "noopener" }, "In Paperless öffnen");
     const zurMail = knopf("Zurück zur E-Mail", { class: "knopf knopf-klein", tid: "betrachter-zur-mail" });
+    let aufruf = 0;
     const zeigen = async (dok) => {
+      const meiner = (aufruf += 1);   // Paperless antwortet womöglich langsam: nur das zuletzt Gewählte zeigen
       const url = dok.url || inhaltUrl(dok.id);
       titel.textContent = dok.dateiname || "(ohne Namen)";
       d.el.dataset.typ = dok.mime_typ;
@@ -396,17 +420,20 @@ export function betrachter(dokumente, index, ausloeser) {
       zurueck.hidden = vor.hidden = zaehler.hidden = dokumente.length < 2 || !!stapel.length;
       zaehler.textContent = `${i + 1} / ${dokumente.length}`;
       inPaperless.hidden = !dok.paperless_id || !!dok.url;
+      inPaperless.textContent = `In Paperless öffnen (Nr. ${dok.paperless_id})`;
+      if (dok.paperless_id) flaeche.replaceChildren(h("p", { class: "leer", role: "status" }, "Lade aus Paperless …"));
       inPaperless.href = `/api/dokumente/${dok.id}/paperless`;
       let ansicht;
       if (dok.mime_typ === "application/pdf") ansicht = pdfAnsicht(url, dok.dateiname);
-      else if (dok.mime_typ === "message/rfc822") ansicht = await mailAnsicht(dok, (anhang) => { stapel.push(dok); zeigen(anhang); });
+      else if (dok.mime_typ === "message/rfc822") ansicht = await mailAnsicht(dok, (anhang) => { stapel.push(dok); zeigen(anhang); }, () => zeigen(dok));
       else if (/^image\/(jpeg|png|webp|gif)$/.test(dok.mime_typ) && !(dok.paperless_id && dok.mime_typ === "image/gif")) {
         ansicht = bildAnsicht(url, dok.dateiname);
       } else ansicht = pdfAnsicht(url, dok.dateiname);   // D-357: andere Typen zeigt Paperless als Vorschau (meist PDF)
       if (dok.paperless_id && dok.mime_typ !== "message/rfc822") {
         const fehler = await ladbar(url);
-        if (fehler) ansicht = h("p", { class: "fehler", role: "alert", tid: "betrachter-fehler" }, fehler);
+        if (fehler) ansicht = ladeFehler(dok, fehler.meldung, fehler.details, () => zeigen(dok));
       }
+      if (meiner !== aufruf) return;
       flaeche.replaceChildren(ansicht);
       // Anhänge einer Mail sind keine eigenen Dokumente: ohne Abschnitt „Hängt an“
       if (!dok.url) flaeche.append(await buchungenAbschnitt(dok, d));
@@ -468,7 +495,7 @@ export function detailsAbschnitt(b) {
     h("div", { class: "knopf-leiste details-dokumente-knoepfe" },
       knopf("Datei anhängen…", { class: "knopf knopf-klein", tid: "dokument-anhaengen", onclick: () => dateiWaehlen([b.id]) }),
       mobil ? knopf([sym("kamera"), "Foto aufnehmen"], { class: "knopf knopf-klein", tid: "dokument-foto", onclick: () => dateiWaehlen([b.id], { kamera: true }) }) : null,
-      knopf("E-Mail…", { class: "knopf knopf-klein", tid: "dokument-mail", onclick: (e) => mailDialog([b.id], e.currentTarget) }),
+      mitMail() ? knopf("E-Mail…", { class: "knopf knopf-klein", tid: "dokument-mail", onclick: (e) => mailDialog([b.id], e.currentTarget) }) : null,
       knopf("Aus Paperless…", { class: "knopf knopf-klein", tid: "dokument-paperless",
         onclick: (e) => paperlessDialog([b.id], e.currentTarget, b.empfaenger ? b.empfaenger.name : "") })));
 }

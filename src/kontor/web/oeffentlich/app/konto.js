@@ -3,7 +3,7 @@
 import { sym,
   BESTAND, STATUS_TEXT, abfrage, aktion, anhaengen, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
   datumText, fehlerMelden, h, istDatenschutz, istVerdeckt, kategorien, klasse,
-  kontoNach, ausdruckPfad, kontoPfad, melde, nameAnzeige, neueId, oberflaeche, ohnePersonText, PERSONEN, personBestaetigt, personFarbe, personLesen, personTag, personVonTag, pfadVon,
+  kontoNach, ausdruckPfad, kontoPfad, melde, mitMail, nameAnzeige, neueId, oberflaeche, ohnePersonText, PERSONEN, personBestaetigt, personFarbe, personLesen, personTag, personVonTag, pfadVon,
   rueckgaengig, stamm, stapelStand, tagHolen, tid, vorzeichen, zeitText,
 } from "./kern.js";
 import {
@@ -247,7 +247,7 @@ const KUERZEL = [
     if (e.aktiv) e.tun(); else melde("hinweis", "Die Buchung hat keine Gegenbuchung.");
   })), "eine"],
   ["", "m", "Dokument anhängen…", (s) => s.mitZielen((ids) => dateiWaehlen(ids))],
-  ["", "M", "E-Mail anhängen…", (s) => s.mitZielen((ids, el) => mailDialog(ids, el))],
+  ["", "M", "E-Mail anhängen…", (s) => s.mitZielen((ids, el) => mailDialog(ids, el)), "postfach"],
   ["", "n", "Neue Buchung erfassen", (s) => erfassenDialog(s.konto.id, tid("buchung-erfassen", s.seite))],
   ["f", "a", "Filterausdruck", (s) => { if (s.ausdruckEingabe) s.ausdruckEingabe.eingabe.focus(); }],
   ["f", "f", "Filter-Baukasten ein/aus", (s) => s.filterLeisteTaste()],
@@ -308,6 +308,7 @@ export function kontoKuerzel(seite) {
   KUERZEL.forEach(([vor, taste, text, , bed], i) => {
     if (seite && bed === "bestand" && seite.istKategorie) return;
     if (seite && bed === "nachweis" && !seite.nachweisMoeglich) return;
+    if (bed === "postfach" && !mitMail()) return;   // D-369
     if (bed === "person" && !PERSONEN.length) return;   // D-324: ohne Personen gibt es kein Bestätigen mit Namen
     let hinweis = "";
     if (seite && bed === "eine" && markiert !== 1) hinweis = BEDINGUNG_TEXT.eine;
@@ -3189,7 +3190,7 @@ class Kontoansicht {
       // Dokumente (D-123): an alle gewählten Buchungen
       { tid: "km-dokument-anhaengen", kuerzel: "m", text: "Dokument anhängen…", tun: () => dateiWaehlen(ids) },
       oberflaeche.istMobil() ? { tid: "km-dokument-foto", text: "Foto aufnehmen…", tun: () => dateiWaehlen(ids, { kamera: true }) } : null,
-      { tid: "km-dokument-mail", kuerzel: "⇧M", text: "E-Mail anhängen…", tun: () => mailDialog(ids, ausloeser) },
+      mitMail() ? { tid: "km-dokument-mail", kuerzel: "⇧M", text: "E-Mail anhängen…", tun: () => mailDialog(ids, ausloeser) } : null,
       { tid: "km-dokument-paperless", text: "Aus Paperless wählen…",
         tun: () => paperlessDialog(ids, ausloeser, eine && b && b.empfaenger ? b.empfaenger.name : "") },
       { tid: "km-dokumente-ansehen", text: "Dokumente ansehen", aktiv: !!(b && b.belege && b.belege.length),

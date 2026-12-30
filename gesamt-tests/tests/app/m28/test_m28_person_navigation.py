@@ -125,6 +125,7 @@ def test_speicher_gesperrt_person_fuer_die_seite(starte_server, neue_seite):
 
 def test_navigation_in_gruppen(starte_server, neue_seite, geraet):
     server, k, b = _server(starte_server)
+    m8.mit_postfach(server.api)
     seite = neue_seite(server, geraet)
     oeffnen(seite, server, "/", seitenname="uebersicht")
     if m8.ist_mobil(seite):
@@ -156,6 +157,7 @@ def test_navigation_in_gruppen(starte_server, neue_seite, geraet):
 
 def test_palette_ohne_wiederkehrend(starte_server, neue_seite):
     server, k, b = _server(starte_server)
+    m8.mit_postfach(server.api)
     seite = neue_seite(server)
     oeffnen(seite, server, f"/konten/{k['giro']}", seitenname="konto")
     zeile(seite, b["einfach"]).click()
