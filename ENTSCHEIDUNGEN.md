@@ -5775,7 +5775,8 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Gescheiterte Links** wurden bisher stillschweigend als gesetzt vermerkt; jetzt stehen sie im Stand und werden nachgeholt.
 - **Adressumzug** auf Knopfdruck statt von selbst: Ein zweiter Name desselben Servers ist kein Umzug.
 - **Vorschläge** über einfache Textsuche nach Betrag und Name, weil diese Suche in allen unterstützten Versionen gleich ist.
-- **Tests:** `tests/core/test_paperless.py`, `tests/test_paperless_eigen.py`, `tests/test_browser_paperless.py`.
+- **Tests:** `tests/core/test_paperless.py`, `tests/test_paperless_eigen.py`, `tests/test_paperless_suche_eigen.py`,
+  `tests/test_browser_paperless.py`.
 
 ## D-369 Mail nur mit Postfach (`mail-ausblenden`, 2026-12-30)
 
