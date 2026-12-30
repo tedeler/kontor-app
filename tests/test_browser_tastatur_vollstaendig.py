@@ -87,7 +87,7 @@ def test_uebrige_befehle_im_kontoblatt(tmp_path, browser):  # noqa: F811
         page.keyboard.press("O")
         expect(tid(page, "km-verschieben")).to_be_visible()
         page.keyboard.press("Escape")
-        for taste, dialog in (("K", "verschieben-dialog"), ("r", "zahlung-dialog")):
+        for taste, dialog in (("K", "verschieben-dialog"), ("r", "erwartung-dialog")):
             page.keyboard.press(taste)
             expect(tid(page, dialog)).to_be_visible()
             page.keyboard.press("Escape")
@@ -121,7 +121,7 @@ def test_uebrige_befehle_im_kontoblatt(tmp_path, browser):  # noqa: F811
         expect(tid(page, "filter-ausdruck")).to_have_value(re.compile("vwz"))
         page.keyboard.press("f")
         page.keyboard.press("r")
-        expect(tid(page, "regel-editor")).to_be_visible()
+        expect(tid(page, "regel-dialog")).to_be_visible()
 
 
 def test_menue_auf_anderen_seiten_und_monat_im_verlauf(tmp_path, browser):  # noqa: F811
