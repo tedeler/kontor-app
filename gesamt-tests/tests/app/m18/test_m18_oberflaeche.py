@@ -211,6 +211,7 @@ def test_mail_auswahl_dialog(starte_server, neue_seite, tmp_path):
     datei = mock_datei(tmp_path / "mails.json", MAILS, [EINS])
     server, api, d = _start(starte_server, neue_seite, mock_daten=datei, mail_erstabruf_tage=365)
     b1 = d["b"][0]
+    postfach(api, EINS)
     seite = neue_seite(server)
     _konto(seite, server, api, d["k"]["giro"])
     zeile(seite, b1).click()
@@ -220,7 +221,6 @@ def test_mail_auswahl_dialog(starte_server, neue_seite, tmp_path):
     expect(dlg).to_contain_text("Keine abgerufenen E-Mails. Postfächer richtest du unter Einstellungen ein.")
     tid(seite, "mail-auswahl-abbrechen").click()
     expect(dlg).to_be_hidden()
-    postfach(api, EINS)
     abruf(api)
     n = {x["nachricht_id"]: x["id"] for x in nachrichten(api)}
     tid(seite, "dokument-mail").click()
@@ -259,6 +259,7 @@ def test_kontextmenue_dokumente(starte_server, neue_seite):
     server, api, d = _start(starte_server, neue_seite)
     b1, b2, b3, _ = d["b"]
     p = anhaengen(api, [b1], "beleg.pdf", pdf())
+    postfach(api, EINS)
     seite = neue_seite(server)
     _konto(seite, server, api, d["k"]["giro"])
     zeile(seite, b2).click(button="right")

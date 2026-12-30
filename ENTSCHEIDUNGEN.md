@@ -5761,3 +5761,12 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
   Rest und sind als Ganzes verdeckt.
 - **Tests:** `tests/core/test_datenschutz.py`, `tests/test_datenschutz_eigen.py` (zwei Bestände, die sich nur in geschützten Beträgen
   unterscheiden, geben im Modus gleiche Antworten), `tests/test_browser_datenschutz.py`; angepasst `tests/test_geraete_pin_eigen.py`.
+
+## D-369 Mail nur mit Postfach (`mail-ausblenden`, 2026-12-30)
+
+- **Vorgabe (Auftraggeber):** Laufen die Belege über Paperless, wird der Mail-Abruf nicht mehr gebraucht. Er soll nicht ausgebaut
+  werden, aber ohne eingerichtetes Postfach links verschwinden.
+- Ein eigener Schalter entfällt: Das letzte Postfach zu löschen schaltet ab, eines anzulegen schaltet ein.
+- Ausgeblendet ist auch, was sonst in eine leere Auswahl führt (Palette, Kontextmenü, „E-Mail…“ an Buchung und Zahlung). Der
+  Bereich in den Einstellungen bleibt, sonst käme man nicht zurück.
+- **Tests:** `tests/test_browser_mail_ausblenden.py`; angepasst siehe `gesamt-tests/AENDERUNGEN.md`.

@@ -6,7 +6,7 @@ import {
   ApiFehler, BESTAND, aktion, anmeldung, anmeldungLaden, api, beiOffline, betragEl, datumText, dialogOffen, ebeneOeffnen, ebeneSchliessen, ebenen,
   fehlerMelden, geschuetzteFlaeche, h, istDatenschutz, istTexteingabe, kontoNach, melde, nachName, neueId, oberflaeche, obersteEbene, passt, PERSONEN, personFarbe, personenLaden,
   personLesen, personLoeschen, personSchreiben, rueckgaengig, serverKontakt, stamm,
-  stammLaden, stapelAnzeigen, tid, wiederholen,
+  mitMail, stammLaden, stapelAnzeigen, tid, wiederholen,
 } from "./kern.js";
 import { bestaetigen, dialog, feld, fokusFalle, imDialog, knopf, knopfLeiste, zuordnungDialog } from "./ui.js";
 import { kontoKuerzel, kontoSeite, layoutZuruecksetzen } from "./konto.js";
@@ -925,7 +925,7 @@ const BEFEHLE = [
   ["gehe-dubletten", "Gehe zu: Dubletten", () => gehe("/dubletten")],
   ["gehe-sync", "Gehe zu: Synchronisation", () => gehe("/sync")],
   ["gehe-erwartet", "Gehe zu: Was kommt noch? (erwartete Zahlungen)", () => gehe("/erwartet")],
-  ["gehe-mail", "Gehe zu: Mail-Blatt", () => gehe("/mail")],
+  ["gehe-mail", "Gehe zu: Mail-Blatt", () => gehe("/mail"), () => mitMail()],
   ["gehe-benachrichtigungen", "Gehe zu: Benachrichtigungen", () => gehe("/benachrichtigungen")],
   ["rueckgaengig", "Rückgängig", () => rueckgaengig()],
   ["wiederholen", "Wiederholen", () => wiederholen()],
