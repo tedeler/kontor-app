@@ -773,7 +773,7 @@ tr.ueberfaellig td { color: var(--gefahr); }
 .buchungsliste .liste-kopf .zelle { position: relative; }
 .spalten-trenner { position: absolute; top: 0; right: 0; width: 7px; height: 100%; cursor: col-resize; touch-action: none;
   background: linear-gradient(var(--rand), var(--rand)) center / 1px 60% no-repeat; z-index: 1; }
-.spalten-trenner:hover, .spalten-trenner.aktiv { background: linear-gradient(var(--akzent), var(--akzent)) center / 2px 100% no-repeat; }
+.spalten-trenner:hover, .spalten-trenner.aktiv, .spalten-trenner:focus-visible { background: linear-gradient(var(--akzent), var(--akzent)) center / 2px 100% no-repeat; }
 .buchungsliste.spalten-eigen { width: max-content; min-width: 100%; }
 .buchungsliste.spalten-eigen .liste-kopf, .buchungsliste.spalten-eigen .zeile { grid-template-columns: var(--spalten); }
 /* ausgeblendete Spalten (D-224) */
@@ -2241,6 +2241,7 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .start-stand { display: flex; flex-wrap: wrap; gap: .1rem 1.4rem; margin: .1rem 0 0; color: var(--text-2); }
 .start-stand strong { color: var(--text); font-weight: 600; }
 .start-verlauf { margin: .8rem 0 0; position: relative; }
+.start-regler { position: relative; border-radius: var(--radius-klein); }
 .start-verlauf svg { display: block; width: 100%; height: 9rem; overflow: visible; }
 .start-linie { fill: none; stroke: var(--akzent); stroke-width: 2.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .start-flaeche { fill: var(--akzent); opacity: .1; }

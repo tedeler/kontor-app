@@ -4170,3 +4170,33 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
 - Anlegen, Löschen und Rückgängig eines Postfachs wirken sofort, ohne die Seite neu zu laden.
 - `/mail` bleibt erreichbar; `mail-leer` sagt „Kein Postfach eingerichtet.“ mit Verweis auf `/einstellungen?bereich=mail`.
 - Der Bereich „E-Mail“ der Einstellungen, bereits angehängte E-Mails und alle Endpunkte bleiben.
+
+## 76. Jeder Befehl mit der Tastatur (`tastatur-vollstaendig`, D-370, ergänzt 46)
+
+Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kürzel):
+
+| Taste | Wirkung |
+| --- | --- |
+| `l` | Aus Paperless wählen (`km-dokument-paperless`) |
+| `i` | Dokumente ansehen (genau eine Buchung) |
+| `r` | Erstattung erwarten |
+| `z` | Teilen (genau eine Buchung) |
+| `K` | auf anderes Konto verschieben (nur Bestandskonten) |
+| `V` | Vorzeichen umkehren |
+| `o` / `O` | Kontextmenü / erweitertes Kontextmenü (mit Verschieben und Vorzeichen) |
+| `f p` / `f r` | Zeitraum festschreiben / Filter als Regel speichern; ohne gültigen Filter ein Hinweis |
+| `v a` | Spalten ein- und ausblenden |
+| `v b` | Spaltenbreite: Fokus auf `spalte-trenner-*`; `←` `→` Breite, `↑` `↓` Spalte, Eingabe an den Inhalt, Esc zurück in die Liste |
+
+- `o` öffnet auch in allen anderen Listen das Kontextmenü der Zeile mit dem Fokus (wie Umschalt+F10); liegt der Fokus außerhalb,
+  führt die Taste zuerst ins Blatt. Auf der Seite Konten wirken Umschalt+F10 und Menütaste auch auf dem Link der Zeile.
+- Verlauf der Finanzübersicht: `.start-regler` mit `role="slider"`, erreichbar über `w v`. Pfeile, Pos1 und Ende wählen den Monat,
+  Eingabe, Menütaste oder `o` öffnen dessen Menü (73).
+- Auswahl aus Paperless, E-Mail anhängen, Mail zuordnen: `↓` und Eingabe führen vom Suchfeld zum ersten Treffer, `↑` `↓` durch die
+  Treffer, `↑` am ersten zurück ins Suchfeld. Eingabe im Suchfeld wartet auf die Suche und wählt noch nichts aus.
+- `betrachter-bild` ist ein Schalter für die volle Größe (Eingabe, Leertaste).
+- Befehlspalette zusätzlich: `befehl-hilfe`, `befehl-person`, `befehl-datenschutz`, `befehl-ueber`, `befehl-gehe-lernmodell`, je Bericht
+  `befehl-gehe-bericht-<art>` und die Knöpfe im Kopf der Seite als `befehl-seite-<n>` („Auf dieser Seite: …“).
+- Was mit der Maus anklickbar ist, kann den Fokus bekommen oder hat einen gleichwertigen Weg. Klicks in Diagrammen haben ihn
+  in der Tabelle, im Kalender oder in der Liste desselben Berichts.
+- Das Suchfeld nennt `w s` statt der entfallenen Taste `/`.

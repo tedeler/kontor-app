@@ -41,6 +41,7 @@ def test_aus_paperless_anhaengen_und_ansehen_nur_mit_der_tastatur(tmp_path, brow
         bid = zweck["Einkauf 7"]
         with httpx.Client(trust_env=False) as c:
             c.put(f"{url}/api/paperless", json={"url": "http://paperless.example.invalid", "token": "t", "kontor_url": url})
+            c.get(f"{url}/api/paperless/dokumente")   # legt den Mock-Bestand an
         mock = MockPaperless(next(tmp_path.glob("*.paperless-mock")))
         for i in range(3):
             mock.anlegen(f"Rechnung {i}", PDF + str(i).encode(), f"r{i}.pdf")

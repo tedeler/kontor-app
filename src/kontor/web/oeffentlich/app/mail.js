@@ -1,6 +1,6 @@
 /* Mail-Blatt: abgerufene Mails und ihre Zuordnung zu erwarteten Zahlungen und Buchungen. */
 import { BESTAND, abfrage, aktion, api, betragEl, datumText, geschuetzteFlaeche, h, istDatenschutz, kontoNach, mitMail, nameAnzeige, oberflaeche, zeitEl, zeitText } from "./kern.js";
-import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
+import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste, trefferPfeile } from "./ui.js";
 
 const GRUND = { bestellung: "Bestellung", paypal: "PayPal", rueckerstattung: "Rückerstattung", manuell: "Manuell" };
 const ZUSTAND = {
@@ -476,6 +476,7 @@ function zuordnenDialog(m, ausloeser, danach) {
     const text = h("input", { type: "search", placeholder: "Empfänger, Verwendungszweck, Betrag …", tid: "mail-zuordnen-suche" });
     const liste = h("div", { class: "mail-zuordnen-liste", tid: "mail-zuordnen-liste", role: "listbox", "aria-label": "Buchungen" });
     const ok = knopf("Zuordnen", { class: "knopf knopf-haupt", tid: "mail-zuordnen-ok", disabled: true });
+    trefferPfeile(inhalt, text, '[role="option"]');
     let buchungen = [];
     let wahl = null;
     let nr = 0;
