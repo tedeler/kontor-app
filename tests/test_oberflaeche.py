@@ -110,7 +110,7 @@ def test_keine_externen_ressourcen():
     for datei in WEB.rglob("*"):
         # D-113: plotly.js (vendor/) enthält nur Vorgabewerte für Funktionen, die Kontor nicht nutzt
         # (Chart Studio, Geo-Karten); die CSP (connect-src 'self') verhindert jeden Abruf.
-        if datei.is_file() and datei.suffix in (".html", ".js", ".css", ".webmanifest", ".svg") and datei.parent.name != "vendor":
+        if datei.is_file() and datei.suffix in (".html", ".js", ".css", ".webmanifest", ".svg") and "vendor" not in datei.parts:
             text = datei.read_text(encoding="utf-8")
             treffer = [u for u in re.findall(r"https?://[^\s\"')]+", text) if "www.w3.org/2000/svg" not in u]
             assert not treffer, f"{datei.name}: externe Adresse {treffer}"

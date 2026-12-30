@@ -38,7 +38,7 @@ version = { file = "src/kontor/VERSION" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-kontor = ["VERSION", "build.json", "web/*.html", "web/*.js", "web/oeffentlich/*", "web/oeffentlich/app/*", "web/oeffentlich/vendor/*", "betrieb/*", "mockdaten/*", "anbieter/*.toml"]
+kontor = ["VERSION", "build.json", "web/*.html", "web/*.js", "web/oeffentlich/*", "web/oeffentlich/app/*", "web/oeffentlich/vendor/*", "web/oeffentlich/vendor/pdfjs/*", "betrieb/*", "mockdaten/*", "anbieter/*.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

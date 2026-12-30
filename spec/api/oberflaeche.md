@@ -4200,3 +4200,15 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
 - Was mit der Maus anklickbar ist, kann den Fokus bekommen oder hat einen gleichwertigen Weg. Klicks in Diagrammen haben ihn
   in der Tabelle, im Kalender oder in der Liste desselben Berichts.
 - Das Suchfeld nennt `w s` statt der entfallenen Taste `/`.
+
+## 77. PDF am Handy (`pdf-handy`, D-371, ersetzt den PDF-Teil von 28.4 für mobil)
+
+- Hat der Browser keine eingebaute PDF-Anzeige (`navigator.pdfViewerEnabled` ist `false`) oder gilt das mobile Layout, zeichnet Kontor
+  die Seiten selbst; sonst bleibt der Rahmen `betrachter-pdf`.
+- `pdf-seiten` (`data-seiten`) enthält je Seite `pdf-seite-<n>` mit `data-bereit` (`ja`, sobald gezeichnet; weit entfernte Seiten geben
+  ihren Speicher wieder frei). Leiste: `pdf-zaehler` („Seite 1 von 3“), `pdf-kleiner`, `pdf-groesser`, `betrachter-oeffnen` („PDF öffnen“,
+  neuer Tab). Zwei Finger vergrößern das Dokument, nicht die ganze Seite (1- bis 5-fach).
+- Lässt sich die PDF nicht lesen, steht in `pdf-fehler` der Hinweis auf „PDF öffnen“. Ist der Inhalt keine PDF (Vorschau aus
+  Paperless), zeigt ihn der Rahmen.
+- **Kopfleiste mobil:** Sie ist nie breiter als das Gerät, auch mit `datenschutz-knopf` und zweistelliger Zahl an der Glocke. Mit
+  diesem Knopf entfällt „Wiederholen“ unter 448 px, der Knopf der Befehlspalette unter 403 px und „Synchronisieren“ unter 359 px.

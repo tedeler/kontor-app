@@ -288,6 +288,12 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   Ausgang merken (`IM_PAPERLESS`), sonst entstehen Doppel. Die Attrappe in `tests/test_paperless_eigen.py` verhält sich wie 3.6.3.
 - Ohne Postfach (`mitMail()` in `kern.js`, D-369) zeigt die Oberfläche nichts, was von abgerufenen Mails lebt; neue Einstiege ebenso.
 
+## Hinweise zum PDF-Betrachter (Feature `pdf-handy`, D-371)
+
+- `app/pdfansicht.js` zeichnet PDF mit PDF.js (`web/oeffentlich/vendor/pdfjs`), wo der Browser es nicht im Rahmen kann. Beim Aktualisieren
+  die `legacy`-Fassung nehmen, `.mjs` in `.js` umbenennen und Worker, Schriften und `*_nowasm_fallback.js` aus derselben Version kopieren.
+- Ein neuer Knopf in der Kopfleiste braucht am Handy Platz: `test_kopfleiste_passt_mit_allen_knoepfen` erweitern.
+
 ## Hinweise zu den Einstellungen (Feature `einstellungen`, D-207)
 
 - `app/einstellungen.js`: Bereiche (`BEREICHE`), Adresse `/einstellungen?bereich=<name>` (ein Tab), Suche über

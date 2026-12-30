@@ -2,7 +2,7 @@
  * Zwischengespeichert werden nur die Hülle und die statischen Dateien (Caches „kontor-…“), nie Antworten unter /api/.
  * Navigationen: zuerst Netz, bei Netzfehler die zwischengespeicherte Hülle. Statische Dateien: zuerst Netz, offline
  * aus dem Cache. */
-const CACHE = "kontor-huelle-59";
+const CACHE = "kontor-huelle-60";
 const DATEIEN = [
   "/",
   "/oeffentlich/app.css",
@@ -23,6 +23,7 @@ const DATEIEN = [
   "/oeffentlich/app/tabs.js",
   "/oeffentlich/app/dokumente.js",
   "/oeffentlich/app/paperless.js",
+  "/oeffentlich/app/pdfansicht.js",
   "/oeffentlich/app/erwartet.js",
   "/oeffentlich/app/mail.js",
   "/oeffentlich/app/aenderung.js",

@@ -6,6 +6,7 @@
 import { sym, BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, mitMail, oberflaeche, zeitText } from "./kern.js";
 import { dialog, knopf, knopfLeiste, trefferPfeile } from "./ui.js";
 import { paperlessDialog } from "./paperless.js";
+import { pdfSeiten } from "./pdfansicht.js";
 import { kopieren } from "./regeleditor.js";
 
 export const ANNAHME = "application/pdf,.pdf,message/rfc822,.eml,image/jpeg,image/png,image/webp";
@@ -150,14 +151,14 @@ export function mailDialog(buchungIds, ausloeser) {
 
 const inhaltUrl = (id, laden) => `/api/dokumente/${id}/inhalt${laden ? "?herunterladen=true" : ""}`;
 
-function pdfAnsicht(url, name) {
-  // Mobile Browser zeigen PDFs in Rahmen oft nicht an: dort zusätzlich deutlich „Öffnen“
-  const rahmen = h("iframe", { class: "betrachter-pdf", tid: "betrachter-pdf", src: url, title: name });
-  const mobil = oberflaeche.istMobil();
-  return h("div", { class: "betrachter-flaeche" }, mobil
-    ? h("p", { class: "betrachter-hinweis" }, h("a", { href: url, target: "_blank", rel: "noopener", class: "knopf knopf-haupt",
-      tid: "betrachter-oeffnen" }, "PDF öffnen"))
-    : null, rahmen);
+/** PDF im Rahmen des Browsers oder, wo er das nicht kann (Handys, Android-Tablets), von Kontor gezeichnet (D-371). */
+function pdfAnsicht(url, name, merken) {
+  const rahmen = () => h("div", { class: "betrachter-flaeche" },
+    h("iframe", { class: "betrachter-pdf", tid: "betrachter-pdf", src: url, title: name }));
+  if (navigator.pdfViewerEnabled !== false && !oberflaeche.istMobil()) return rahmen();
+  const p = pdfSeiten(url, name, rahmen);
+  merken(p.beenden);
+  return p.el;
 }
 
 function bildAnsicht(url, name) {
@@ -401,8 +402,11 @@ export function unterlagenAbschnitt(e, ausloeser, danach) {
 /** Betrachter für die Dokumente einer Buchung (Liste), beginnend bei index. */
 export function betrachter(dokumente, index, ausloeser) {
   let i = index || 0;
+  let beenden = null;     // gibt Speicher und Worker der gezeichneten PDF frei
+  const merken = (f) => { if (beenden) beenden(); beenden = f; };
+  let zu = false;
   let stapel = [];        // geöffnete Anhänge einer Mail (zurück zur Mail)
-  return dialog("dokument-betrachter", "Dokument", (inhalt, d) => {
+  const fenster = dialog("dokument-betrachter", "Dokument", (inhalt, d) => {
     const titel = d.el.querySelector(".dialog-kopf h2");
     const flaeche = h("div", { class: "betrachter-inhalt" });
     const zurueck = knopf("‹", { class: "knopf knopf-klein", tid: "betrachter-voriges", "aria-label": "Voriges Dokument" });
@@ -415,6 +419,7 @@ export function betrachter(dokumente, index, ausloeser) {
     const zeigen = async (dok) => {
       const meiner = (aufruf += 1);   // Paperless antwortet womöglich langsam: nur das zuletzt Gewählte zeigen
       const url = dok.url || inhaltUrl(dok.id);
+      merken(null);
       titel.textContent = dok.dateiname || "(ohne Namen)";
       d.el.dataset.typ = dok.mime_typ;
       d.el.dataset.dokumentId = String(dok.id);
@@ -428,15 +433,17 @@ export function betrachter(dokumente, index, ausloeser) {
       if (dok.paperless_id) flaeche.replaceChildren(h("p", { class: "leer", role: "status" }, "Lade aus Paperless …"));
       inPaperless.href = `/api/dokumente/${dok.id}/paperless`;
       let ansicht;
-      if (dok.mime_typ === "application/pdf") ansicht = pdfAnsicht(url, dok.dateiname);
+      if (dok.paperless_id && dok.mime_typ !== "message/rfc822") {
+        const fehler = await ladbar(url);
+        if (zu || meiner !== aufruf) return;
+        if (fehler) ansicht = ladeFehler(dok, fehler.meldung, fehler.details, () => zeigen(dok));
+      }
+      if (ansicht) { /* nur die Meldung */ }
+      else if (dok.mime_typ === "application/pdf") ansicht = pdfAnsicht(url, dok.dateiname, merken);
       else if (dok.mime_typ === "message/rfc822") ansicht = await mailAnsicht(dok, (anhang) => { stapel.push(dok); zeigen(anhang); }, () => zeigen(dok));
       else if (/^image\/(jpeg|png|webp|gif)$/.test(dok.mime_typ) && !(dok.paperless_id && dok.mime_typ === "image/gif")) {
         ansicht = bildAnsicht(url, dok.dateiname);
-      } else ansicht = pdfAnsicht(url, dok.dateiname);   // D-357: andere Typen zeigt Paperless als Vorschau (meist PDF)
-      if (dok.paperless_id && dok.mime_typ !== "message/rfc822") {
-        const fehler = await ladbar(url);
-        if (fehler) ansicht = ladeFehler(dok, fehler.meldung, fehler.details, () => zeigen(dok));
-      }
+      } else ansicht = pdfAnsicht(url, dok.dateiname, merken);   // D-357: andere Typen zeigt Paperless als Vorschau (meist PDF)
       if (meiner !== aufruf) return;
       flaeche.replaceChildren(ansicht);
       // Anhänge einer Mail sind keine eigenen Dokumente: ohne Abschnitt „Hängt an“
@@ -454,6 +461,8 @@ export function betrachter(dokumente, index, ausloeser) {
     zeigen(dokumente[i]);
   }, { schliessenKnopf: "betrachter-schliessen", klasse: "dialog-betrachter", ausloeser,
     fokus: (box) => box.querySelector("[data-testid=betrachter-schliessen]") });
+  fenster.ergebnis.finally(() => { zu = true; merken(null); });
+  return fenster;
 }
 
 // ---------------------------------------------------------------- Abschnitt im Detailpanel

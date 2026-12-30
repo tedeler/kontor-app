@@ -688,7 +688,14 @@ html[data-datenschutz="ja"][data-thema="dunkel"] #datenschutz-knopf { color: #15
 .betrachter-flaeche-bild { align-items: center; justify-content: flex-start; }
 .betrachter-bild { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; background: #fff; }
 .betrachter-bild.gross { max-width: none; max-height: none; cursor: zoom-out; }
-.betrachter-hinweis { margin: .25rem 0 .5rem; }
+.pdf-ansicht { overflow: hidden; }
+.pdf-leiste { flex: none; display: flex; align-items: center; gap: .4rem; margin-bottom: .4rem; }
+.pdf-leiste .abstand { flex: 1 1 auto; }
+.pdf-seiten { flex: 1 1 auto; min-height: 0; position: relative; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y;
+  background: var(--hg-3); }
+.pdf-seite { width: var(--seite); margin: 0 auto .5rem; background: #fff; overflow: hidden; }
+.pdf-seite:last-child { margin-bottom: 0; }
+.pdf-seite canvas { display: block; width: 100%; height: 100%; }
 .betrachter-mail { gap: .4rem; }
 .mail-kopf { display: grid; grid-template-columns: max-content 1fr; gap: .1rem .6rem; margin: 0; font-size: .85em; }
 .mail-kopf dt { color: var(--text-2, inherit); }
@@ -850,6 +857,8 @@ html[data-thema="dunkel"] { --wahl-schleier: color-mix(in srgb, var(--text) 16%,
   .mock-hinweis:not(.ganz) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-klein); padding: .2rem .5rem;
     cursor: pointer; }
 }
+/* D-371: Die Zahl an der Glocke liegt auf dem Knopf, sonst macht sie ihn breiter. Der Knopf des Datenschutzmodus ist der zehnte. */
+[data-layout="mobil"] .glocke .zahl-marke { position: absolute; top: .15rem; left: 52%; margin: 0; padding: 0 .3em; line-height: 1.35; }
 /* D-279: ohne Abstände passen acht Knöpfe mit 44 px ab 360 px in eine Zeile, neun ab 403 px; darunter entfällt
    „Wiederholen“ (weiter über die Befehlspalette), unter 359 px auch der Knopf der Befehlspalette. */
 [data-layout="mobil"] .kopf { gap: 0; padding: .3rem .2rem; }
@@ -862,6 +871,9 @@ html[data-thema="dunkel"] { --wahl-schleier: color-mix(in srgb, var(--text) 16%,
 [data-layout="mobil"] .kopf-knopf[aria-expanded="true"] { background: var(--akzent-hell); }
 @media (max-width: 402.98px) { [data-layout="mobil"] #wiederholen-knopf { display: none; } }
 @media (max-width: 358.98px) { [data-layout="mobil"] #befehlspalette-knopf { display: none; } }
+@media (max-width: 447.98px) { [data-layout="mobil"] #datenschutz-knopf:not([hidden]) ~ #wiederholen-knopf { display: none; } }
+@media (max-width: 402.98px) { [data-layout="mobil"] #datenschutz-knopf:not([hidden]) ~ #befehlspalette-knopf { display: none; } }
+@media (max-width: 358.98px) { [data-layout="mobil"] #datenschutz-knopf:not([hidden]) ~ #sync-starten { display: none; } }
 .tabs-zahl { display: inline-flex; align-items: center; justify-content: center; min-width: 1.45rem; height: 1.45rem; padding: 0 .2rem;
   border: 2px solid currentColor; border-radius: var(--radius-klein); font-size: var(--t-mini); font-weight: 700; line-height: 1; }
 [data-layout="mobil"] .tab-leiste { display: none; }
