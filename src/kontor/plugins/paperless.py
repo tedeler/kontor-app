@@ -196,11 +196,21 @@ class PaperlessHttp:
             {"paperless_id": z["id"], "titel": str(z.get("title") or ""), "datum": str(z.get("created") or "")[:10] or None,
              "korrespondent": namen.get(z.get("correspondent"))} for z in zeilen if isinstance(z.get("id"), int)]}
 
+    def _dokument(self, pid: int) -> dict:
+        """Ohne Leserecht meldet Paperless das Dokument als nicht vorhanden (404); erst die Metadaten sagen „verboten“."""
+        try:
+            return self._json("GET", f"documents/{pid}/")
+        except PaperlessFehler as f:
+            if f.code == "paperless_unbekannt":
+                self._anfrage("GET", f"documents/{pid}/metadata/")   # 403 → paperless_rechte_dokument, 404 → unbekannt
+            raise
+
     def dokument(self, pid: int) -> dict:
-        d = self._json("GET", f"documents/{pid}/")
+        d = self._dokument(pid)
         m = self._json("GET", f"documents/{pid}/metadata/")
         return {"titel": str(d.get("title") or ""), "mime_typ": str(m.get("original_mime_type") or "")
-                or "application/octet-stream", "groesse": _ganzzahl(m.get("original_size")) or 0}
+                or "application/octet-stream", "groesse": _ganzzahl(m.get("original_size")) or 0,
+                "datum": str(d.get("created") or "")[:10] or None}
 
     def pruefsummen(self, pid: int) -> set[str]:
         return {str(self._json("GET", f"documents/{pid}/metadata/").get("original_checksum") or "").lower()}
@@ -260,7 +270,7 @@ class PaperlessHttp:
         fid = self._feld(feld, anlegen=url is not None)
         if fid is None:
             return
-        alt = self._json("GET", f"documents/{pid}/").get("custom_fields")
+        alt = self._dokument(pid).get("custom_fields")
         if not isinstance(alt, list):
             raise PaperlessFehler("paperless_antwort")
         neu = [{"field": f["field"], "value": f["value"]} for f in alt if f.get("field") != fid]
@@ -342,8 +352,8 @@ class MockPaperless:
             for r in zeilen[(seite - 1) * SEITE:seite * SEITE]]}
 
     def dokument(self, pid: int) -> dict:
-        t, typ, n = self._wert("titel, typ, length(inhalt)", pid)
-        return {"titel": t, "mime_typ": typ, "groesse": n}
+        t, typ, n, datum = self._wert("titel, typ, length(inhalt), datum", pid)
+        return {"titel": t, "mime_typ": typ, "groesse": n, "datum": datum}
 
     def pruefsummen(self, pid: int) -> set[str]:
         return summen(self._wert("inhalt", pid)[0])

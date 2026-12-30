@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.42.0
+  version: 2.43.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -5052,6 +5052,67 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Fehler"}
 
+  /api/paperless/vorschlaege:
+    get:
+      tags: [dokumente]
+      operationId: paperlessVorschlaege
+      summary: "D-368: Dokumente in Paperless, die zu einer Buchung passen"
+      parameters:
+        - {name: buchung_id, in: query, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaperlessVorschlaege"}
+        "404":
+          description: Nicht gefunden
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "409":
+          description: "`paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+        "502":
+          description: "Paperless nicht erreichbar oder abgelehnt (paperless.md 5)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/paperless/dokumente/{paperless_id}/bild:
+    parameters:
+      - {name: paperless_id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [dokumente]
+      operationId: paperlessBild
+      summary: "D-368: Vorschaubild eines Dokuments in Paperless"
+      responses:
+        "200":
+          description: Bild
+          content:
+            image/webp: {schema: {type: string, format: binary}}
+            image/png: {schema: {type: string, format: binary}}
+            image/jpeg: {schema: {type: string, format: binary}}
+        "404":
+          description: Nicht gefunden
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "409":
+          description: "`paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422": {$ref: "#/components/responses/Validierung"}
+        "502":
+          description: "Paperless nicht erreichbar oder abgelehnt (paperless.md 5)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
   /api/paperless/dokumente/{paperless_id}:
     parameters:
       - {name: paperless_id, in: path, required: true, schema: {type: integer}}
@@ -9909,8 +9970,27 @@ components:
         stand:
           type: object
           additionalProperties: false
-          required: [ausstehend, verweise, zuletzt, abgelehnt, fehler]
+          required: [ausstehend, verweise, zuletzt, abgelehnt, fehler, links]
           properties:
+            links:
+              type: object
+              additionalProperties: false
+              description: "D-368: Links zu Kontor in Paperless"
+              required: [gesamt, gesetzt, fehler]
+              properties:
+                gesamt: {type: integer, minimum: 0}
+                gesetzt: {type: integer, minimum: 0, description: "mit aktueller Adresse und aktuellem Feld"}
+                fehler:
+                  type: array
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [paperless_id, dateiname, code, text]
+                    properties:
+                      paperless_id: {type: integer, minimum: 1}
+                      dateiname: {type: string}
+                      code: {type: string}
+                      text: {type: string}
             ausstehend: {type: integer, minimum: 0}
             verweise: {type: integer, minimum: 0}
             zuletzt: {type: [string, "null"]}
@@ -9933,20 +10013,48 @@ components:
     PaperlessTreffer:
       type: object
       additionalProperties: false
-      required: [gesamt, treffer]
+      required: [gesamt, treffer, adresse]
       properties:
         gesamt: {type: integer, minimum: 0}
+        adresse: {type: string, description: "D-368: dieselbe Suche in der Oberfläche von Paperless"}
         treffer:
           type: array
           items:
             type: object
             additionalProperties: false
-            required: [paperless_id, titel, datum, korrespondent]
+            required: [paperless_id, titel, datum, korrespondent, adresse, buchungen]
             properties:
               paperless_id: {type: integer, minimum: 1}
               titel: {type: string}
               datum: {type: [string, "null"]}
               korrespondent: {type: [string, "null"]}
+              adresse: {type: string, description: "D-368: das Dokument in der Oberfläche von Paperless"}
+              buchungen: {type: integer, minimum: 0, description: "D-368: an so vielen Buchungen hängt es schon"}
+
+    PaperlessVorschlaege:
+      type: object
+      additionalProperties: false
+      description: "D-368: passende Dokumente zu einer Buchung, beste zuerst (paperless.md 8)"
+      required: [treffer]
+      properties:
+        treffer:
+          type: array
+          maxItems: 8
+          items:
+            type: object
+            additionalProperties: false
+            required: [paperless_id, titel, datum, korrespondent, adresse, buchungen, gruende]
+            properties:
+              paperless_id: {type: integer, minimum: 1}
+              titel: {type: string}
+              datum: {type: [string, "null"]}
+              korrespondent: {type: [string, "null"]}
+              adresse: {type: string}
+              buchungen: {type: integer, minimum: 0}
+              gruende:
+                type: array
+                minItems: 1
+                items: {type: string, enum: [betrag, empfaenger]}
 
     PaperlessBuchungen:
       type: object

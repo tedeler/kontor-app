@@ -122,8 +122,8 @@ class Attrappe:
         d = self.dokumente.get(int(m.group(1))) if m else None
         if d is None:
             return 404, {"detail": "No Document matches"}
-        if d["id"] in self.gesperrt:
-            return 403, {"detail": "Insufficient permissions"}
+        if d["id"] in self.gesperrt:   # wie Paperless 3.6: das Dokument selbst „gibt es nicht“, alles darunter ist verboten
+            return (403, {"detail": "Insufficient permissions"}) if m.group(2) else (404, {"detail": "No Document matches"})
         if m.group(2) == "thumb":
             return 200, b"RIFFbild", "image/webp"
         if m.group(2) == "metadata":
@@ -291,6 +291,7 @@ def test_rechte_nur_fuer_ein_dokument(c, attrappe):
     assert (s["ausstehend"], s["links"]["gesetzt"], len(attrappe.dokumente)) == (0, 2, 2)
     pid = c.get(f"/api/dokumente/{d}").json()["paperless_id"]
     attrappe.gesperrt.add(pid)
+    assert [(x["paperless_id"], x["code"]) for x in _abgleich(c)["links"]["fehler"]] == [(pid, "paperless_rechte_dokument")]
     r = c.get(f"/api/dokumente/{d}/inhalt")
     assert r.status_code == 502 and r.json()["fehler"]["details"]["paperless_id"] == pid
 

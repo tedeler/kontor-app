@@ -5762,6 +5762,21 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Tests:** `tests/core/test_datenschutz.py`, `tests/test_datenschutz_eigen.py` (zwei Bestände, die sich nur in geschützten Beträgen
   unterscheiden, geben im Modus gleiche Antworten), `tests/test_browser_datenschutz.py`; angepasst `tests/test_geraete_pin_eigen.py`.
 
+## D-368 Paperless näher an Kontor (`paperless-eng`, 2026-12-30, ergänzt D-357)
+
+- **Anlass (Auftraggeber):** Nach einem Ausfall fehlte der Weg zum Dokument, der Rücklink wurde nicht gefunden, Kontor zieht auf eine
+  andere Adresse um, die Auswahl war mühsam, hochgeladene Dokumente sollen Rechte bekommen.
+- **Zum ersten Mal gegen ein echtes Paperless geprüft (3.6.3).** Befund: Entzieht dort ein Arbeitsablauf Kontors Benutzer das
+  Recht, scheiterte ein Dokument mit 403 und hielt **alle** weiteren Übertragungen und Links auf. 403 an einem Dokument gilt
+  jetzt nur für dieses. Ohne Leserecht nennt Paperless ein Dokument „nicht vorhanden“ (404); Kontor fragt deshalb die Metadaten.
+- **Nicht doppelt hochladen:** Paperless 3 nimmt dieselbe Datei mehrfach an. Liegt sie schon dort, merkt sich der Ausgang die Nummer.
+- **Rechte setzt Paperless, nicht Kontor** (Vorschlag des Auftraggebers): Ein Arbeitsablauf gilt für alle Quellen; Kontor bräuchte
+  sonst Zugriff auf Benutzer und Gruppen.
+- **Gescheiterte Links** wurden bisher stillschweigend als gesetzt vermerkt; jetzt stehen sie im Stand und werden nachgeholt.
+- **Adressumzug** auf Knopfdruck statt von selbst: Ein zweiter Name desselben Servers ist kein Umzug.
+- **Vorschläge** über einfache Textsuche nach Betrag und Name, weil diese Suche in allen unterstützten Versionen gleich ist.
+- **Tests:** `tests/core/test_paperless.py`, `tests/test_paperless_eigen.py`, `tests/test_browser_paperless.py`.
+
 ## D-369 Mail nur mit Postfach (`mail-ausblenden`, 2026-12-30)
 
 - **Vorgabe (Auftraggeber):** Laufen die Belege über Paperless, wird der Mail-Abruf nicht mehr gebraucht. Er soll nicht ausgebaut

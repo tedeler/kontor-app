@@ -4150,6 +4150,19 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   Sonderposten, kommt `and "Sonderposten" not in tags` dazu. Die Buchungen aller angebotenen Konten ergeben den Balken.
 - Antippen wählt den Monat wie bisher nur aus.
 
+## 74. Paperless näher an Kontor (`paperless-eng`, D-368, ergänzt 65)
+
+- `betrachter-fehler`: Meldung, `betrachter-fehler-nummer` mit `betrachter-fehler-kopieren`, `betrachter-fehler-link` (volle Adresse,
+  neuer Tab), `betrachter-erneut`. Ebenso bei E-Mails. `betrachter-paperless` nennt die Nummer.
+- `paperless-auswahl-dialog`: `paperless-suche` nimmt Text, Nummer oder Adresse. Bei genau einer Buchung stehen in
+  `paperless-vorschlaege` passende Dokumente mit Grund, solange nichts gesucht wird. Je Eintrag Vorschaubild, Schaltfläche zum
+  Verknüpfen (`paperless-dokument-<id>`, in den Vorschlägen `paperless-vorschlag-dokument-<id>`) und Verweis
+  `paperless-ansehen-<id>`. `paperless-dort-suchen` öffnet Paperless mit derselben Suche.
+- Einstellungen: `paperless-stand` nennt den Stand der Links und führt sich nach, `paperless-links-fehler` die betroffenen
+  Dokumente, `paperless-oeffnen` öffnet Paperless. Der Knopf `paperless-abgleich` heißt „Jetzt abgleichen“.
+- `paperless-umzug` mit `paperless-umstellen` erscheint, wenn Kontor unter einer anderen Adresse geöffnet ist, als die Links nennen
+  (nie unter `localhost` oder 127.x).
+
 ## 75. Mail nur mit Postfach (`mail-ausblenden`, D-369)
 
 - Ohne Postfach fehlen `navlink-mail`, das Ziel `gehe-mail` der Befehlspalette, `dokument-mail`, `erwartung-dokument-mail` und

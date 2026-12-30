@@ -180,7 +180,8 @@ OPERATIONEN_D354 = {("post", "/api/buchungen/{buchung_id}/kommentare"), ("post",
 OPERATIONEN_D357 = {("get", "/api/paperless"), ("put", "/api/paperless"), ("delete", "/api/paperless"),
                     ("post", "/api/paperless/pruefen"), ("post", "/api/paperless/abgleich"),
                     ("get", "/api/paperless/dokumente"), ("get", "/api/paperless/dokumente/{paperless_id}"),
-                    ("post", "/api/dokumente/aus-paperless"), ("get", "/api/dokumente/{dokument_id}/paperless")}
+                    ("post", "/api/dokumente/aus-paperless"), ("get", "/api/dokumente/{dokument_id}/paperless"),
+                    ("get", "/api/paperless/vorschlaege"), ("get", "/api/paperless/dokumente/{paperless_id}/bild")}   # D-368
 OPERATIONEN_D360 = {("delete", "/api/dokumente/{dokument_id}/erwartungen/{erwartung_id}")}
 # D-361: Endpunkte, die bis dahin in openapi.yaml fehlten
 OPERATIONEN_D361 = {("get", "/api/bestand/stand"), ("get", "/api/update"), ("post", "/api/update/pruefen"),
