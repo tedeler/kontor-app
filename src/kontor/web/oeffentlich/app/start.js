@@ -72,15 +72,21 @@ function verlauf(b, werte) {
   const punkt = h("span", { class: "start-punkt", "aria-hidden": "true" });
   const links = h("span");
   const rechts = h("span");
-  const rahmen = h("div", { stil: { position: "relative" } }, bild, punkt);
+  // D-370: mit der Tastatur ein Regler über die Monate; Eingabe öffnet das Menü des Monats
+  const rahmen = h("div", { class: "start-regler", role: "slider", tabindex: "0", "aria-label": "Monat im Verlauf des Vermögens",
+    "aria-valuemin": "0", "aria-valuemax": String(werte.length - 1), title: "← → wählt den Monat, Eingabe öffnet ihn" }, bild, punkt);
+  let gewaehlt = 0;
   const stelle = (e) => {
     const r = rahmen.getBoundingClientRect();
     return Math.max(0, Math.min(werte.length - 1, Math.round(((e.clientX - r.left) / r.width) * (werte.length - 1))));
   };
   const setzen = (i) => {
+    gewaehlt = i;
+    rahmen.setAttribute("aria-valuenow", String(i));
     punkt.style.left = `${x(i)}%`;
     punkt.style.top = `${y(werte[i])}%`;
     rechts.textContent = `${monatText(monate[i])}: ${betragText(werte[i])}`;
+    rahmen.setAttribute("aria-valuetext", rechts.textContent);
   };
   links.textContent = `${monatText(monate[0])}: ${betragText(werte[0])}`;
   setzen(werte.length - 1);
@@ -88,6 +94,17 @@ function verlauf(b, werte) {
   rahmen.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     monatsMenue(b, monate[stelle(e)], e.clientX, e.clientY, null);
+  });
+  rahmen.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const ende = werte.length - 1;
+    const i = { ArrowLeft: gewaehlt - 1, ArrowDown: gewaehlt - 1, ArrowRight: gewaehlt + 1, ArrowUp: gewaehlt + 1, Home: 0, End: ende }[e.key];
+    if (i !== undefined) { e.preventDefault(); setzen(Math.max(0, Math.min(ende, i))); }
+    else if (e.key === "Enter" || e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) {
+      e.preventDefault();
+      const r = rahmen.getBoundingClientRect();
+      monatsMenue(b, monate[gewaehlt], r.left + (x(gewaehlt) * r.width) / 100, r.top + r.height / 2, rahmen);
+    }
   });
   rahmen.addEventListener("pointerleave", () => setzen(werte.length - 1));
   return h("figure", { class: "start-verlauf" }, rahmen, h("figcaption", null, links, rechts), sonderHinweis(sonder.slice(1)));

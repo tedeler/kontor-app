@@ -4,7 +4,7 @@
  * Übertragung) und die Seite /paperless/<id>, auf die der Link in Paperless zeigt. Das Token wird nur gesendet, nie
  * angezeigt. Alle Texte über h()/textContent. */
 import { BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
-import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
+import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste, trefferPfeile } from "./ui.js";
 
 const dokumente = (n) => (n === 1 ? "1 Dokument" : `${n} Dokumente`);
 
@@ -85,13 +85,16 @@ export function paperlessDialog(buchungIds, ausloeser, vorschlag) {
       }
     };
     let warten;
-    suche.addEventListener("input", () => { clearTimeout(warten); warten = setTimeout(() => laden(false), 300); });
+    let lauf;
+    const suchen = () => { clearTimeout(warten); warten = null; lauf = laden(false); return lauf; };
+    suche.addEventListener("input", () => { clearTimeout(warten); warten = setTimeout(suchen, 300); });
+    trefferPfeile(inhalt, suche, ".paperless-waehlen", () => (warten ? suchen() : lauf));
     mehr.addEventListener("click", () => laden(true));
     inhalt.append(h("div", { class: "paperless-suchzeile" }, suche, dort),
       h("p", { class: "klein", id: "paperless-suche-hinweis" }, "In Paperless gefunden? Füge die Adresse oder Nummer des Dokuments hier ein."),
       passend, titel, stand, liste, knopfLeiste(mehr, knopf("Abbrechen", { tid: "paperless-abbrechen", onclick: () => d.schliessen(null) })));
-    laden(false).then(() => {   // Vorschlag ohne Treffer: die neuesten Dokumente zeigen
-      if (anfang && !gezeigt && suche.value === anfang && d.offen) { suche.value = ""; laden(false); }
+    suchen().then(() => {   // Vorschlag ohne Treffer: die neuesten Dokumente zeigen
+      if (anfang && !gezeigt && suche.value === anfang && d.offen) { suche.value = ""; suchen(); }
     });
     if (buchung !== null) {
       api("GET", `/api/paperless/vorschlaege?buchung_id=${buchung}`).then((r) => {

@@ -14,6 +14,8 @@ import re
 SOLL = {
     ("", "k"), ("", "t"), ("", "s"), ("", "b"), ("", "a"), ("", "A"), ("", "e"), ("", "x"), ("", "X"),
     ("", "g"), ("", "m"), ("", "M"), ("", "n"), ("", "p"), ("", "c"),   # p: Sonderposten (D-300), c: Kommentar (D-354)
+    # D-370: Paperless, Dokumente ansehen, Erstattung, Teilen, Verschieben, Vorzeichen, Kontextmenü
+    ("", "l"), ("", "i"), ("", "r"), ("", "z"), ("", "K"), ("", "V"), ("", "o"), ("", "O"), ("f", "p"), ("f", "r"), ("v", "a"), ("v", "b"),
     ("f", "a"), ("f", "f"), ("f", "0"), ("f", "u"), ("f", "U"),
     ("f", "t"), ("f", "T"), ("f", "w"), ("f", "W"), ("f", "m"), ("f", "M"), ("f", "q"), ("f", "Q"),
     ("f", "y"), ("f", "Y"), ("f", "x"), ("f", "o"),
@@ -38,6 +40,25 @@ def test_kuerzeltabelle_des_kontoblatts_ist_die_neue_belegung(auslieferung):
     assert set(eintraege) == SOLL
     for _vor, taste in eintraege:
         assert re.fullmatch(r"[A-Za-z0-9]", taste), f"Satzzeichen im Kürzel: {taste!r}"
+
+
+def test_jeder_befehl_des_kontextmenues_hat_ein_kuerzel(auslieferung):
+    """D-370: Was das Kontextmenü einer Buchung kann, geht auch mit einer Taste, und die Anzeige im Menü stimmt."""
+    js = _js(auslieferung, "konto")
+    teil = js[js.index("  menue(x, y, ausloeser, alt = false"):]
+    teil = teil[:teil.index("\n  }\n")]
+    teil += "".join(js[js.index(f"  {f}("):][:1500].split("\n  }\n")[0] for f in (
+        "filterEintrag", "gegenbuchungEintrag", "sonderpostenEintrag", "erstattungEintrag", "bestaetigenEintrag"))
+    belegt = set(_kuerzel(js)) | {("", "F2"), ("", "Entf")}
+    ohne = {"km-filter", "km-details", "km-auswahl", "km-dokument-foto"}   # Untermenü bzw. nur am Handy
+    eintraege = re.findall(r'\{\s*tid: "(km-[a-z-]+)",(?: kuerzel: "([^"]+)")?', teil)
+    assert len(eintraege) > 25
+    for kennung, kuerzel in eintraege:
+        if kennung in ohne:
+            continue
+        assert kuerzel, f"{kennung} hat kein Kürzel"
+        *vor, taste = kuerzel.split(" ")
+        assert ((vor or [""])[0], taste.replace("⇧", "")) in belegt, f"{kennung}: „{kuerzel}“ ist nicht belegt"
 
 
 def test_u_und_d_sind_im_kontoblatt_frei(auslieferung):

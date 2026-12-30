@@ -4,7 +4,7 @@
  * Bilder und E-Mails. Jede Änderung läuft über aktion() (Rückgängig, Neuladen). HTML von E-Mails wird nur im
  * abgeschotteten Rahmen des Servers gezeigt (sandbox, eigene Inhaltsrichtlinie, keine externen Inhalte). */
 import { sym, BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, mitMail, oberflaeche, zeitText } from "./kern.js";
-import { dialog, knopf, knopfLeiste } from "./ui.js";
+import { dialog, knopf, knopfLeiste, trefferPfeile } from "./ui.js";
 import { paperlessDialog } from "./paperless.js";
 import { kopieren } from "./regeleditor.js";
 
@@ -98,6 +98,7 @@ export function mailDialog(buchungIds, ausloeser) {
       "aria-label": "E-Mails durchsuchen" });
     const liste = h("ul", { class: "mail-auswahl", tid: "mail-auswahl-liste", role: "listbox", "aria-label": "E-Mails" },
       h("li", { class: "leer" }, "Lade E-Mails …"));
+    trefferPfeile(inhalt, suche, '[role="option"]');
     inhalt.append(suche, liste, knopfLeiste(knopf("Abbrechen", { tid: "mail-auswahl-abbrechen", onclick: () => d.schliessen(null) })));
     let mails = [];
     try {
@@ -160,8 +161,11 @@ function pdfAnsicht(url, name) {
 }
 
 function bildAnsicht(url, name) {
-  const img = h("img", { class: "betrachter-bild", tid: "betrachter-bild", src: url, alt: name });
-  img.addEventListener("click", () => img.classList.toggle("gross"));
+  const img = h("img", { class: "betrachter-bild", tid: "betrachter-bild", src: url, alt: name, role: "button", tabindex: "0",
+    "aria-pressed": "false", title: "Volle Größe ein/aus" });
+  const zoom = () => img.setAttribute("aria-pressed", String(img.classList.toggle("gross")));
+  img.addEventListener("click", zoom);
+  img.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); zoom(); } });
   return h("div", { class: "betrachter-flaeche betrachter-flaeche-bild" }, img);
 }
 

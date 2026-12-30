@@ -5786,3 +5786,17 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - Ausgeblendet ist auch, was sonst in eine leere Auswahl führt (Palette, Kontextmenü, „E-Mail…“ an Buchung und Zahlung). Der
   Bereich in den Einstellungen bleibt, sonst käme man nicht zurück.
 - **Tests:** `tests/test_browser_mail_ausblenden.py`; angepasst siehe `gesamt-tests/AENDERUNGEN.md`.
+
+## D-370 Jeder Befehl mit der Tastatur (`tastatur-vollstaendig`, 2026-12-30, ergänzt D-292)
+
+- **Vorgabe (Auftraggeber):** Alle Befehle sollen per Tastatur erreichbar sein; das Anhängen aus Paperless war es nur über das Menü.
+- **Geprüft** wurden alle Ansichten mit Demodaten im Browser: Elemente mit Klick, Doppelklick, Rechtsklick oder Zeigefinger-Cursor, die
+  keinen Fokus bekommen. Ohne Tastaturweg waren das Menü eines Monats im Verlauf, das Menü des Spaltenkopfs, die Breite einzelner
+  Spalten und die volle Größe eines Bildes. Ohne eigenes Kürzel waren sechs Einträge im Menü einer Buchung.
+- **`l` für Paperless**, weil `p` und `P` zu Sonderposten gehören und `m`/`M` belegt sind.
+- **`o` öffnet das Kontextmenü überall:** Notebooks und Macs haben oft keine Menütaste.
+- **Verschieben (`K`) und Vorzeichen (`V`)** liegen bewusst auf Großbuchstaben; das Verschieben fragt nach, beides lässt sich
+  rückgängig machen.
+- **Diagramme** bekommen keine eigene Bedienung: Ihre Klicks sind Abkürzungen zu dem, was Tabelle oder Kalender daneben schon bieten.
+- **Tests:** `tests/core/test_tastenbelegung.py` (jeder Menüeintrag hat ein belegtes Kürzel), `tests/test_browser_tastatur_vollstaendig.py`
+  (dazu eine Prüfung über alle Seiten, dass nichts Anklickbares ohne Fokus bleibt).

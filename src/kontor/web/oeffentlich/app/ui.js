@@ -124,6 +124,28 @@ export function dialogPfeil(box, e) {
   }
 }
 
+/** Trefferliste unter einem Suchfeld (D-370): ↓ und Eingabe führen vom Feld zum ersten Treffer, ↑/↓ durch die Treffer (`sel`), ↑ am
+ *  Anfang zurück ins Feld. `fertig` lässt eine laufende Suche zu Ende kommen. Eingabe im Feld wählt noch nichts aus. */
+export function trefferPfeile(bereich, eingabe, sel, fertig) {
+  bereich.addEventListener("keydown", async (e) => {
+    if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || !["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;
+    const treffer = () => [...bereich.querySelectorAll(sel)].filter((x) => x.getClientRects().length);
+    if (e.target === eingabe) {
+      if (e.key === "ArrowUp") return;
+      e.preventDefault();
+      if (fertig) await fertig();
+      const [erster] = treffer();
+      if (erster && document.activeElement === eingabe) erster.focus();
+      return;
+    }
+    const alle = treffer();
+    const i = alle.indexOf(e.target);
+    if (i < 0 || e.key === "Enter") return;
+    const ziel = e.key === "ArrowUp" ? alle[i - 1] || eingabe : alle[i + 1];
+    if (ziel) { e.preventDefault(); ziel.focus(); }
+  });
+}
+
 export function fokusFalle(box, e) {
   const f = fokussierbare(box);
   if (!f.length) { e.preventDefault(); return; }

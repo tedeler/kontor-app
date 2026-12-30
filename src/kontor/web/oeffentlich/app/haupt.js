@@ -14,7 +14,7 @@ import * as S from "./seiten.js";
 import { einstellungen } from "./einstellungen.js";
 import { erwartetSeite } from "./erwartet.js";
 import { mailSeite } from "./mail.js";
-import { berichteSeite } from "./berichte.js";
+import { BERICHTSARTEN, berichteSeite } from "./berichte.js";
 import { lernmodellSeite } from "./lernmodell.js";
 import { sicherungSeite } from "./sicherung.js";
 import { Tabs } from "./tabs.js";
@@ -935,7 +935,22 @@ const BEFEHLE = [
   ["thema-dunkel", "Design: Dunkel", () => thema.setzen("dunkel")],
   ["layout-zuruecksetzen", "Layout zurücksetzen", () => { layoutZuruecksetzen(); melde("erfolg", "Layout zurückgesetzt."); zeigen(); }],
   ["abmelden", "Abmelden", () => abmelden(), () => anmeldung.aktiv],
+  // D-370: was sonst nur in der Kopfleiste, am Fuß der Navigation oder hinter einer Taste steckt
+  ["hilfe", "Tastaturhilfe", () => tastaturHilfe()],
+  ["person", "Benutzer wechseln", () => personDialog(false), () => PERSONEN.length > 1],
+  ["datenschutz", "Datenschutzmodus ein/aus", () => datenschutzKnopf.click(), () => !datenschutzKnopf.hidden],
+  ["ueber", "Über Kontor (Version, nach Updates suchen)", () => ueberOeffnen()],
+  ["gehe-lernmodell", "Gehe zu: Lernmodell", () => gehe("/lernmodell")],
+  ...BERICHTSARTEN.map(([art, titel]) => [`bericht-${art}`, `Gehe zu Bericht: ${titel}`, () => gehe(`/berichte?art=${art}`)]),
 ];
+
+/** Knöpfe und Links im Kopf der Seite als Befehle (D-370); das Kontoblatt bringt eigene mit. */
+function seitenBefehle() {
+  const kopf = kopfZiel();
+  if (!kopf) return [];
+  return [...kopf.querySelectorAll("button:not([disabled]), a[href]")].filter(sichtbar).map((el, i) => ({ id: `seite-${i}`,
+    text: `Auf dieser Seite: ${el.getAttribute("aria-label") || el.textContent.trim()}`, tun: () => el.click() }));
+}
 
 // ------------------------------------------------------------------ Bereichswechsel: Vortaste w und F6 (D-287)
 // „w“ und danach eine Taste setzen den Fokus in einen Bereich der Oberfläche oder wechseln den Tab. Die Seite
@@ -959,7 +974,7 @@ const TASTEN_TEXT = { ArrowLeft: "←", ArrowRight: "→" };
 const T = (k) => `[data-testid="${k}"]`;
 const BLATT_ZIELE = {
   uebersicht: [["b", "Kontentabelle", T("uebersicht-tabelle")], ["k", "Kategorientabellen", T("uebersicht-kategorien")],
-    ["o", "offene Zahlungen", T("kachel-erwartet")]],
+    ["o", "offene Zahlungen", T("kachel-erwartet")], ["v", "Verlauf des Vermögens (← → Monat, Enter öffnet ihn)", ".start-regler"]],
   konten: [["b", "Kontentabelle", T("kontenbaum")]],
   kategorien: [["b", "Kategorienbaum", T("kategorienbaum")], ["f", "Suche", T("kategorien-suche")]],
   tags: [["b", "Tag-Liste", T("tag-liste")], ["e", "Buchungen des Tags", T("tag-buchungen")]],
@@ -1151,7 +1166,7 @@ function palette(ausloeser) {
   const eintraege = BEFEHLE.filter((b) => !b[3] || b[3]()).map(([id, text, tun]) => ({ id, text, tun }))
     .concat(stamm.konten.filter((k) => BESTAND.has(k.art) && !k.geschlossen).sort(nachName)
       .map((k) => ({ id: `konto-${k.id}`, text: `Konto öffnen: ${k.name}`, tun: () => gehe(`/konten/${k.id}`) })))
-    .concat(konto)
+    .concat(konto, seite ? [] : seitenBefehle())
     .concat(bereichTexte().slice(0, -1).map(([taste, text], i) => ({ id: `bereich-${i}`,
       text: `Bereich: ${text} [${BEREICH_VORTASTE} ${taste}]`, tun: () => bereichGehe(Object.keys(TASTEN_TEXT).find((k) => TASTEN_TEXT[k] === taste) || taste) })));
   dialog("befehlspalette", "Befehlspalette", (inhalt, d) => {
@@ -1197,6 +1212,7 @@ function palette(ausloeser) {
 
 // ------------------------------------------------------------------ Tastaturhilfe je Blatt (D-292)
 const HILFE_UEBERALL = [["Strg+K, ⌘+K, Strg+Umschalt+P", "Befehlspalette"], ["h", "diese Hilfe"],
+  ["o", "Kontextmenü der gewählten Zeile"],
   ["Strg+Z", "Rückgängig"], ["Strg+Umschalt+Z, Strg+Y", "Wiederholen"], ["Alt+1 … Alt+7", "Finanzübersicht … Einstellungen"],
   ["F6, Umschalt+F6", "nächster / vorheriger Bereich (auch aus Textfeldern)"],
   ["Esc", "Menü/Dialog schließen, sonst Auswahl leeren; aus Navigation, Tab-Leiste und Einzelheiten zurück ins Blatt"]];
@@ -1305,6 +1321,14 @@ function bewegen(e) {
   return true;
 }
 
+/** `o` (D-370): Kontextmenü der Zeile mit dem Fokus, auch ohne Menütaste. Außerhalb einer Liste führt es wie `u`/`d` zuerst ins Blatt. */
+function menueTaste() {
+  const a = document.activeElement;
+  if (!a || !a.closest(".start-regler, [role='row'], tr, [role='treeitem'], .tab-titel")) { bereichGehe("b"); return; }
+  const nicht = a.dispatchEvent(new KeyboardEvent("keydown", { key: "ContextMenu", code: "ContextMenu", bubbles: true, cancelable: true }));
+  if (nicht) melde("hinweis", "Hier gibt es kein Kontextmenü.");
+}
+
 /** Pfeil auf/ab in einer Tabelle ohne eigene Zeilentastatur (D-292): auf einer fokussierbaren Zeile oder einem
  *  Link bzw. Knopf in ihr geht der Fokus zur Nachbarzeile (zur Zeile selbst, sonst zu ihrem ersten Bedienelement). */
 function zeileWeiter(e) {
@@ -1376,6 +1400,7 @@ document.addEventListener("keydown", (e) => {
   }
   if (strg || e.altKey) return;
   if (e.key === HILFE_TASTE) { e.preventDefault(); tastaturHilfe(); }
+  if (e.key === "o") { e.preventDefault(); menueTaste(); }
 });
 
 // ------------------------------------------------------------------ Tabellen rollen in ihrem Rahmen (D-293)

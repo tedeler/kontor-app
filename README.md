@@ -666,7 +666,8 @@ Single-Page-App ohne Build-Schritt, Framework und externe Ressourcen (ES-Module 
 | `k` `t` `s` `b` | Kategorie, Tags, Status, bestätigen (markierte Buchungen) |
 | `a` / `A` | Vorschlag annehmen / ablehnen |
 | F2, Entf | Verwendungszweck bearbeiten, Auswahl löschen (Rückfrage) |
-| Umschalt+F10, Kontextmenü-Taste | Kontextmenü |
+| `m` / `l` / `i` | Dokument anhängen, aus Paperless wählen, Dokumente ansehen |
+| `o`, Umschalt+F10, Kontextmenü-Taste | Kontextmenü mit allen Befehlen und ihren Tasten |
 
 Die vollständige Belegung steht in `spec/api/oberflaeche.md` (Abschnitt 46).
 

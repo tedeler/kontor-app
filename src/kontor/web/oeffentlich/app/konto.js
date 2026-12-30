@@ -247,6 +247,20 @@ const KUERZEL = [
     if (e.aktiv) e.tun(); else melde("hinweis", "Die Buchung hat keine Gegenbuchung.");
   })), "eine"],
   ["", "m", "Dokument anhängen…", (s) => s.mitZielen((ids) => dateiWaehlen(ids))],
+  ["", "l", "Aus Paperless wählen…", (s) => s.mitZielen((ids, el) => s.ausPaperless(ids, el))],   // D-370: l bis O
+  ["", "i", "Dokumente ansehen", (s) => s.mitZielen((ids, el) => s.einzeln(ids, (b) => {
+    if (b.belege && b.belege.length) betrachter(b.belege, 0, el); else melde("hinweis", "Die Buchung hat keine Dokumente.");
+  })), "eine"],
+  ["", "r", "Erstattung erwarten…", (s) => s.mitZielen((ids, el) => {
+    const e = s.erstattungEintrag(ids, el);
+    if (e.aktiv) e.tun(); else melde("hinweis", "Das geht nur mit Ausgaben eines Bankkontos.");
+  })],
+  ["", "z", "Teilen…", (s) => s.mitZielen((ids, el) => s.einzeln(ids, (b) => s.teilen(b, el))), "eine"],
+  ["", "K", "Auf anderes Konto verschieben…", (s) => (s.istKategorie ? melde("hinweis", "Verschieben geht nur im Blatt eines Kontos.")
+    : s.mitZielen((ids, el) => s.verschiebenDialog(ids, el))), "bestand"],
+  ["", "V", "Vorzeichen umkehren", (s) => s.mitZielen((ids) => s.vorzeichenUmkehren(ids))],
+  ["", "o", "Kontextmenü (alle Befehle)", (s) => s.mitZielen((ids, el) => s.menue(...menuePosition(null, el), el))],
+  ["", "O", "erweitertes Kontextmenü", (s) => s.mitZielen((ids, el) => s.menue(...menuePosition(null, el), el, true))],
   ["", "M", "E-Mail anhängen…", (s) => s.mitZielen((ids, el) => mailDialog(ids, el)), "postfach"],
   ["", "n", "Neue Buchung erfassen", (s) => erfassenDialog(s.konto.id, tid("buchung-erfassen", s.seite))],
   ["f", "a", "Filterausdruck", (s) => { if (s.ausdruckEingabe) s.ausdruckEingabe.eingabe.focus(); }],
@@ -273,12 +287,16 @@ const KUERZEL = [
   ["f", "Z", "ähnlicher Verwendungszweck", (s) => s.filterWieBuchung("km-filter-zweck-aehnlich"), "eine"],
   ["f", "b", "gleicher Betrag (mit Vorzeichen)", (s) => s.filterWieBuchung("km-filter-betrag"), "eine"],
   ["f", "B", "gleicher Betrag (ohne Vorzeichen)", (s) => s.filterWieBuchung("km-filter-betrag-absolut"), "eine"],
+  ["f", "p", "Zeitraum festschreiben (feste Daten statt „letzter Monat“)", async (s) => { if (await s.filterGueltig()) await s.festschreiben(); }],
+  ["f", "r", "Filter als Regel speichern…", async (s) => { if (await s.filterGueltig()) await s.alsRegel(s.filterMenueKnopf); }],
   ["v", "g", "Gruppierung: nächste Tiefe (keine → Jahr → Monat → Abschnitt → Tag)", (s) => s.gruppierungWeiter()],
   ["v", "k", "alle Gruppen aufklappen", (s) => s.alleKlappen(false)],
   ["v", "K", "alle Gruppen zuklappen", (s) => s.alleKlappen(true)],
   ["v", "o", "Sortierspalte wechseln", (s) => s.sortierungWechseln(false)],
   ["v", "r", "Sortierrichtung umkehren", (s) => s.sortierungWechseln(true)],
   ["v", "s", "Spaltenbreiten an den Inhalt anpassen", (s) => s.spalteAnpassen(s.spalten.map(([f]) => f))],
+  ["v", "a", "Spalten ein- und ausblenden…", (s) => s.spaltenMenue()],
+  ["v", "b", "Spaltenbreite ändern (← → Breite, ↑ ↓ Spalte, Enter an den Inhalt, Esc fertig)", (s) => s.trennerFokus(0)],
   ["v", "0", "Spaltenbreiten zurücksetzen", (s) => s.spaltenZuruecksetzen()],
   ["v", "e", "Konto-Einstellungen…", (s) => kontoEinstellungen(s.konto, tid("konto-einstellungen-oeffnen", s.seite))],
   ["v", "p", "Nachweis als PDF (markierte Buchungen)", (s) => s.mitZielen((ids) => s.nachweisErstellen(ids)), "nachweis"],
@@ -990,6 +1008,7 @@ class Kontoansicht {
       onclick: () => { this.ausdruckEingabe.wert = ""; anwenden(); } }, "✕");   // D-271: der Fokus geht in die Liste
     const menue = h("button", { type: "button", class: "knopf-flach", tid: "filter-ausdruck-menue", "aria-haspopup": "menu",
       "aria-label": "Weitere Aktionen zum Filter" }, "⋯");
+    this.filterMenueKnopf = menue;
     menue.addEventListener("click", (e) => {
       const gueltig = !!(this.ausdruckEingabe.ergebnis && this.ausdruckEingabe.ergebnis.gueltig);
       const r = e.currentTarget.getBoundingClientRect();
@@ -1089,6 +1108,16 @@ class Kontoansicht {
     if (!t && !alte.length) { this.zusammenfassungEl.textContent = ""; return; }
     const teile = [...(t && e && e.gueltig ? e.zusammenfassung : []), ...alte];
     this.zusammenfassungEl.textContent = [...teile, `${this.gesamt} Buchung${this.gesamt === 1 ? "" : "en"}`].join(" · ");
+  }
+
+  /** Für die Kürzel `f p` und `f r` (D-370): Ohne gültigen Filter ein Hinweis. Die letzte Prüfung kann noch laufen (Taste direkt
+   *  nach dem Filtern) oder einem älteren Text gelten, deshalb hier neu prüfen. */
+  async filterGueltig() {
+    const e = this.ausdruckEingabe;
+    if (e.wert.trim()) await e.pruefen();
+    const gueltig = !!(e.wert.trim() && e.ergebnis && e.ergebnis.gueltig);
+    if (!gueltig) melde("hinweis", "Erst einen Filter eingeben.");
+    return gueltig;
   }
 
   async festschreiben() {
@@ -2273,9 +2302,26 @@ class Kontoansicht {
   // ---------------------------------------------------------------- Spaltenbreiten (D-130)
   spaltenTrenner(feld, text) {
     const t = h("span", { class: "spalten-trenner", tid: `spalte-trenner-${feld}`, role: "separator",
-      "aria-orientation": "vertical", "aria-label": `Breite der Spalte ${text}`, "data-nicht-ziehen": "",
+      "aria-orientation": "vertical", "aria-label": `Breite der Spalte ${text}`, "data-nicht-ziehen": "", "data-spalte": feld, tabindex: "-1",
+      "aria-valuemin": String(SPALTE_MIN), "aria-valuemax": String(SPALTE_MAX), "aria-valuenow": String(this.breiten[feld] || SPALTE_ERSATZ),
       title: "Ziehen ändert die Breite, Doppelklick passt sie an den Inhalt an" });
     t.addEventListener("click", (e) => e.stopPropagation());
+    t.addEventListener("keydown", (e) => {   // D-370, Einstieg über `v b`
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const schritt = { ArrowLeft: -16, ArrowRight: 16 }[e.key];
+      const weiter = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+      if (!schritt && !weiter && e.key !== "Enter") return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (weiter) { this.trennerFokus(weiter, t); return; }
+      if (schritt) {
+        this.breitenFestlegen();
+        this.breiten[feld] = spalteBegrenzen(this.breiten[feld] + schritt);
+        this.breitenAnwenden();
+        spaltenSpeichern(this.spaltenVariante, this.breiten);
+      } else this.spalteAnpassen([feld]);
+      t.setAttribute("aria-valuenow", String(this.breiten[feld]));
+    });
     t.addEventListener("dblclick", (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -2306,6 +2352,16 @@ class Kontoansicht {
       t.addEventListener("pointercancel", ende);
     });
     return t;
+  }
+
+  /** Fokus auf den Trenner der ersten Spalte bzw. *schritt* weiter als *von* (D-370). */
+  trennerFokus(schritt, von) {
+    const alle = [...this.liste.querySelectorAll(".liste-kopf .spalten-trenner")].filter((t) => t.getClientRects().length);
+    if (!alle.length) { melde("hinweis", "In dieser Darstellung gibt es keine Spalten."); return; }
+    const t = alle[von ? Math.max(0, Math.min(alle.length - 1, alle.indexOf(von) + schritt)) : 0];
+    t.setAttribute("aria-valuenow", String(this.breiten[t.dataset.spalte] || Math.round(t.parentElement.getBoundingClientRect().width)));
+    t.focus();
+    t.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
 
   /** Alle Spalten auf ihre aktuell gezeichnete Breite festlegen (vor dem ersten Ziehen oder Anpassen). */
@@ -2382,6 +2438,14 @@ class Kontoansicht {
     this.breiten = {};
     this.breitenAnwenden();
     spaltenSpeichern(this.spaltenVariante, this.breiten);
+  }
+
+  /** `v a` (D-370): dieselbe Auswahl wie im Kontextmenü des Spaltenkopfs. */
+  spaltenMenue() {
+    const kopf = this.liste.querySelector(".liste-kopf");
+    if (!kopf || !kopf.getClientRects().length) { melde("hinweis", "In dieser Darstellung gibt es keine Spalten."); return; }
+    const r = kopf.getBoundingClientRect();
+    kontextmenue(Math.max(r.left, this.listenSpalte.getBoundingClientRect().left), r.bottom, this.spaltenEintraege(), this.zeilen.get(this.fokusId) || null);
   }
 
   kopfMenue(e) {
@@ -2560,6 +2624,7 @@ class Kontoansicht {
 
   escape() {
     if (this.vortaste) { this.vortasteBeenden(); return true; }
+    if (document.activeElement && document.activeElement.matches(".spalten-trenner")) { this.listeFokussieren(); return true; }
     // D-287: Esc in den Einzelheiten führt zurück ins Buchungsblatt
     const pe = this.panelEls && this.panelEls.details;
     if (pe && pe.el.contains(document.activeElement)) { this.listeFokussieren(); return true; }
@@ -3191,19 +3256,23 @@ class Kontoansicht {
       { tid: "km-dokument-anhaengen", kuerzel: "m", text: "Dokument anhängen…", tun: () => dateiWaehlen(ids) },
       oberflaeche.istMobil() ? { tid: "km-dokument-foto", text: "Foto aufnehmen…", tun: () => dateiWaehlen(ids, { kamera: true }) } : null,
       mitMail() ? { tid: "km-dokument-mail", kuerzel: "⇧M", text: "E-Mail anhängen…", tun: () => mailDialog(ids, ausloeser) } : null,
-      { tid: "km-dokument-paperless", text: "Aus Paperless wählen…",
-        tun: () => paperlessDialog(ids, ausloeser, eine && b && b.empfaenger ? b.empfaenger.name : "") },
-      { tid: "km-dokumente-ansehen", text: "Dokumente ansehen", aktiv: !!(b && b.belege && b.belege.length),
+      { tid: "km-dokument-paperless", kuerzel: "l", text: "Aus Paperless wählen…", tun: () => this.ausPaperless(ids, ausloeser) },
+      { tid: "km-dokumente-ansehen", kuerzel: "i", text: "Dokumente ansehen", aktiv: !!(b && b.belege && b.belege.length),
         tun: () => betrachter(b.belege, 0, ausloeser) },
       // Verschieben nur mit gehaltener Alt-Taste, auf dem Handy im Menü (D-160)
-      ...(!this.istKategorie && (alt || oberflaeche.istMobil()) ? [{ tid: "km-verschieben",
+      ...(!this.istKategorie && (alt || oberflaeche.istMobil()) ? [{ tid: "km-verschieben", kuerzel: "⇧K",
         text: "Auf anderes Konto verschieben…", tun: () => this.verschiebenDialog(ids, ausloeser) }] : []),
       // D-330: Vorzeichen umkehren, wie Verschieben nur im erweiterten Menü (Alt) und auf dem Handy
-      ...(alt || oberflaeche.istMobil() ? [{ tid: "km-vorzeichen", text: "Vorzeichen umkehren",
+      ...(alt || oberflaeche.istMobil() ? [{ tid: "km-vorzeichen", kuerzel: "⇧V", text: "Vorzeichen umkehren",
         tun: () => this.vorzeichenUmkehren(ids) }] : []),
-      { tid: "km-teilen", text: "Teilen…", aktiv: eine, tun: () => this.teilen(b, ausloeser) },
+      { tid: "km-teilen", kuerzel: "z", text: "Teilen…", aktiv: eine, tun: () => this.teilen(b, ausloeser) },
       { tid: "km-loeschen", kuerzel: "Entf", text: "Löschen…", tun: () => this.loeschen(ausloeser, ids) },
     ].filter(Boolean), ausloeser);
+  }
+
+  ausPaperless(ids, ausloeser) {
+    const b = ids.length === 1 ? this.eintraege.find((x) => x.id === ids[0]) : null;
+    return paperlessDialog(ids, ausloeser, b && b.empfaenger ? b.empfaenger.name : "");
   }
 
   // ---------------------------------------------------------------- Teilen (D-304, Gestaltung D-306)
@@ -3343,7 +3412,7 @@ class Kontoansicht {
     const buchungen = ids.map((id) => this.eintraege.find((b) => b.id === id));
     const betraege = buchungen.map((b) => (b ? this.auslageBetrag(b) : null));
     const geht = ids.length > 0 && betraege.every((x) => x !== null);
-    return { tid: "km-erstattung", text: "Erstattung erwarten…", aktiv: geht, tun: () => {
+    return { tid: "km-erstattung", kuerzel: "r", text: "Erstattung erwarten…", aktiv: geht, tun: () => {
       const gegen = new Set(buchungen.map((b) => {
         const andere = b.splits.filter((s) => { const k = kontoNach(s.konto_id); return !!k && (k.art === "aufwand" || k.art === "ertrag"); });
         return andere.length === 1 ? andere[0].konto_id : null;

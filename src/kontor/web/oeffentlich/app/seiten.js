@@ -175,6 +175,11 @@ export async function konten(seite) {
       e.preventDefault();
       kontoMenue(k, e.clientX, e.clientY, tr, { namensZelle: () => name });
     });
+    tr.addEventListener("keydown", (e) => {   // D-370: auf dem Link oder Knopf der Zeile
+      if (!e.target.matches("a, button") || !((e.key === "F10" && e.shiftKey) || e.key === "ContextMenu")) return;
+      e.preventDefault();
+      kontoMenue(k, ...menuePosition(null, e.target), e.target, { namensZelle: () => name });
+    });
     return tr;
   });
   langeBeruehrung(seite, (t) => t.closest("tr[data-testid]"), (tr, x, y) => tr.dispatchEvent(new MouseEvent("contextmenu",
