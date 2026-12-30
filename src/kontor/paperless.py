@@ -135,6 +135,13 @@ def dokument_adresse(con, pid: int) -> str:
     return f"{e.get('link_url') or e['url']}/documents/{pid}/details"
 
 
+def adresse_oder_nichts(con, pid: int) -> str | None:
+    try:
+        return dokument_adresse(con, pid)
+    except PaperlessFehler:
+        return None
+
+
 def buchungen_zu(con, pid: int) -> dict:
     r = con.execute("SELECT d.id, d.dateiname FROM dokument d JOIN dokument_paperless p ON p.dokument_id = d.id"
                     " WHERE p.paperless_id = ?", (buch.sichere_id(pid),)).fetchone()

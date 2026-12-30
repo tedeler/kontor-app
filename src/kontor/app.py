@@ -1990,17 +1990,19 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             "Content-Security-Policy": csp, "X-Kontor-Einbettbar": "1", "Cache-Control": "private, no-store"})
 
     # ------------------------------------------------- Paperless-ngx (D-357, paperless.md)
-    def paperless_fehler(f: paperless.PaperlessFehler) -> ApiFehler:
+    def paperless_fehler(f: paperless.PaperlessFehler, details: dict | None = None) -> ApiFehler:
         status = {"paperless_nicht_eingerichtet": 409, "geheimnisse_gesperrt": 409, "token_fehlt": 409,
                   "paperless_unbekannt": 404}.get(f.code, 502)
-        return ApiFehler(status, f.code, f.text)
+        return ApiFehler(status, f.code, f.text, details)
 
-    async def paperless_ruf(f: Callable) -> Any:
-        """Eine Anfrage an Paperless mit den gespeicherten Einstellungen (nie in einer offenen Transaktion)."""
+    async def paperless_ruf(f: Callable, nummer: int | None = None) -> Any:
+        """Eine Anfrage an Paperless mit den gespeicherten Einstellungen (nie in einer offenen Transaktion). Gilt sie dem
+        Inhalt des Dokuments *nummer*, nennt ein Fehler Nummer und Adresse in Paperless (D-368)."""
         try:
             return await run_in_threadpool(lambda: f(ablage.client()[0]))
         except paperless.PaperlessFehler as e:
-            raise paperless_fehler(e) from None
+            raise paperless_fehler(e, None if nummer is None else {
+                "paperless_id": nummer, "adresse": await lesen(paperless.adresse_oder_nichts, nummer)}) from None
 
     @endpunkt("GET", "/api/paperless")
     async def paperless_lesen(request: Request):
@@ -2195,7 +2197,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         meta, daten = await lesen(dokumente.inhalt_lesen, pid(request, "dokument_id"))
         if daten is None:   # D-357: Verweis – Kontor reicht den Inhalt aus Paperless durch
             bekannt = meta["mime_typ"] in dokumente.TYPEN
-            typ, daten = await paperless_ruf(lambda c: c.inhalt(meta["paperless_id"], laden or bekannt))
+            typ, daten = await paperless_ruf(lambda c: c.inhalt(meta["paperless_id"], laden or bekannt), meta["paperless_id"])
             if not bekannt:   # Vorschau (meist PDF); nur ungefährliche Typen eingebettet
                 typ = dokumente.anzeige_typ(typ)
                 return _inhalt_antwort(daten, "text/plain; charset=utf-8" if typ == "text/plain" else typ,
@@ -2210,7 +2212,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         if meta["mime_typ"] != dokumente.MAIL:
             raise ApiFehler(409, "keine_mail", "Das Dokument ist keine E-Mail.")
         if daten is None:
-            daten = (await paperless_ruf(lambda c: c.inhalt(meta["paperless_id"], True)))[1]
+            daten = (await paperless_ruf(lambda c: c.inhalt(meta["paperless_id"], True), meta["paperless_id"]))[1]
         return meta, daten
 
     @endpunkt("GET", "/api/dokumente/{dokument_id:int}/mail")
