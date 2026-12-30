@@ -5800,3 +5800,18 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Diagramme** bekommen keine eigene Bedienung: Ihre Klicks sind Abkürzungen zu dem, was Tabelle oder Kalender daneben schon bieten.
 - **Tests:** `tests/core/test_tastenbelegung.py` (jeder Menüeintrag hat ein belegtes Kürzel), `tests/test_browser_tastatur_vollstaendig.py`
   (dazu eine Prüfung über alle Seiten, dass nichts Anklickbares ohne Fokus bleibt).
+
+## D-371 PDF am Handy zeichnet Kontor selbst (`pdf-handy`, 2026-12-30, ergänzt D-123)
+
+- **Anlass:** Auf einem Android-Handy stand im Betrachter „Dieser Inhalt ist blockiert“. Chrome auf Android zeigt PDF nur als eigene
+  Seite, nie in einem Rahmen.
+- **PDF.js 6.5.438** (Mozilla, Apache 2.0) liegt unter `web/oeffentlich/vendor/pdfjs` und lädt erst beim Öffnen einer PDF. Fassung
+  `legacy` wegen älterer Handys. Die Dateien heißen `.js` statt `.mjs`, damit der Medientyp nicht vom System abhängt.
+- **Inhaltsrichtlinie unverändert:** kein WebAssembly (dafür die mitgelieferten JavaScript-Fassungen für JPEG 2000 und JBIG2), kein
+  `eval`, keine Skripte aus dem Dokument.
+- **Verworfen:** Seitenbilder auf dem Server (neue Python-Abhängigkeit, Dokumente würden dort ausgewertet) und nur das Vorschaubild aus
+  Paperless (zeigt bloß die erste Seite).
+- **Nicht im Service Worker:** Dokumente gibt es offline ohnehin nicht, und 3 MB zusätzlich bei jedem Update wären zu viel.
+- **Kopfleiste:** Der Knopf des Datenschutzmodus (D-367) war der zehnte und machte die Seite breiter als das Gerät; dadurch war auch
+  der Betrachter rechts abgeschnitten.
+- **Tests:** `tests/test_browser_pdf_handy.py`; `tests/test_oberflaeche.py` nimmt jetzt auch Unterordner von `vendor` aus.

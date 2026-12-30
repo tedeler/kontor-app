@@ -20,9 +20,9 @@ def _pdf(seiten: int) -> bytes:
     for i in range(seiten):
         c.setFont("Helvetica", 24)
         c.drawString(30, 370, f"Abrechnung {i + 1}")
-        c.setFillRGB(.8, 0, 0)
+        c.setFillColorRGB(.8, 0, 0)
         c.rect(30, 40, 240, 200, fill=1)
-        c.setFillRGB(0, 0, 0)
+        c.setFillColorRGB(0, 0, 0)
         c.showPage()
     c.save()
     return aus.getvalue()
