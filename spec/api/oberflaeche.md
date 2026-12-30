@@ -4149,3 +4149,11 @@ Vier weitere Berichtsarten in der Berichtswahl, nach „Vorschau“: `prognose` 
   öffnen“), größte Veränderung zuerst. Er öffnet `/konten/<id>?filter=datum in 2026-05`, im laufenden Monat `datum in 2026-12-01 .. heute`. Hat der Monat
   Sonderposten, kommt `and "Sonderposten" not in tags` dazu. Die Buchungen aller angebotenen Konten ergeben den Balken.
 - Antippen wählt den Monat wie bisher nur aus.
+
+## 75. Mail nur mit Postfach (`mail-ausblenden`, D-369)
+
+- Ohne Postfach fehlen `navlink-mail`, das Ziel `gehe-mail` der Befehlspalette, `dokument-mail`, `erwartung-dokument-mail` und
+  `km-dokument-mail`; Hilfe und Palette nennen `⇧M` nicht, die Taste meldet „Kein Postfach eingerichtet.“.
+- Anlegen, Löschen und Rückgängig eines Postfachs wirken sofort, ohne die Seite neu zu laden.
+- `/mail` bleibt erreichbar; `mail-leer` sagt „Kein Postfach eingerichtet.“ mit Verweis auf `/einstellungen?bereich=mail`.
+- Der Bereich „E-Mail“ der Einstellungen, bereits angehängte E-Mails und alle Endpunkte bleiben.

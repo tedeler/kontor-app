@@ -358,14 +358,19 @@ export function abfrage(params) {
 }
 
 // ------------------------------------------------------------------ Stammdaten
-export const stamm = { konten: [], tags: [], empfaenger: [], empfaengerFolge: [] };
+export const stamm = { konten: [], tags: [], empfaenger: [], empfaengerFolge: [], postfaecher: [] };
+/** D-369: Ohne Postfach zeigt die Oberfläche nichts, was von abgerufenen Mails lebt. */
+export const mitMail = () => stamm.postfaecher.length > 0;
 
 export async function stammLaden() {
-  const [konten, tags, empfaenger] = await Promise.all([
-    api("GET", "/api/konten"), api("GET", "/api/tags"), api("GET", "/api/empfaenger")]);
+  const [konten, tags, empfaenger, postfaecher] = await Promise.all([
+    api("GET", "/api/konten"), api("GET", "/api/tags"), api("GET", "/api/empfaenger"),
+    api("GET", "/api/mail/postfaecher").catch(() => stamm.postfaecher)]);   // Beiwerk: hält die Seite nicht auf
   stamm.konten = konten;
   stamm.tags = tags;
   stamm.empfaenger = empfaenger.slice().sort(nachName);
+  stamm.postfaecher = postfaecher;
+  tid("navlink-mail").hidden = !mitMail();
   stamm.empfaengerFolge = empfaenger;   // Reihenfolge der Antwort (oberflaeche.md 23.2)
   return stamm;
 }

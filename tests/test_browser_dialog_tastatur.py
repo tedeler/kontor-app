@@ -99,6 +99,8 @@ def _kontoblatt(page, url):
 ])
 def test_dialoge_im_kontoblatt(tmp_path, browser, taste, testid, leiste):  # noqa: F811
     with server(tmp_path) as (url, _), seite(browser, url, **DESKTOP) as page:
+        # D-369: „E-Mail anhängen“ gibt es nur mit Postfach
+        assert httpx.post(url + "/api/mail/postfaecher", json={"adresse": "haushalt.eins@example.invalid"}, trust_env=False).status_code == 201
         zeile = _kontoblatt(page, url)
 
         def oeffnen():

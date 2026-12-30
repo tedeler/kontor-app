@@ -1,5 +1,5 @@
 /* Mail-Blatt: abgerufene Mails und ihre Zuordnung zu erwarteten Zahlungen und Buchungen. */
-import { BESTAND, abfrage, aktion, api, betragEl, datumText, geschuetzteFlaeche, h, istDatenschutz, kontoNach, nameAnzeige, oberflaeche, zeitEl, zeitText } from "./kern.js";
+import { BESTAND, abfrage, aktion, api, betragEl, datumText, geschuetzteFlaeche, h, istDatenschutz, kontoNach, mitMail, nameAnzeige, oberflaeche, zeitEl, zeitText } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
 
 const GRUND = { bestellung: "Bestellung", paypal: "PayPal", rueckerstattung: "Rückerstattung", manuell: "Manuell" };
@@ -149,7 +149,8 @@ export async function mailSeite(seite, _param, suche) {
         h("thead", null, h("tr", null, ["Empfangen", "Absender und Betreff", "Zuordnung"].map((s) =>
           h("th", { scope: "col" }, s)))),
         h("tbody", null, mails.map(zeile)))
-      : h("p", { class: "leer", tid: "mail-leer" }, leerText()));
+      : h("p", { class: "leer", tid: "mail-leer" }, ...(mitMail() ? [leerText()]
+        : ["Kein Postfach eingerichtet. ", h("a", { href: "/einstellungen?bereich=mail" }, "Postfach einrichten")])));
     inhaltZeigen();
     adresseSchreiben();
   }
@@ -236,9 +237,6 @@ export async function mailSeite(seite, _param, suche) {
   function leerText() {
     if (gesamt === 0 && suchtext) return `Keine Mail enthält „${suchtext}“.`;
     if (gesamt === 0 && filter !== "alle") return "Keine Mail in dieser Auswahl.";
-    if (!stand || !stand.postfaecher || !stand.postfaecher.length) {
-      return "Keine abgerufenen Mails. Postfächer stehen unter Einstellungen.";
-    }
     return "Keine abgerufenen Mails. „Mails abrufen“ holt sie aus den Postfächern.";
   }
 

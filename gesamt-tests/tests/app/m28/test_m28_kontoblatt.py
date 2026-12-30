@@ -185,6 +185,8 @@ def test_stifte_gesperrt(starte_server, neue_seite):
 
 def test_kontextmenue_reihenfolge_und_kuerzel_nur_darstellung(starte_server, neue_seite):
     server, api, seite, k, b = _start(starte_server, neue_seite)
+    m8.mit_postfach(api)
+    seite.reload()
     warte_liste(seite, _liste(api, k["giro"]))
     zeile(seite, b["einfach"]).click(button="right")
     expect(tid(seite, "kontextmenue")).to_be_visible()

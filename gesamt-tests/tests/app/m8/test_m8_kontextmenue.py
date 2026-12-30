@@ -20,6 +20,7 @@ BUCHUNG_EINTRAEGE = ["km-kategorie", "km-tags", "km-splitten", "km-dublette", "k
 def konto(starte_server, neue_seite):
     server = starte_server()
     erw, ids = m8.oberflaeche(server)
+    m8.mit_postfach(server.api)
     giro = ids.konto[erw["m8"]["konten"]["giro"]]
     seite = neue_seite(server)
     oeffnen(seite, server, f"/konten/{giro}", seitenname="konto")
