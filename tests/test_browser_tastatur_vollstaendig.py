@@ -9,6 +9,7 @@ import httpx
 from kontor.plugins.paperless import MockPaperless
 
 from .test_browser import DESKTOP, bereit, browser, expect, seite, server, tid  # noqa: F401
+from .test_browser_dokumente import seite as seite_mit_pdf
 from .test_browser_tabs import _daten, _get
 from .test_dokumente_eigen import PDF
 
@@ -36,7 +37,7 @@ def _stand(url):
 
 def test_aus_paperless_anhaengen_und_ansehen_nur_mit_der_tastatur(tmp_path, browser):  # noqa: F811
     _daten(tmp_path)
-    with server(tmp_path, daten=False) as (url, _), seite(browser, url, **DESKTOP) as page:
+    with server(tmp_path, daten=False) as (url, _), seite_mit_pdf(browser, url, **DESKTOP) as page:
         konten, zweck = _stand(url)
         bid = zweck["Einkauf 7"]
         with httpx.Client(trust_env=False) as c:

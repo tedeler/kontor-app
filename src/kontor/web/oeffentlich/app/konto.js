@@ -287,8 +287,8 @@ const KUERZEL = [
   ["f", "Z", "ähnlicher Verwendungszweck", (s) => s.filterWieBuchung("km-filter-zweck-aehnlich"), "eine"],
   ["f", "b", "gleicher Betrag (mit Vorzeichen)", (s) => s.filterWieBuchung("km-filter-betrag"), "eine"],
   ["f", "B", "gleicher Betrag (ohne Vorzeichen)", (s) => s.filterWieBuchung("km-filter-betrag-absolut"), "eine"],
-  ["f", "p", "Zeitraum festschreiben (feste Daten statt „letzter Monat“)", (s) => { if (s.filterGueltig()) s.festschreiben(); }],
-  ["f", "r", "Filter als Regel speichern…", (s) => { if (s.filterGueltig()) s.alsRegel(s.filterMenueKnopf); }],
+  ["f", "p", "Zeitraum festschreiben (feste Daten statt „letzter Monat“)", async (s) => { if (await s.filterGueltig()) await s.festschreiben(); }],
+  ["f", "r", "Filter als Regel speichern…", async (s) => { if (await s.filterGueltig()) await s.alsRegel(s.filterMenueKnopf); }],
   ["v", "g", "Gruppierung: nächste Tiefe (keine → Jahr → Monat → Abschnitt → Tag)", (s) => s.gruppierungWeiter()],
   ["v", "k", "alle Gruppen aufklappen", (s) => s.alleKlappen(false)],
   ["v", "K", "alle Gruppen zuklappen", (s) => s.alleKlappen(true)],
@@ -1110,9 +1110,11 @@ class Kontoansicht {
     this.zusammenfassungEl.textContent = [...teile, `${this.gesamt} Buchung${this.gesamt === 1 ? "" : "en"}`].join(" · ");
   }
 
-  /** Für die Kürzel `f p` und `f r` (D-370): Ohne gültigen Filter ein Hinweis. */
-  filterGueltig() {
+  /** Für die Kürzel `f p` und `f r` (D-370): Ohne gültigen Filter ein Hinweis. Die letzte Prüfung kann noch laufen (Taste direkt
+   *  nach dem Filtern) oder einem älteren Text gelten, deshalb hier neu prüfen. */
+  async filterGueltig() {
     const e = this.ausdruckEingabe;
+    if (e.wert.trim()) await e.pruefen();
     const gueltig = !!(e.wert.trim() && e.ergebnis && e.ergebnis.gueltig);
     if (!gueltig) melde("hinweis", "Erst einen Filter eingeben.");
     return gueltig;
