@@ -220,6 +220,9 @@ def test_auswahl_am_handy_ohne_ueberlauf(verbunden, browser):  # noqa: F811
         tid(page, "km-dokument-paperless").tap()
         knopf = page.locator('[data-testid^="paperless-dokument-"]').first
         expect(knopf).to_be_visible()
+        # Das Suchfeld bekommt die ganze Zeile, sonst ist sein Hinweis abgeschnitten
+        assert page.evaluate("""() => { const e = document.querySelector('[data-testid="paperless-suche"]');
+            return e.scrollWidth <= e.clientWidth && e.getBoundingClientRect().width > innerWidth * 0.8; }""")
         dialog = tid(page, "paperless-auswahl-dialog").bounding_box()
         for el in (knopf, page.locator('[data-testid^="paperless-ansehen-"]').first, tid(page, "paperless-dort-suchen")):
             k = el.bounding_box()
