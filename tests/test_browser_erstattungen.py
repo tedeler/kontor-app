@@ -127,6 +127,8 @@ def test_antrag_als_datei_und_aus_paperless(tmp_path, browser):
         _bild(page, "antrag-dialog")
         tid(page, "erwartung-ok").click()
         expect(tid(page, "erwartet-tabelle").locator(".sym-klammer")).to_have_count(1)
+        # Die Klammer steht schon nach der Datei da; das Dokument aus Paperless folgt als zweite Anfrage
+        expect(tid(page, "erwartet-tabelle").get_by_role("img", name="2 Unterlage(n)")).to_be_visible()
         (e,) = _get(url + "/api/erwartungen")["eintraege"]
 
         # Einzelheiten: beide Unterlagen; der Link aus Paperless führt zur Erstattung
