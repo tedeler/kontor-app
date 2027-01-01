@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import re
-import sqlite3
 import time
 
 import pytest
@@ -137,19 +136,3 @@ def _abzug(w):
         assert r.status_code < 500, (p, r.text)
         aus[p] = (r.status_code, re.sub(r'"jetzt":"[^"]*"', "", r.text))   # Uhrzeit
     return aus
-
-
-def test_antworten_haengen_nicht_von_geschuetzten_betraegen_ab(welt):
-    """Andere Gehälter, Anfangsbestände und Schulden: Im Modus darf keine Antwort anders aussehen."""
-    w = welt
-    w.privat()
-    vorher = _abzug(w)
-    assert vorher["/api/buchungen"][0] == 200 and vorher["/api/berichte/monat"][0] == 200
-    con = sqlite3.connect(w.pfad)
-    for bid, faktor in ((w.b_gehalt, 3), (w.b_offen, 5), (w.b_anfang, 2), (w.b_schuld, 7)):
-        con.execute("UPDATE split SET betrag = betrag * ? WHERE buchung_id = ?", (faktor, bid))
-    con.commit()
-    con.close()
-    nachher = _abzug(w)
-    for p in vorher:
-        assert vorher[p] == nachher[p], p

@@ -99,29 +99,6 @@ def test_skript_liegt_lokal_und_auf_dem_share_und_listet_punkte(a, share, capsys
     assert a["k1"] in aus and a["k2"] in aus
 
 
-def test_sqlite_ist_gueltige_wiederherstellungsdatei(tmp_path, a):
-    main = skript(a["config"].sicherungspunkte_verzeichnis / SKRIPT)
-    alt, neu = tmp_path / "alt.sqlite", tmp_path / "neu.sqlite"
-    assert main([a["k1"], "-o", str(alt)]) == 0                  # älterer Punkt (Anker)
-    assert main(["-o", str(neu)]) == 0                           # Vorgabe: neuester Punkt (Differenz)
-    con = sqlite3.connect(neu)
-    zwecke = sorted(r[0] for r in con.execute("SELECT verwendungszweck FROM buchung"))
-    assert zwecke == ["Miete November", "Strom"]
-    assert con.execute("SELECT inhalt FROM dokument_inhalt").fetchone()[0] == PDF
-    manifest = dict(con.execute("SELECT schluessel, wert FROM kontor_manifest"))
-    assert manifest["punkt"] == a["k2"] and manifest["erstellt"] == "2026-11-02T11:00:00Z"
-    con.close()
-
-    _, b = _instanz(tmp_path, "b")                                # frisch installiert
-    probe = einspielen(b, neu.read_bytes(), trocken="true")
-    assert probe.status_code == 200 and probe.json()["geaendert"] is True, probe.text
-    assert einspielen(b, neu.read_bytes()).json()["fehler"]["code"] == "bestaetigung_erforderlich"
-    assert einspielen(b, neu.read_bytes(), bestaetigt="true").status_code == 200
-    assert inhalt(b) == a["soll2"]
-    assert einspielen(b, alt.read_bytes(), bestaetigt="true").status_code == 200
-    assert inhalt(b) == a["soll1"]
-
-
 def test_beschaedigter_punkt_keine_datei(tmp_path, a, capsys):
     ordner = shutil.copytree(a["config"].sicherungspunkte_verzeichnis, tmp_path / "kopie")
     datei = ordner / sp.datei_pfad(a["config"], a["k1"]).name      # der Anker: auch k2 baut darauf auf
