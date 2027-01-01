@@ -1633,11 +1633,12 @@ function geraetWiederFragen() {
 }
 
 async function geraetStatus() {
+  const gesendet = Date.now();
   try {
     const st = await api("GET", "/api/geraet");
     geraet.pin = !!(st.verfuegbar && st.pin_gesetzt);
     geraet.sperreNach = st.sperre_nach_sekunden || 300;
-    if (geraet.pin && !st.gesperrt) serverKontakt.zeit = Date.now();
+    if (geraet.pin && !st.gesperrt) serverKontakt.bestaetigt(gesendet);
     geraetMerken();
     if (datenschutzUebernehmen(st)) return new Promise(() => { /* Seite lädt neu */ });
     return st;
@@ -1650,6 +1651,7 @@ function geraetSperrseite(grund) {
   const voll = grund !== undefined;
   if (geraet.seite && (voll || !geraet.voll)) return geraet.warten;
   if (geraet.seite) geraet.seite.remove();
+  geraet.seitSperre = Date.now();   // D-374: nur eine danach gestellte Rückfrage darf die Sperrseite schließen
   geraet.voll = voll;
   geraet.warten = new Promise((r) => { geraet.fertig = r; });
   geraetInhaltSperren();
@@ -1776,6 +1778,7 @@ async function geraetRueckkehr() {
   geraet.versteckt = null;
   if (lange) geraetSperrseite();
   let st = null;
+  const gesendet = Date.now();
   try { st = await api("POST", "/api/geraet/vordergrund"); } catch (e) {
     // D-351: Server schweigt – nie aufdecken. Verdeckt bleiben, bei abgelaufener Frist die Sperrseite.
     if (!geraet.seite && geraetFristAbgelaufen()) geraetSperrseite();
@@ -1786,8 +1789,10 @@ async function geraetRueckkehr() {
   if (st.gesperrt) {
     if (!geraet.seite || geraet.voll) await geraetSperrseite();
   } else {
-    serverKontakt.zeit = Date.now();
-    geraetSperrseiteSchliessen();
+    serverKontakt.bestaetigt(gesendet);
+    // D-374: Die Antwort gilt für den Zeitpunkt des Absendens; liegt er weiter zurück als die Frist, öffnet sie nichts
+    if (geraetFristAbgelaufen()) geraetSperrseite();
+    else if (!geraet.seite || gesendet >= geraet.seitSperre) geraetSperrseiteSchliessen();
   }
 }
 
@@ -1829,7 +1834,7 @@ async function geraetStart() {
     else geraetAufdecken();
     return;
   }
-  if (st.gesperrt) await geraetSperrseite();
+  if (st.gesperrt || (geraet.pin && geraetFristAbgelaufen())) await geraetSperrseite();
   else geraetAufdecken();
 }
 

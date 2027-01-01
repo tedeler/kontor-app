@@ -274,7 +274,9 @@ export const anmeldung = { aktiv: false, csrf: null, geladen: false };
 // D-351: Zeitpunkt (Date.now) der letzten erfolgreichen Datenantwort des Servers. Der Server sperrt ein Gerät nach
 // der Frist ohne Anfrage; liegt die letzte bestätigte Antwort länger zurück, gilt das Gerät auch hier als gesperrt.
 // Die Antworten unter /api/geraet zählen nicht (sie kommen auch gesperrt); die Gerätesperre setzt `kontakt` selbst.
-export const serverKontakt = { zeit: Date.now() };
+// D-374: Es zählt das Absenden der Anfrage wie beim Server, nicht das Eintreffen: Eine Antwort, die nach dem Ruhezustand des
+// Geräts verarbeitet wird, darf die Frist nicht neu beginnen lassen.
+export const serverKontakt = { zeit: Date.now(), bestaetigt(gesendet) { this.zeit = Math.max(this.zeit, gesendet); } };
 const offlineBeobachter = [];
 export const beiOffline = (f) => offlineBeobachter.push(f);
 
@@ -317,6 +319,7 @@ export async function api(methode, pfad, koerper, optionen) {
       opt.body = JSON.stringify(koerper);
     }
     if (anmeldung.csrf && methode !== "GET" && methode !== "HEAD") opt.headers["X-Kontor-CSRF"] = anmeldung.csrf;
+    const gesendet = Date.now();
     const r = await fetchSicher(pfad, opt);
     if (r.status === 401 && !pfad.startsWith("/api/anmeldung")) {
       zurAnmeldung();
@@ -337,7 +340,7 @@ export async function api(methode, pfad, koerper, optionen) {
       continue;
     }
     if (!r.ok) throw new ApiFehler(r.status, daten && daten.fehler);
-    if (!pfad.startsWith("/api/geraet")) serverKontakt.zeit = Date.now();
+    if (!pfad.startsWith("/api/geraet")) serverKontakt.bestaetigt(gesendet);
     return daten;
   }
 }

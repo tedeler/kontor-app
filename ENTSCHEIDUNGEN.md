@@ -5834,3 +5834,20 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Vorschau = echter Lauf mit Zurückrollen,** damit beide nie auseinanderlaufen.
 - **Grenze zu den PayPal-Mails (D-128, D-232):** Mails hängen weiter an der Lastschrift; beim Einlesen zieht die Zuordnung auf die Zahlung um.
 - **Tests:** `tests/core/test_paypal.py`, `tests/test_paypal_eigen.py`, `tests/test_browser_paypal.py`.
+
+## D-373 Zeitbudget der Core-Tests mit Spielraum (2027-01-01, ergänzt die Regel „unter 30 Sekunden“)
+
+- **Anlass:** Das Release zu D-372 scheiterte allein daran, dass die Core-Tests in der CI 32,6 s brauchten. Vorgabe des Anwenders: Weniger als
+  50 % über dem Limit ist noch in Ordnung, dann wird aber schon daran gearbeitet, das Limit wieder einzuhalten.
+- **Entscheidung:** Das Limit bleibt bei 30 s. Darüber warnt der Lauf mit den langsamsten Tests, in der CI als Hinweis am Lauf; ab 45 s schlägt
+  er fehl. Wer die Warnung sieht, kürzt oder verschiebt Tests gleich und nicht erst beim Fehler.
+
+## D-374 Sperr-PIN: Antworten des Servers zählen ab dem Absenden der Anfrage (2027-01-01, ergänzt D-351)
+
+- **Anlass:** `test_ohne_server_bleibt_kontor_verdeckt` schlug in der CI gelegentlich fehl. Kein Testfehler, sondern zwei Lücken bei Antworten,
+  die erst nach einem Zeitsprung (Ruhezustand, Netzwechsel) verarbeitet werden: Sie begannen die Frist im Browser neu, und eine verspätete
+  Antwort „nicht gesperrt“ schloss die inzwischen gezeigte Sperrseite wieder. Der Server selbst sperrte richtig; zu sehen war höchstens, was
+  schon geladen war.
+- **Entscheidung:** `serverKontakt.bestaetigt(gesendet)` nimmt den Zeitpunkt des Absendens und geht nie zurück. Eine Antwort, die älter als die
+  Frist ist oder vor dem Zeigen der Sperrseite angefragt wurde, öffnet nichts.
+- **Tests:** `test_spaete_antwort_zaehlt_ab_dem_absenden`, `test_spaete_bestaetigung_oeffnet_die_sperrseite_nicht`.
