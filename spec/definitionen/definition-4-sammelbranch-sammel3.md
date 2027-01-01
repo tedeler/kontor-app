@@ -92,8 +92,8 @@ TLS-Proxy auf Loopback (Herkunftsprüfung mit `oeffentliche_url`, Secure-Cookie)
 ## 5 Bestätigung mit Tag „B-<Name>“
 
 ### D-223 Bestätigung trägt das Tag „B-<Name>“
-- Abgestimmt: Die Bestätigung von Buchungen und Empfängern nutzt die Tags „B-Torsten“ / „B-Tina“ statt „Torsten“ /
-  „Tina“. Vorhandene Tags werden beim Start (eine Änderung, Aktion `tag_umbenennen`) und beim Einspielen älterer
+- Abgestimmt: Die Bestätigung von Buchungen und Empfängern nutzt die Tags „B-Theo“ / „B-Tara“ statt „Theo“ /
+  „Tara“. Vorhandene Tags werden beim Start (eine Änderung, Aktion `tag_umbenennen`) und beim Einspielen älterer
   Sicherungen umbenannt; gibt es das neue Tag schon, wandern die Zuordnungen dorthin. `data-bestaetigt` und
   `data-person` nennen weiter den Namen der Person.
 

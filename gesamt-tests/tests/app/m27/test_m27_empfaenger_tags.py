@@ -46,11 +46,11 @@ def test_ohne_tags_feld_fehlt(api):
 
 def test_setzen_ersetzen_entfernen_mit_protokoll(api):
     e = api.empfaenger("Bäckerei (fiktiv)")["id"]
-    tina, torsten, z = api.tag("Tina")["id"], api.tag("Torsten")["id"], api.tag("Aaa")["id"]
+    tara, theo, z = api.tag("Tara")["id"], api.tag("Theo")["id"], api.tag("Aaa")["id"]
     v, a0 = bestand(api), letzte_aenderung_id(api)
-    r = _patch(api, e, tag_ids=[torsten, tina, z]).daten
-    assert [t["name"] for t in r["tags"]] == ["Aaa", "Tina", "Torsten"], "nach (name, id)"
-    assert r["tags"] == [{"id": z, "name": "Aaa"}, {"id": tina, "name": "Tina"}, {"id": torsten, "name": "Torsten"}]
+    r = _patch(api, e, tag_ids=[theo, tara, z]).daten
+    assert [t["name"] for t in r["tags"]] == ["Aaa", "Tara", "Theo"], "nach (name, id)"
+    assert r["tags"] == [{"id": z, "name": "Aaa"}, {"id": tara, "name": "Tara"}, {"id": theo, "name": "Theo"}]
     a = _eine(api, a0, "empfaenger_aendern")
     n = bestand(api)
     assert n[("empfaenger", e)]["tags"] == r["tags"]
@@ -58,13 +58,13 @@ def test_setzen_ersetzen_entfernen_mit_protokoll(api):
     _rundreise(api, a, v, n)
     # ersetzen
     v, a0 = n, letzte_aenderung_id(api)
-    assert [t["id"] for t in _patch(api, e, tag_ids=[tina]).daten["tags"]] == [tina]
+    assert [t["id"] for t in _patch(api, e, tag_ids=[tara]).daten["tags"]] == [tara]
     a = _eine(api, a0, "empfaenger_aendern")
     pruefe_eintraege(a, v, bestand(api))
     # ohne tag_ids unverändert
-    assert tags_von(api, e) == ["Tina"]
+    assert tags_von(api, e) == ["Tara"]
     _patch(api, e, aliase=["Bäcker"])
-    assert tags_von(api, e) == ["Tina"]
+    assert tags_von(api, e) == ["Tara"]
     # [] entfernt alle; Feld fehlt danach
     v, a0 = bestand(api), letzte_aenderung_id(api)
     r = _patch(api, e, tag_ids=[]).daten
@@ -108,15 +108,15 @@ def test_anlegen_kennt_tag_ids_nicht(api):
 def test_zusammenfuehren_vereinigt(api):
     ziel = api.empfaenger("Ziel (fiktiv)")["id"]
     q1, q2 = api.empfaenger("Quelle Eins (fiktiv)")["id"], api.empfaenger("Quelle Zwei (fiktiv)")["id"]
-    tina, torsten, x = api.tag("Tina")["id"], api.tag("Torsten")["id"], api.tag("Extra")["id"]
-    _patch(api, ziel, tag_ids=[tina])
-    _patch(api, q1, tag_ids=[tina, torsten])
+    tara, theo, x = api.tag("Tara")["id"], api.tag("Theo")["id"], api.tag("Extra")["id"]
+    _patch(api, ziel, tag_ids=[tara])
+    _patch(api, q1, tag_ids=[tara, theo])
     _patch(api, q2, tag_ids=[x])
     v, a0 = bestand(api), letzte_aenderung_id(api)
     r = api.post(f"/api/empfaenger/{ziel}/zusammenfuehren", json={"quelle_ids": [q1, q2]}, erwartet=200).daten
-    assert tags_von(api, ziel) == ["Extra", "Tina", "Torsten"]
+    assert tags_von(api, ziel) == ["Extra", "Tara", "Theo"]
     if isinstance(r, dict) and "tags" in r:
-        assert [t["name"] for t in r["tags"]] == ["Extra", "Tina", "Torsten"]
+        assert [t["name"] for t in r["tags"]] == ["Extra", "Tara", "Theo"]
     a = _eine(api, a0, "empfaenger_zusammenfuehren")
     n = bestand(api)
     pruefe_eintraege(a, v, n)
@@ -152,7 +152,7 @@ def test_sicherung_rundreise_mit_empfaenger_tags(tmp_path):
     quelle = neue_api(tmp_path / "q")
     e = quelle.empfaenger("Gesichert (fiktiv)")["id"]
     quelle.empfaenger("Ohne (fiktiv)")
-    tags = [quelle.tag(n)["id"] for n in ("Tina", "Torsten")]
+    tags = [quelle.tag(n)["id"] for n in ("Tara", "Theo")]
     _patch(quelle, e, tag_ids=tags)
     m, _ = oeffne(sicherung(quelle))
     assert m["schemaversion"] >= 7
@@ -162,7 +162,7 @@ def test_sicherung_rundreise_mit_empfaenger_tags(tmp_path):
     ziel = neue_api(tmp_path / "z")
     einspielen(ziel, sicherung(quelle))
     assert bestand(ziel) == bs
-    assert tags_von(ziel, e) == ["Tina", "Torsten"]
+    assert tags_von(ziel, e) == ["Tara", "Theo"]
     m2, _ = oeffne(sicherung(ziel))
     assert m2["inhalt_sha256"] == m["inhalt_sha256"]
 
@@ -170,7 +170,7 @@ def test_sicherung_rundreise_mit_empfaenger_tags(tmp_path):
 def test_pruefsumme_ohne_empfaenger_tags_unveraendert(tmp_path):
     a = neue_api(tmp_path)
     e = a.empfaenger("Laden (fiktiv)")["id"]
-    t = a.tag("Tina")["id"]
+    t = a.tag("Tara")["id"]
     m0, _ = oeffne(sicherung(a))
     _patch(a, e, tag_ids=[t])
     _patch(a, e, tag_ids=[])

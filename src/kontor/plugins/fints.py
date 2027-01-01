@@ -39,7 +39,7 @@ BERLIN = ZoneInfo("Europe/Berlin")
 UTC = dt.timezone.utc
 CAMT_052 = "urn:iso:std:iso:20022:tech:xsd:camt.052.001.08"
 # D-197: lesbare camt.052-Versionen in der Reihenfolge der Bevorzugung (zuerst .08 nach fints.md 3.3, sonst die
-# höchste von der Bank angebotene; die comdirect bietet z. B. nur camt.052.001.02 an).
+# höchste von der Bank angebotene; manche bieten nur camt.052.001.02 an).
 CAMT_FORMATE = tuple(f"urn:iso:std:iso:20022:tech:xsd:camt.052.001.{n:02d}" for n in (8, 7, 6, 5, 4, 3, 2))
 PIN_CODES = ("9931", "9340", "9910", "9930", "9942")
 
@@ -96,8 +96,8 @@ def _cent_punkt(text: str) -> int:
 
 
 def _camt_datum(e: ET.Element | None, feld: str) -> dt.date | None:
-    """Datum aus ``Dt`` oder ``DtTm``; Zeitzonen- und Zeitanteile (``2024-06-03+02:00``, wie sie z. B. die
-    comdirect liefert) werden nicht ausgewertet (D-204)."""
+    """Datum aus ``Dt`` oder ``DtTm``; Zeitzonen- und Zeitanteile (``2024-06-03+02:00``, wie sie manche
+    Banken liefern) werden nicht ausgewertet (D-204)."""
     text = _text(e, feld, "Dt") or _text(e, feld, "DtTm")
     if not text or not text.strip():
         return None
@@ -666,7 +666,7 @@ class FintsBankPlugin(BankPlugin):
                 if k.iban:
                     sepa.setdefault(iban_normalisieren(str(k.iban)), k)
         # Benutzerparameter je Konto: über die IBAN, ersatzweise über die Kontonummer. D-202: Manche Banken
-        # (z. B. comdirect) liefern in HIUPD keine IBAN oder keine Kontoart; maßgeblich ist dann die
+        # liefern in HIUPD keine IBAN oder keine Kontoart; maßgeblich ist dann die
         # SEPA-Kontoverbindung aus HISPA.
         nach_iban: dict[str, object] = {}
         nach_nummer: dict[str, object] = {}

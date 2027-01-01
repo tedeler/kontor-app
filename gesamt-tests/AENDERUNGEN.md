@@ -71,7 +71,7 @@ Stabilität: Nach den Änderungen lief der Browser-Teil der Gesamtsuite viermal 
 - 2026-11-27 (D-322): `gesamt-tests/tests/app/m22/test_m22_oberflaeche.py`: `FELDER_KONTO` und `FELDER_KATEGORIE` um die
   neue Spalte `saldo` („Summe“) ergänzt.
 - 2026-11-28 (D-324): Personen kommen aus `KONTOR_BENUTZER`. `gesamt-tests/tests/hilfen/api.py` (`neue_config`) setzt
-  ohne Angabe `benutzer=("Torsten", "Tina")`, damit die früheren Browsertests mit genau diesen Personen arbeiten;
+  ohne Angabe `benutzer=("Theo", "Tara")`, damit die früheren Browsertests mit genau diesen Personen arbeiten;
   `gesamt-tests/tests/spec/test_openapi.py` erwartet zusätzlich `GET /api/benutzer`. Eigene Tests:
   `tests/test_browser.py` (`server`), `test_browser_kredit_spalten.py`, `test_browser_tabs.py`,
   `test_browser_tastatur.py` setzen dieselben zwei Personen; `tests/test_oberflaeche.py` kennt `/api/benutzer`.
@@ -153,3 +153,5 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | eigene `test_oberflaeche.py`, `test_browser_befund_korrekturen.py` | D-381: neue Seite und Endpunkte | Listen ergänzt |
 | eigene `test_browser_belegregeln.py::test_liste_pruefen_und_anhaengen` | D-382: Beim zweiten Aufruf fiele das nicht von der Regel Gewählte weg | erwartet „1 Anhang entfernen“; gesperrt und nichts zu tun mit „Andere Anhänge behalten“ |
 | eigene `test_paperless_eigen.py::test_regelwerk_gegen_echte_schnittstelle` | D-382: Die Antwort nennt auch die gelösten Anhänge | erwartet zusätzlich `entfernt: 0` |
+| Hilfen `api.py`, `m8.py`, `browser_fixtures.py`, M27, M28, M32 und eigene Browsertests | D-384: keine echten Vornamen und Institute im Repository | Personen heißen „Theo“ und „Tara“; Erwartungen unverändert |
+| eigene `test_browser_sammel3.py::test_personentags_werden_umbenannt` | D-384: Beim Start wird nur noch „B-<Name>“ der konfigurierten Personen umbenannt | bloße „<Name>“ bleiben; aus Sicherungen vor 0.35 werden sie weiter umbenannt (`test_status_farben_rand_eigen.py`) |

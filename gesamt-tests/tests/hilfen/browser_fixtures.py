@@ -7,7 +7,7 @@ einmal gestartet werden, auch wenn Tests aus mehreren Meilenstein-Verzeichnissen
 - ``browser``: ein Chromium je Testlauf (headless, ohne Proxy, Namensauflösung nur 127.0.0.1). Startet er
   nicht oder fehlt Playwright, werden die Browsertests mit klarer Meldung übersprungen.
 - ``starte_server(**felder)``: App unter uvicorn auf 127.0.0.1 mit eigener temporärer Datenbank.
-- ``neue_seite(server, geraet="desktop", person="Torsten", **kontext)``: Seite in einem frischen Browserkontext;
+- ``neue_seite(server, geraet="desktop", person="Theo", **kontext)``: Seite in einem frischen Browserkontext;
   am Testende dürfen keine Skriptfehler, CSP-Verletzungen oder Anfragen an fremde Herkünfte aufgetreten sein.
   Ab M28 setzt ein Init-Skript des Kontexts vor dem ersten Laden die Person (``localStorage["kontor.person"]``,
   ``oberflaeche.md`` 37.1, E-253); ``person=None`` lässt sie weg (Pflichtdialog). Ab M32 ist die Erfolgsmeldung

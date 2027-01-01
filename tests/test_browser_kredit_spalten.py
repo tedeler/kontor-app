@@ -32,7 +32,7 @@ def _daten(basis):
                             memo=f"Einkauf {i}") for i in range(1, 6))
     t += transaktion("TZ", "2024-02-01", ("A1", "4500/100"), ("A3", "-4500/100"), memo="Ausgleich")
     config = KontorConfig(datenbank=basis / "kontor.sqlite3", mock_modus=True, mock_heute=dt.date(2024, 6, 30),
-                          benutzer=("Torsten", "Tina"))
+                          benutzer=("Theo", "Tara"))
     assert importiere_kmy(config, kmy(KONTEN, transaktionen=t)).erfolgreich
 
 

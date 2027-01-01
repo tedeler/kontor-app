@@ -946,7 +946,7 @@ const BEFEHLE = [
   ["ueber", "Über Kontor (Version, nach Updates suchen)", () => ueberOeffnen()],
   ["gehe-lernmodell", "Gehe zu: Lernmodell", () => gehe("/lernmodell")],
   ["gehe-paypal", "Gehe zu: PayPal-Auszüge einlesen", () => gehe("/paypal")],
-  ["gehe-kontoumsaetze", "Gehe zu: Kontoumsätze einlesen (Smartbroker+)", () => gehe("/kontoumsaetze")],
+  ["gehe-kontoumsaetze", "Gehe zu: Kontoumsätze einlesen (Verrechnungskonto)", () => gehe("/kontoumsaetze")],
   ...BERICHTSARTEN.map(([art, titel]) => [`bericht-${art}`, `Gehe zu Bericht: ${titel}`, () => gehe(`/berichte?art=${art}`)]),
 ];
 

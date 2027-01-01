@@ -64,13 +64,13 @@ def test_kommentieren_im_kontoblatt(tmp_path, browser):  # noqa: F811
         page.keyboard.type("Garantie bis 12/2028, Rechnung im Ordner")
         page.keyboard.press("Control+Enter")
         expect(dlg).to_have_count(0)
-        _warte(page, url, b1, [("Torsten", "Garantie bis 12/2028, Rechnung im Ordner")])
+        _warte(page, url, b1, [("Theo", "Garantie bis 12/2028, Rechnung im Ordner")])
         expect(tid(page, "seite-konto")).to_have_attribute("data-ausstehend", "0")
         # Marke links vor dem Verwendungszweck, Text beim Zeigen
         zelle = tid(page, f"buchung-{b1}").locator('[data-feld="verwendungszweck"]')
         marke = tid(page, f"kommentar-marke-{b1}")
         expect(marke).to_be_visible()
-        expect(marke).to_have_attribute("title", "Torsten, " + marke.get_attribute("title").split(", ", 1)[1])
+        expect(marke).to_have_attribute("title", "Theo, " + marke.get_attribute("title").split(", ", 1)[1])
         assert "Garantie bis 12/2028" in marke.get_attribute("title")
         expect(zelle.locator(".zelle-text")).to_have_text("Waschmaschine Bestellnr 4711")
         # D-356: genau ein Kommentar – Desktop: Marke mit Text als zweite Zeile unter dem Verwendungszweck
@@ -90,8 +90,8 @@ def test_kommentieren_im_kontoblatt(tmp_path, browser):  # noqa: F811
         _foto(page, "kommentar-fenster.png")
         tid(dlg, "kommentar-text").fill("Gerät zurückgeschickt")
         tid(dlg, "kommentar-speichern").click()
-        _warte(page, url, b1, [("Torsten", "Garantie bis 12/2028, Rechnung im Ordner"),
-                               ("Torsten", "Gerät zurückgeschickt")])
+        _warte(page, url, b1, [("Theo", "Garantie bis 12/2028, Rechnung im Ordner"),
+                               ("Theo", "Gerät zurückgeschickt")])
         expect(marke).to_have_attribute("data-anzahl", "2")
         expect(tid(page, f"kommentar-vorschau-{b1}")).to_have_count(0)
         # ab zwei Kommentaren: nur 💬 mit Anzahl links vor dem Verwendungszweck. Erst nach dem Neuladen messen, und beide
@@ -107,12 +107,12 @@ def test_kommentieren_im_kontoblatt(tmp_path, browser):  # noqa: F811
         tid(dlg, f"kommentar-bearbeiten-{erster}").click()
         tid(dlg, f"kommentar-aendern-text-{erster}").fill("Garantie bis 12/2029")
         tid(dlg, f"kommentar-aendern-speichern-{erster}").click()
-        _warte(page, url, b1, [("Torsten", "Garantie bis 12/2029"), ("Torsten", "Gerät zurückgeschickt")])
+        _warte(page, url, b1, [("Theo", "Garantie bis 12/2029"), ("Theo", "Gerät zurückgeschickt")])
         # Löschen
         expect(tid(page, "seite-konto")).to_have_attribute("data-ausstehend", "0")
         tid(page, f"kommentar-marke-{b1}").click()
         tid(tid(page, "kommentar-dialog"), f"kommentar-loeschen-{erster}").click()
-        _warte(page, url, b1, [("Torsten", "Gerät zurückgeschickt")])
+        _warte(page, url, b1, [("Theo", "Gerät zurückgeschickt")])
         expect(tid(page, f"kommentar-marke-{b1}")).to_have_attribute("data-anzahl", "1")
         # Mehrere markierte Buchungen über das Kontextmenü
         expect(tid(page, "seite-konto")).to_have_attribute("data-ausstehend", "0")
@@ -124,8 +124,8 @@ def test_kommentieren_im_kontoblatt(tmp_path, browser):  # noqa: F811
         expect(dlg).to_contain_text("Kommentar an 2 Buchungen")
         tid(dlg, "kommentar-text").fill("Weihnachten")
         tid(dlg, "kommentar-speichern").click()
-        _warte(page, url, b2, [("Torsten", "Weihnachten")])
-        _warte(page, url, b1, [("Torsten", "Gerät zurückgeschickt"), ("Torsten", "Weihnachten")])
+        _warte(page, url, b2, [("Theo", "Weihnachten")])
+        _warte(page, url, b1, [("Theo", "Gerät zurückgeschickt"), ("Theo", "Weihnachten")])
         expect(tid(page, f"kommentar-marke-{b2}")).to_be_visible()
         # Filter nach Kommentar
         page.goto(f"{url}/konten/{giro}?filter=" + urllib.parse.quote('"zurück" in kommentar'))
@@ -139,7 +139,7 @@ def test_handy_marke_beim_empfaenger(tmp_path, browser):  # noqa: F811
         giro, (b1, _b2) = _welt(url)
         with httpx.Client(trust_env=False) as c:
             assert c.post(f"{url}/api/buchungen/{b1}/kommentare",
-                          json={"text": "Reklamation läuft", "person": "Tina"}).status_code == 201
+                          json={"text": "Reklamation läuft", "person": "Tara"}).status_code == 201
         page.goto(f"{url}/konten/{giro}")
         bereit(page, "konto")
         marke = tid(page, f"kommentar-marke-{b1}")
@@ -150,4 +150,4 @@ def test_handy_marke_beim_empfaenger(tmp_path, browser):  # noqa: F811
         marke.tap()
         dlg = tid(page, "kommentar-dialog")
         expect(dlg).to_contain_text("Reklamation läuft")
-        expect(dlg).to_contain_text("Tina")
+        expect(dlg).to_contain_text("Tara")

@@ -33,7 +33,7 @@ import sqlite3
 import tempfile
 import zipfile
 import zlib
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 from . import db, dokumente, protokoll, sicherung
@@ -836,7 +836,7 @@ def liste(ab: Ablage, jetzt: dt.datetime, aktueller_pruefwert: str | None) -> di
 # ======================================================================== Einspielen (5.1)
 
 
-def soll_pruefwert(s: sicherung.Sicherung) -> str:
+def soll_pruefwert(s: sicherung.Sicherung, personen: Iterable[str] = ()) -> str:
     """Prüfwert, den der Bestand nach dem Einspielen von ``s`` haben muss (mit denselben Nacharbeiten)."""
     mem = db.verbinde(":memory:")  # type: ignore[arg-type]
     try:
@@ -846,7 +846,7 @@ def soll_pruefwert(s: sicherung.Sicherung) -> str:
         mem.execute("BEGIN")
         sicherung.laden(mem, s.zeilen)
         mem.executemany("INSERT INTO sync_kennung (kennung) VALUES (?)", s.zeilen["sync_kennung"])
-        sicherung.nacharbeiten(mem, s)
+        sicherung.nacharbeiten(mem, s, personen)
         mem.execute("COMMIT")
         if s.manifest["schemaversion"] < 11:
             return ""   # Einstellungen bleiben die der Instanz: Soll erst nach dem Einspielen bekannt
@@ -882,7 +882,7 @@ def _ablage_gesperrt(config: KontorConfig) -> Iterator[Ablage]:
 def einspielen(config: KontorConfig, s: sicherung.Sicherung, jetzt: dt.datetime, zeitpunkt: str,
                ziel: str | None = None, marke: str = "aus_datei") -> dict:
     """Ablauf 5.1: bestehenden Stand sichern, alles löschen, ``s`` einspielen, prüfen; Bezugspunkt setzen."""
-    soll = soll_pruefwert(s)
+    soll = soll_pruefwert(s, config.benutzer)
     with _ablage_gesperrt(config) as ab:
         vorher: dict = {}
 
@@ -897,7 +897,8 @@ def einspielen(config: KontorConfig, s: sicherung.Sicherung, jetzt: dt.datetime,
         con = db.verbinde(config.aktive_datenbank)
         try:
             erg = sicherung.einspielen(con, s, zeitpunkt, vor_einspielen=sichern,
-                                       nach_einspielen=lambda c: nach_einspielen_pruefen(c, soll, s.manifest["schemaversion"]))
+                                       nach_einspielen=lambda c: nach_einspielen_pruefen(c, soll, s.manifest["schemaversion"]),
+                                       personen=config.benutzer)
             if ziel is not None:
                 ab.stand["bezug"] = ziel
                 ab.stand["zuletzt_geprueft"] = zeit_text(jetzt)

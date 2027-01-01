@@ -23,9 +23,9 @@ def _bestand(url, config):
             {"konto_id": giro, "betrag": -50000}, {"konto_id": kat, "betrag": 50000}]}).raise_for_status().json()["id"]
         c.put("/api/paperless", json={"url": "http://paperless.example.invalid:8000/", "token": "x", "kontor_url": url}).raise_for_status()
     m = MockPaperless.fuer(config)
-    m.anlegen("Smartbroker+ Kontoumsätze 2026 (0001)", beispiel().roh(), "a.csv", typ="text/csv", datum="2026-01-02")
+    m.anlegen("Kontoumsätze 2026 (0001)", beispiel().roh(), "a.csv", typ="text/csv", datum="2026-01-02")
     m.anlegen("Kontoumsätze kaputt", b"a;b\r\n1;2\r\n", "b.csv", typ="text/csv", datum="2025-01-02")
-    m.anlegen("Smartbroker+ Kontoumsätze 2025 (0001)", Umsaetze(0).zeile(900, "2025-12-30", 10000).roh(), "c.csv", typ="text/csv", datum="2024-01-02")
+    m.anlegen("Kontoumsätze 2025 (0001)", Umsaetze(0).zeile(900, "2025-12-30", 10000).roh(), "c.csv", typ="text/csv", datum="2024-01-02")
     return b
 
 
@@ -42,7 +42,7 @@ def test_kontoumsaetze_einlesen(tmp_path, browser, groesse):  # noqa: F811
         expect(tid(page, "kontoumsaetze-wahl-2")).to_be_disabled()
         expect(tid(page, "kontoumsaetze-adressen").locator("fieldset")).to_have_count(1)
         expect(tid(page, "kontoumsaetze-adressen")).to_contain_text(DEPOT)
-        tid(page, "kontoumsaetze-name-0").fill("Smartbroker")
+        tid(page, "kontoumsaetze-name-0").fill("Verrechnung")
         tid(page, "kontoumsaetze-vorschau").click()
         expect(tid(page, "kontoumsaetze-ergebnis")).to_have_attribute("data-trocken", "ja")
         expect(tid(page, "kontoumsaetze-zahl-neu")).to_have_text("4")
@@ -57,7 +57,7 @@ def test_kontoumsaetze_einlesen(tmp_path, browser, groesse):  # noqa: F811
         tid(page, "kontoumsaetze-einlesen").click()
         expect(tid(page, "kontoumsaetze-ergebnis")).to_have_attribute("data-trocken", "nein")
         expect(tid(page, "kontoumsaetze-auszug-1")).to_have_attribute("data-stand", "eingelesen")
-        page.get_by_role("link", name="Zu „Smartbroker“").click()
+        page.get_by_role("link", name="Zu „Verrechnung“").click()
         bereit(page, "konto")
         expect(tid(page, "buchungsliste-anzahl")).to_have_attribute("data-anzahl", "4")
         assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")

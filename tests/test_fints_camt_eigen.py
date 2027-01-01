@@ -58,7 +58,7 @@ def _camt_ein_eintrag(buchung: str, betrag: str = "12.30") -> bytes:
 
 
 @pytest.mark.parametrize("buchung", [
-    "<BookgDt><Dt>2024-06-03+02:00</Dt></BookgDt>",                      # Datum mit Zeitzone (comdirect)
+    "<BookgDt><Dt>2024-06-03+02:00</Dt></BookgDt>",                      # Datum mit Zeitzone
     "<BookgDt><Dt>2024-06-03Z</Dt></BookgDt>",
     "<BookgDt><DtTm>2024-06-03T10:11:12.000+02:00</DtTm></BookgDt>",     # Zeitpunkt statt Datum
     "<BookgDt><Dt> 2024-06-03 </Dt></BookgDt>",

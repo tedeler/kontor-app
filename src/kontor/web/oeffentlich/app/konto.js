@@ -1,7 +1,7 @@
 /* Kontor – Kontoansicht (oberflaeche.md 7): Filter, Buchungsliste, Auswahl und Fokus, Mehrfachbearbeitung,
  * Inline-Bearbeitung, Kontextmenü, Drag and Drop auf Kategorien, Panels (15) und Gesten (16.4). */
 import { PAYPAL_KONTO, zuPaypal } from "./paypal.js";
-import { UMSATZ_KENNUNG, zuKontoumsaetzen } from "./kontoumsaetze.js";
+import { istUmsatzKennung, zuKontoumsaetzen } from "./kontoumsaetze.js";
 import { sym,
   BESTAND, STATUS_TEXT, abfrage, aktion, anhaengen, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
   datumText, fehlerMelden, h, istDatenschutz, istVerdeckt, kategorien, klasse,
@@ -2173,7 +2173,7 @@ class Kontoansicht {
     this.breitenAnwenden();
     if (editor && this.editorOffen === editor) editor.umziehen(editorFokus);
     this.anzahlEl.dataset.anzahl = String(this.gesamt);
-    if (this.konto.iban && this.eintraege.some((b) => !b.ist_umbuchung && b.extern_ids.some((x) => x.startsWith(UMSATZ_KENNUNG)))) this.umsatzKnopf.hidden = false;
+    if (this.konto.iban && this.eintraege.some((b) => !b.ist_umbuchung && b.extern_ids.some(istUmsatzKennung))) this.umsatzKnopf.hidden = false;
     this.anzahlEl.textContent = this.gesamt === 1 ? "1 Buchung" : `${this.gesamt} Buchungen`;
     this.summeEl.dataset.betrag = String(this.summe);
     if (istVerdeckt(this.summe)) this.summeEl.replaceChildren(betragEl("span", this.summe));

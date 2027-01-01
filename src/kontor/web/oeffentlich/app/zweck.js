@@ -10,7 +10,7 @@ const SEPA = {
   DEBT: "Zahler-ID", ABWA: "Abweichender Auftraggeber", ABWE: "Abweichender Empfänger", IBAN: "IBAN",
   BIC: "BIC", PURP: "Zweck-Code", COAM: "Zinskompensation", OAMT: "Ursprungsbetrag", SVWZ: "",
 };
-/** Ausgeschriebene Schlüssel, wie manche Banken (z. B. comdirect) sie in den Text setzen. */
+/** Ausgeschriebene Schlüssel, wie manche Banken sie in den Text setzen. */
 const WORTSCHLUESSEL = [
   ["END-TO-END-REF\\.?:", "Ende-zu-Ende-Referenz"], ["MANDATSREF\\.?:", "Mandatsreferenz"],
   ["GLÄUBIGER-ID:", "Gläubiger-ID"], ["GLAEUBIGER-ID:", "Gläubiger-ID"], ["KUNDENREFERENZ:", "Kundenreferenz"],
@@ -45,7 +45,7 @@ const ARTEN_RE = new RegExp(`(?<![A-Za-zÄÖÜäöüß])(${ARTEN.map(esc).join("
 const MUSTER = [
   // Kartennummer (oft maskiert): „KARTE NR. 4871 78XX XXXX 7509“
   { art: "karte", re: /KARTE NR\.?\s?([0-9X]{4}(?: ?[0-9X]{2,4}){2,4})/g },
-  // Kartenprodukt: „COMDIRECT VISA-DEBITKARTE“, „GIROCARD“
+  // Kartenprodukt: „MUSTERBANK VISA-DEBITKARTE“, „GIROCARD“
   { art: "kartenart", re: /(?<![A-Za-z])[A-ZÄÖÜ][A-ZÄÖÜ ]{0,30}?(?:VISA|MASTERCARD|GIROCARD|MAESTRO|V PAY|DEBITKARTE)[A-Z-]*/g },
   // ISO-Zeitpunkt: „2026-11-11 00:00:00“
   { art: "zeitpunkt", re: /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::\d{2})?)?/g },

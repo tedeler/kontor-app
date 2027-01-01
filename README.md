@@ -51,8 +51,8 @@ passenden Rechnungen zu beliebig gewählten Buchungen. Aus Postfächern (Gmail �
 Kontor Mails mit der Amazon-Bestellnummer von selbst an die Zahlung.
 
 **PayPal wird durchschaubar.** Aus den CSV-Auszügen von PayPal entsteht ein eigenes Konto: Statt „PayPal“ siehst du
-Händler und Artikel, und jede Zahlung ist mit ihrer Lastschrift verkettet. Auch das Verrechnungskonto von Smartbroker+
-lässt sich [aus CSV einlesen](#paypal-und-smartbroker-aus-csv), jeweils erst als Probelauf.
+Händler und Artikel, und jede Zahlung ist mit ihrer Lastschrift verkettet. Auch das Verrechnungskonto eines Depots
+lässt sich [aus CSV einlesen](#paypal-und-verrechnungskonto-aus-csv), jeweils erst als Probelauf.
 
 **16 Berichte, vom Überblick bis zur Statistik.** Monat mit Hochrechnung, Jahresvergleich, Geldfluss, Verträge und Abos
 mit Preisänderungen, Vermögen. Dazu die Prognose des Kontostands als Fächer mit Risiko, Trends und Brüche je Kategorie,
@@ -215,7 +215,7 @@ Im Mock-Modus meldet `GET /api/status` `"modus": "mock"`, und jede API-Antwort t
 | Gmail-Postfächer (OAuth2) | [Gmail über ein eigenes Google-Cloud-Projekt](#gmail-über-ein-eigenes-google-cloud-projekt) |
 | Anbieter für den Mail-Abgleich (Amazon, PayPal, eigene) | [ANBIETER.md](ANBIETER.md) |
 | Belege in Paperless-ngx | [Belege in Paperless-ngx](#belege-in-paperless-ngx) |
-| PayPal-Konto, Smartbroker+ | [PayPal und Smartbroker+ aus CSV](#paypal-und-smartbroker-aus-csv) |
+| PayPal-Konto, Verrechnungskonto eines Depots | [PayPal und Verrechnungskonto aus CSV](#paypal-und-verrechnungskonto-aus-csv) |
 | Push-Benachrichtigungen | [ntfy](#ntfy) |
 
 **Konfiguration (alle Umgebungsvariablen)**
@@ -430,7 +430,7 @@ Ohne Paperless bleiben die Dokumente in Kontor. Mit Paperless gilt: Die Dokument
 Datensicherung von Kontor. E-Mails (`.eml`) nimmt Paperless nur mit Tika und Gotenberg an. Rechte an Dokumenten setzt
 ein Arbeitsablauf in Paperless. Einzelheiten: [spec/api/paperless.md](spec/api/paperless.md).
 
-### PayPal und Smartbroker+ aus CSV
+### PayPal und Verrechnungskonto aus CSV
 
 Beides liest CSV-Dateien, die in Paperless liegen, und nur, wenn du es anstößt. Ein Probelauf zeigt vorher, was
 geschehen würde; das Einlesen ist eine einzige Änderung und lässt sich rückgängig machen.
@@ -439,7 +439,7 @@ geschehen würde; das Einlesen ist eine einzige Änderung und lässt sich rückg
   eine Buchung auf deinem PayPal-Konto, die passende Lastschrift der Bank zur Umbuchung dorthin. So zählt jede Ausgabe
   genau einmal, und übrig bleibt dein PayPal-Guthaben. Mehrere PayPal-Konten sind möglich.
   Einzelheiten: [spec/api/paypal.md](spec/api/paypal.md).
-- **Smartbroker+** (**Import → Kontoumsätze einlesen**): das Verrechnungskonto aus den CSV „Kontoumsätze“, mit
+- **Verrechnungskonto** (**Import → Kontoumsätze einlesen**): das Geldkonto eines Depots aus den CSV „Kontoumsätze“, mit
   Umbuchungen zu deinen anderen Konten. Wertpapiere führt Kontor nicht, nur die Geldbewegungen.
   Dateiformat: [spec/api/kontoumsaetze.md](spec/api/kontoumsaetze.md).
 
@@ -757,7 +757,7 @@ Single-Page-App ohne Build-Schritt, Framework und externe Ressourcen (ES-Module 
   Mit `p` markierte Sonderposten lassen die Ausgabenberichte aus, außer du blendest sie ein. Zeilen, Balken, Tage und
   Monate öffnen die Einzelbuchungen oder den passenden Bericht.
 - **Weitere Seiten:** Kredite mit Tilgungsplan, Sondertilgungen und Jahresabgleich (Prüfen, dann Buchen), Export der
-  Buchungsliste als CSV/PDF, Import (KMyMoney, GnuCash, ALF-BanCo, PayPal, Smartbroker+), Sicherungspunkte,
+  Buchungsliste als CSV/PDF, Import (KMyMoney, GnuCash, ALF-BanCo, PayPal, Verrechnungskonto), Sicherungspunkte,
   Einstellungen (Allgemein, Bank, Mail, Benachrichtigungen, Sicherheit, Daten und Sicherung; mit Suche), Empfänger,
   Regeln, Lernmodell, Split-Vorlagen, Dubletten, Synchronisation (Läufe, Bankkonten, Mock-Uhr), Benachrichtigungen,
   Suche, TAN-Seite (`/tan/<id>`: QR-Code, „QR-Code speichern“, „Teilen“ wo der Browser Dateien teilen kann,

@@ -100,7 +100,7 @@ Seit dem Testumbau (D-253) gibt es keine Meilensteine mehr, sondern Features mit
 | Kredite bearbeiten, Erstattungen | D-358 bis D-360 | `api/kredite.md`, `api/erwartungen.md` 16, 17 |
 | Startseite und Gestaltung | D-362 bis D-364, D-366 | `api/oberflaeche.md` 70 bis 73 |
 | Automatische Aktualisierung mit Rückfall | D-365 | `api/version.md` 8 |
-| PayPal-Konto, Kontoumsätze von Smartbroker+ | D-372, D-375, D-378, D-381 | `api/paypal.md`, `api/kontoumsaetze.md` |
+| PayPal-Konto, Kontoumsätze eines Verrechnungskontos | D-372, D-375, D-378, D-381 | `api/paypal.md`, `api/kontoumsaetze.md` |
 
 ## M1 – Import und Buchungsliste (erledigt)
 
@@ -889,7 +889,7 @@ Freigegebene Meilenstein-Definition des Auftraggebers vom 2026-11-16
 (Oberflächenteil von `sammel`, E-252). Vorrang vor M27; ändert M8, M12, M13,
 M15, M16, M17, M22, M24, M25 in der Oberfläche.
 
-- **Umfang:** Person Torsten/Tina mit Pflichtdialog und Personenknopf
+- **Umfang:** Person Theo/Tara mit Pflichtdialog und Personenknopf
   (`oberflaeche.md` 37.1); Navigation in fünf Gruppen, Alt+1…7, Palette
   (37.2); Routen `/mail`, `/statistik`, `/wiederkehrend` entfällt (37.3, 37.4);
   Tab-Kontextmenü (37.5); Kontoblatt mit Gruppierung, Ausschnitt, Stiften,

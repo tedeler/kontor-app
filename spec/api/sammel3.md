@@ -154,10 +154,10 @@ Nur Oberfläche (`oberflaeche.md` 41.3).
 ## 5. Bestätigung mit Tag „B-<Name>“ (D-223)
 
 REST unverändert (`sammel.md` 2: Personen sind gewöhnliche Tags). Die
-Oberfläche bestätigt mit dem Tag „B-Torsten“ bzw. „B-Tina“
-(`oberflaeche.md` 41.4). Umbenennen vorhandener Tags „Torsten“/„Tina“ beim Start
-(eine Änderung, Aktion `tag_umbenennen`) und beim Einspielen älterer
-Sicherungen; gibt es das neue Tag schon, wandern die Zuordnungen dorthin. Nicht
+Oberfläche bestätigt mit dem Tag „B-Theo“ bzw. „B-Tara“
+(`oberflaeche.md` 41.4). Seit D-384 für die Personen aus `KONTOR_BENUTZER`: Umbenennen von „B-<Name>“ beim Start
+(eine Änderung, Aktion `tag_umbenennen`) und beim Einspielen, von bloßem „<Name>“ nur beim Einspielen von
+Sicherungen vor 0.35; gibt es das neue Tag schon, wandern die Zuordnungen dorthin. Nicht
 prüfbar (E-296).
 
 ## 6. Kontoblatt, 7. Tags-Seite

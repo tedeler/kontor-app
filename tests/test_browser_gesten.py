@@ -100,7 +100,7 @@ def test_gesten_im_kontoblatt(tmp_path, browser):
         expect(rueck).to_be_visible()
         expect(rueck).to_contain_text("Rückgängig")
         assert abs(rueck.bounding_box()["y"] - erste.bounding_box()["y"]) <= 1, "Rückgängig liegt über der Zeile"
-        expect(erste).to_have_attribute("data-bestaetigt", "Torsten")
+        expect(erste).to_have_attribute("data-bestaetigt", "Theo")
         expect(erste).to_have_attribute("data-status", "bestaetigt")
         rueck.click()
         expect(rueck).to_have_count(0)
@@ -113,7 +113,7 @@ def test_gesten_im_kontoblatt(tmp_path, browser):
         _wischen(cdp, erste, 160)
         page.wait_for_timeout(300)
         expect(rueck).to_have_count(0)
-        expect(erste).to_have_attribute("data-bestaetigt", "Torsten")
+        expect(erste).to_have_attribute("data-bestaetigt", "Theo")
 
         # Nach links wischen: Kategorie-Auswahl mit Suche und „Neue Kategorie“
         _wischen(cdp, zweite, -160)

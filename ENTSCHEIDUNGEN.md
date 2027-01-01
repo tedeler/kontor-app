@@ -2116,22 +2116,22 @@ D-123 bis D-127 sind auf den offenen Branches `dokumente` und `alfbanco-import` 
   Die Nulllinie im einfachen Diagramm heißt in der Darstellung nur noch Basislinie.
   Der Service-Worker-Cache heißt seit D-155 `kontor-huelle-18`.
 
-## D-155 Mailkonto wählen, Bestätigung durch Torsten oder Tina
+## D-155 Mailkonto wählen, Bestätigung durch Theo oder Tara
 
 - **Anlass:** Es gibt mehrere Postfächer, das Mail-Blatt zeigte sie aber nur gemischt. Buchungen sollen
-  von Torsten oder Tina bestätigt werden können, bei einem gemeinsamen Passwort.
+  von Theo oder Tara bestätigt werden können, bei einem gemeinsamen Passwort.
 - **Entscheidung:** Im Mail-Blatt wählt man „Alle Konten“ oder ein Postfach. Die Liste und die Zähler gelten
   für diese Auswahl. Das Passwort bleibt das eine Haushaltspasswort. Nach dem Öffnen, und nach dem Abmelden
   erneut, fragt Kontor, wer gerade da ist. Der Name steht oben rechts und lässt sich wechseln, ohne das
-  Passwort neu einzugeben. „Als Torsten bestätigen“ oder „Als Tina bestätigen“ setzt den gleichnamigen Tag
+  Passwort neu einzugeben. „Als Theo bestätigen“ oder „Als Tara bestätigen“ setzt den gleichnamigen Tag
   an die Buchung; beide können dieselbe Buchung bestätigen. Der Service-Worker-Cache heißt seit D-156 `kontor-huelle-19`.
 
 ## D-156 Empfänger wie Buchungen bestätigen
 
-- **Anlass:** Empfänger sollen sich genauso bestätigen lassen wie die Buchungen im Kontoblatt, von Torsten
-  oder Tina.
+- **Anlass:** Empfänger sollen sich genauso bestätigen lassen wie die Buchungen im Kontoblatt, von Theo
+  oder Tara.
 - **Entscheidung:** Auf der Seite Empfänger trägt jede Zeile die Namen, die sie bestätigt haben, und den Knopf
-  „Als Torsten bestätigen“ oder „Als Tina bestätigen“. Die Auswahl mehrerer Empfänger und das Kontextmenü tun
+  „Als Theo bestätigen“ oder „Als Tara bestätigen“. Die Auswahl mehrerer Empfänger und das Kontextmenü tun
   dasselbe. Beide können denselben Empfänger bestätigen. Zurücknehmen gilt nur für den eigenen Namen. Beim
   Zusammenführen bleiben die Bestätigungen am Ziel erhalten. Der Service-Worker-Cache heißt seit D-157
   `kontor-huelle-20`.
@@ -2164,7 +2164,7 @@ D-123 bis D-127 sind auf den offenen Branches `dokumente` und `alfbanco-import` 
 
 ## D-159 Bestätigen setzt den Status
 
-- **Anlass:** Die Bestätigung durch Torsten oder Tina soll den Status der Buchung verändern. Der Weg ist
+- **Anlass:** Die Bestätigung durch Theo oder Tara soll den Status der Buchung verändern. Der Weg ist
   Importiert, dann Bestätigt.
 - **Entscheidung:** „Als … bestätigen“ setzt bei Buchungen im Status Importiert zugleich den Status auf
   Bestätigt, in derselben Rückgängig-Gruppe wie die Namensmarkierung. Zurücknehmen nimmt nur den Namen weg.
@@ -2281,7 +2281,7 @@ D-123 bis D-127 sind auf den offenen Branches `dokumente` und `alfbanco-import` 
     mehr nach dem Inhalt. Eigene Spaltenbreiten (`spalten-eigen`) bleiben wie bisher.
   - Das Kürzel im Kontextmenü ist reine Darstellung (CSS `::after` aus `data-kuerzel`). Der Text des Eintrags bleibt
     unverändert.
-  - Die eigenen Rauchtests wählen vorab Torsten. Ein eigener Test prüft den Dialog selbst und die Breite mobil.
+  - Die eigenen Rauchtests wählen vorab Theo. Ein eigener Test prüft den Dialog selbst und die Breite mobil.
   - Der Service-Worker-Cache heißt `kontor-huelle-27`.
 
 ## D-169 Dublettenvorschläge nur auf Anfrage
@@ -2296,7 +2296,7 @@ D-123 bis D-127 sind auf den offenen Branches `dokumente` und `alfbanco-import` 
 
 ## D-170 Vorbereitung der Abnahme M26–M28: Korrekturen an `feature/sammel`
 
-- **Person ohne Browser-Speicher:** Die Wahl „Torsten“/„Tina“ gilt ohne Speicher bis zum Neuladen; Bestätigen
+- **Person ohne Browser-Speicher:** Die Wahl „Theo“/„Tara“ gilt ohne Speicher bis zum Neuladen; Bestätigen
   funktioniert (M17 1.6).
 - **Leere Werte:** Nur fehlende Werte (null, undefined, false) erscheinen nicht; echte Texte wie „None GmbH“ bleiben
   unverändert (berichtigt D-168, das auch Wörter aus Daten entfernte).
@@ -2353,7 +2353,7 @@ D-123 bis D-127 sind auf den offenen Branches `dokumente` und `alfbanco-import` 
 
 ## D-176 Verwendungszweck: ausgeschriebene Schlüssel, PayPal, Amazon (ergänzt D-175)
 
-- Ausgeschriebene Schlüssel wie bei comdirect („END-TO-END-REF.:“, „MANDATSREF.:“, „GLÄUBIGER-ID:“,
+- Ausgeschriebene Schlüssel wie bei manchen Banken („END-TO-END-REF.:“, „MANDATSREF.:“, „GLÄUBIGER-ID:“,
   „KUNDENREFERENZ:“) gliedern wie SEPA-Schlüssel; „Ref.“ beendet den Wert davor. Ein „CORE“/„B2B“/„COR1“ direkt
   vor „ / “ ist das Lastschriftverfahren und wird eigene Angabe. Leere Werte und „NOTPROVIDED“ entfallen.
 - PayPal („<Kennung>/PP.<Nr>.PP/. <Händler>, IHR EINKAUF BEI <Händler>“): Marke „PayPal“, Kennung als
@@ -2652,14 +2652,14 @@ Grundlage: Konzept `claude/feature-regeln.md` im Projekt (iterative Phase, abges
 
 ## D-197 Umsatzabruf über camt in der Version, die die Bank anbietet (ergänzt D-069)
 
-- **Frage:** D-069 verlangt genau camt.052.001.08 und weicht sonst auf MT940 (`HKKAZ`) aus. Banken wie die
-  comdirect bieten camt.052.001.02 an; `HKKAZ` ist dort gestört und abgekündigt.
+- **Frage:** D-069 verlangt genau camt.052.001.08 und weicht sonst auf MT940 (`HKKAZ`) aus. Manche Banken
+  bieten camt.052.001.02 an; `HKKAZ` ist dort gestört und abgekündigt.
 - **Entscheidung:** Bietet die Bank `HKCAZ` an, wird immer camt abgerufen: zuerst .08, sonst die höchste
   angebotene Version von .07 bis .02. Bietet sie nur unlesbare camt-Formate an, scheitert der Abruf mit
   `BankFehler`; auf MT940 wird dann nie ausgewichen. MT940 bleibt nur für Banken ganz ohne `HKCAZ`. Die
   Kontoverbindung im Auftrag trägt nur IBAN und BIC. Der Leser der Einträge ist für alle Versionen derselbe
   (`Sts` als Text oder `Sts/Cd`, Partei mit oder ohne `Pty`).
-- **Begründung:** Auftrag vom 2026-11-19 (Totalausfall mit AqBanking bei der comdirect).
+- **Begründung:** Auftrag vom 2026-11-19 (Totalausfall mit AqBanking bei einer Bank).
 
 ## D-198 TAN schon beim Dialogbeginn (ersetzt D-071)
 
@@ -2714,7 +2714,7 @@ Grundlage: Konzept `claude/feature-regeln.md` im Projekt (iterative Phase, abges
 ## D-202 Kontenliste aus der SEPA-Kontoverbindung, Benutzerparameter nur ergänzend (ergänzt fints.md 3.2)
 
 - **Frage:** Bisher zählte nur ein HIUPD-Eintrag mit IBAN, Währung EUR und bekannter Kontoart. Beim ersten Abruf
-  gegen die comdirect (2026-11-19) kamen so 0 Konten, obwohl die Bank SEPA-Konten meldet.
+  gegen eine echte Bank (2026-11-19) kamen so 0 Konten, obwohl die Bank SEPA-Konten meldet.
 - **Entscheidung:** Grundlage ist jedes Konto aus HISPA mit IBAN. Der passende HIUPD-Eintrag wird über die IBAN,
   ersatzweise über die Kontonummer gesucht und liefert Name, Inhaber und Kontoart. Fehlt er oder fehlt die
   Kontoart, gilt `girokonto`. Ausgeschlossen bleibt ein Konto nur, wenn HIUPD ausdrücklich eine andere Währung
@@ -2741,7 +2741,7 @@ Grundlage: Konzept `claude/feature-regeln.md` im Projekt (iterative Phase, abges
 
 ## D-204 camt-Datum mit Zeitzone oder Zeitanteil
 
-- **Anlass:** Erster Abruf gegen die comdirect (2026-11-19): Kontenliste und `HKCAZ` mit camt.052.001.02 liefen,
+- **Anlass:** Erster Abruf gegen eine echte Bank (2026-11-19): Kontenliste und `HKCAZ` mit camt.052.001.02 liefen,
   die Umsatzdaten waren aber „unlesbar“ (`ValueError`), sobald Einträge enthalten waren.
 - **Entscheidung:** Buchungs- und Wertstellungsdatum werden aus `Dt` oder `DtTm` gelesen; ausgewertet werden nur
   Jahr, Monat und Tag am Anfang (`2024-06-03+02:00`, `2024-06-03T10:11:12+02:00`). Beträge müssen die Form
@@ -3142,8 +3142,8 @@ Grundlage: Konzept `claude/feature-regeln.md` im Projekt (iterative Phase, abges
 
 ## D-223 Bestätigung trägt das Tag „B-<Name>“
 
-- Abgestimmt: Die Bestätigung von Buchungen und Empfängern nutzt die Tags „B-Torsten“ / „B-Tina“ statt „Torsten“ /
-  „Tina“. Vorhandene Tags werden beim Start (eine Änderung, Aktion `tag_umbenennen`) und beim Einspielen älterer
+- Abgestimmt: Die Bestätigung von Buchungen und Empfängern nutzt die Tags „B-Theo“ / „B-Tara“ statt „Theo“ /
+  „Tara“. Vorhandene Tags werden beim Start (eine Änderung, Aktion `tag_umbenennen`) und beim Einspielen älterer
   Sicherungen umbenannt; gibt es das neue Tag schon, wandern die Zuordnungen dorthin. `data-bestaetigt` und
   `data-person` nennen weiter den Namen der Person.
 
@@ -3651,7 +3651,7 @@ Grundlage: Konzept `claude/feature-regeln.md` im Projekt (iterative Phase, abges
 
 - **Anlass:** Gesamtlauf aller Abnahmetests (kontor-tests `fca9a20`) gegen `feature/sammel3`.
 - **Entscheidung:**
-  1. Beim Einspielen werden „Torsten“/„Tina“ nur bei Sicherungen von vor der Umstellung auf „B-<Name>“
+  1. Beim Einspielen werden „Theo“/„Tara“ nur bei Sicherungen von vor der Umstellung auf „B-<Name>“
      (`app_version` vor 0.35, Unlesbares gilt als älter) umbenannt (D-223: „ältere Sicherungen“). Eine
      Rundreise mit gewöhnlichen Tags dieser Namen bleibt unverändert.
   2. Mock-Lerndaten: Prüfbuchungen stehen auf dem technischen Konto „Unkategorisiert“ (Kennung
@@ -3860,7 +3860,7 @@ Grundlage: Konzept `claude/feature-regeln.md` im Projekt (iterative Phase, abges
 - **Anlass:** Auftrag vom 2026-11-24: Das Tag bleibt, heißt aber „<Benutzer>-Bestätigt“ und wird in der Oberfläche
   immer nachrangig gezeigt, damit es andere Tags nicht verdrängt. (Die zuvor erwogene Anzeige eines Kürzels am
   Status ist damit verworfen und nicht umgesetzt.)
-- **Entscheidung:** Ersetzt den Namen aus D-223 („B-<Name>“). Vorhandene Tags „B-Torsten“/„B-Tina“ werden beim
+- **Entscheidung:** Ersetzt den Namen aus D-223 („B-<Name>“). Vorhandene Tags „B-Theo“/„B-Tara“ werden beim
   Start in einer Änderung umbenannt (wie in D-223: gibt es das neue Tag schon, wandern die Zuordnungen dorthin),
   ebenso beim Einspielen einer Sicherung. In der Spalte Tags des Kontoblatts stehen Bestätigungs-Tags hinter
   allen anderen. `data-bestaetigt` und `data-person` nennen weiter den Namen der Person.
@@ -4092,7 +4092,7 @@ Grundlage: Konzept `claude/feature-regeln.md` im Projekt (iterative Phase, abges
 
 ## D-278 Mobil: Gesten auf der Buchungszeile neu belegt (Feature `mobil-gesten`, 2026-11-25)
 
-- **Anlass:** Arbeitsanweisung vom 2026-11-25 (Gespräch mit Torsten): Am Handy sollen Bestätigen, Kategorie zuweisen
+- **Anlass:** Arbeitsanweisung vom 2026-11-25 (Gespräch mit Theo): Am Handy sollen Bestätigen, Kategorie zuweisen
   und notfalls eine neue Kategorie direkt erreichbar sein; alles andere eine Ebene tiefer.
 - **Bestand vor dem Umbau:** Tippen öffnete die Einzelheiten, lange Berührung begann den Auswahlmodus, Wischen nach
   rechts schaltete die Auswahl um, nach links öffnete die Kategorie-Auswahl (D-141, `oberflaeche.md` 36.3/36.4). Die
@@ -4853,7 +4853,7 @@ Grundlage: Konzept `claude/feature-regeln.md` im Projekt (iterative Phase, abges
   Sicherungspunkte erfassen die Tabelle über `SPALTEN` automatisch.
 - **OpenAPI 2.26.0:** `Konto.inhaber` (optional), `KontoInhaber`, `KontoInhaberEingabe`, `KontoNeu.inhaber`,
   `KontoAenderung.art`/`inhaber`, Codes `art_ungueltig`, `inhaber_ungueltig`.
-- **Demodaten:** das Sparbuch hat die erfundene Inhaberin „Tina Muster“.
+- **Demodaten:** das Sparbuch hat die erfundene Inhaberin „Anna Muster“.
 - **Tests:** `tests/core/test_konto_typ_inhaber.py`, `tests/test_browser_konto_typ_inhaber.py`. Angepasst:
   `tests/core/test_sicherung_stuendlich.py` (`AENDERUNGEN.md`), `tests/test_m6_eigen.py` (Schemaversion 12),
   `gesamt-tests/tests/spec/test_openapi.py` (`TESTUMBAU.md`).
@@ -5047,9 +5047,9 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
   `https://kontor.example.net` ersetzt. Dargestellt in einem eigenen, markenneutralen Chat (kein Nachbau eines
   bestimmten Messengers), mit den Demo-Personen aus D-324. In der README stehen die drei Handy-Bilder nebeneinander.
 
-## D-324 Personen aus der Konfiguration statt fest „Torsten“ und „Tina“ (Feature `benutzer`, 2026-11-28)
+## D-324 Personen aus der Konfiguration statt fest „Theo“ und „Tara“ (Feature `benutzer`, 2026-11-28)
 
-- **Anlass (Auftraggeber):** „Wir müssen von den beiden Nutzern Torsten und Tina weg. Es soll N Benutzer geben, die in
+- **Anlass (Auftraggeber):** „Wir müssen von den beiden Nutzern Theo und Tara weg. Es soll N Benutzer geben, die in
   der Konfiguration abgelegt werden. Alle Tags, Dialoge verhalten sich dann entsprechend.“ Ersetzt die festen Namen aus
   D-155/D-168 (`oberflaeche.md` 37.1).
 - **Abgestimmt:** Ablage in der Umgebungsdatei als `KONTOR_BENUTZER=<Name>,<Name>,…` (Änderung braucht einen Neustart,
@@ -5061,16 +5061,16 @@ Anlass: Klick auf einen Punkt unter `/sicherung` brauchte auf dem Server 10–20
 - **REST:** `GET /api/benutzer` (nur lesend). Die Oberfläche lädt die Liste beim Start vor der ersten Seite.
 - **Tags:** Bestätigungs-Tags bleiben „<Name>-Bestätigt“ (D-262). Wer aus der Liste verschwindet, behält seine Tags als
   gewöhnliche Tags; nichts wird umbenannt oder gelöscht. Das Umbenennen der früheren Formen („<Name>“, „B-<Name>“) beim
-  Start und beim Einspielen älterer Sicherungen bleibt auf „Torsten“/„Tina“ beschränkt (`pflege.FRUEHERE_PERSONEN`):
+  Start und beim Einspielen älterer Sicherungen blieb auf die beiden festen Namen beschränkt (ersetzt durch D-384):
   Diese Formen gab es nur mit den damals festen Namen.
 - **Farben:** acht Farben nach dem Platz in der Liste (statt einer Farbe je festem Namen), hell und dunkel.
 - **Ausgeliefert:** `kontor.env` enthält nur die auskommentierte Vorlage `#KONTOR_BENUTZER=Anna,Ben`, keine Namen.
   **Bestehende Installationen** müssen die Zeile in `/etc/kontor/kontor.env` selbst setzen (z. B.
-  `KONTOR_BENUTZER=Torsten,Tina`), sonst gibt es nach dem Update keine Personen mehr; die Tags bleiben erhalten und
+  `KONTOR_BENUTZER=Theo,Tara`), sonst gibt es nach dem Update keine Personen mehr; die Tags bleiben erhalten und
   gelten nach dem Eintragen wieder als Bestätigung.
 - **Demodaten/Testinstanz:** erfundene Personen „Anna“ und „Ben“ (`demodaten.DEMO_BENUTZER`, `testinstanz.DEMO_ENV`,
-  Screenshot-Skript). Die vorhandenen Screenshots zeigen noch „Torsten“; sie werden beim nächsten Erzeugen ersetzt.
-- **Tests:** Test-Server der eigenen Browsertests und `neue_config` der Gesamttests setzen „Torsten“, „Tina“
+  Screenshot-Skript). Die vorhandenen Screenshots zeigen noch „Theo“; sie werden beim nächsten Erzeugen ersetzt.
+- **Tests:** Test-Server der eigenen Browsertests und `neue_config` der Gesamttests setzen „Theo“, „Tara“
   (die früheren Abnahmetests kennen genau diese); eigene Fälle für 0, 1 und 3 Personen in
   `tests/test_browser_benutzer.py`.
 
@@ -5912,7 +5912,7 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Nicht ausgewählte Funde bleiben sichtbar** und ankreuzbar. Kein Abgleich von selbst: Der Anwender bestätigt jede Zuordnung.
 - **Einstellung statt Buchbestand:** Das Regelwerk liegt in `meta` und in der Sicherung, aber nicht im Änderungsprotokoll.
 
-## D-381 Verrechnungskonto von Smartbroker+ aus CSV in Paperless (`kontoumsaetze-csv`, 2027-01-01, ergänzt D-039, D-242, D-372)
+## D-381 Verrechnungskonto eines Depots aus CSV in Paperless (`kontoumsaetze-csv`, 2027-01-01, ergänzt D-039, D-242, D-372)
 
 - **Auftrag:** Kontoumsätze, die ein Browser-Plugin als CSV in Paperless ablegt, auf Knopfdruck erst als Probelauf zeigen, dann buchen (`kontoumsaetze.md`).
 - **Nachweis über die IBAN bleibt Pflicht** (D-039), obwohl der Auftrag „passende IBAN, falls bekannt“ nannte: Ohne sie würde ein zufällig gleicher Betrag zur Umbuchung. Solche
@@ -5936,3 +5936,17 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Auftrag:** „Das Regelwerk ist nicht unter ‚Regeln‘ aufgeführt. Da gehört es hin.“
 - **Eigener Abschnitt** statt gemischter Liste: Diese Regeln wählen Dokumente aus und vergeben weder Kategorie noch Tags; ihre Reihenfolge gilt nur unter sich.
 - **Ein Ort:** In den Einstellungen bleibt nur ein Verweis dorthin. Ohne eingerichtetes Paperless fehlt der Abschnitt.
+
+## D-384 Keine Verweise auf genutzte Institute (`institute-neutral`, 2027-01-01, ergänzt D-381)
+
+- **Auftrag:** „ich will keinen direkten verweis auf institute, die ich nutze“. Das Repository ist öffentlich.
+- **Entscheidung:** Namen von Banken, Brokern und Versicherern sind aus Code, Oberfläche, Lerndaten, Tests und Dokumenten entfernt, abweichend von der Regel auch in
+  bestehenden Einträgen dieser Datei (nur die Namen, nicht der Inhalt). PayPal und Amazon bleiben: Kontor liest deren Formate, das sind benannte Funktionen.
+- **Kennungen der Kontoumsätze:** Statt eines festen Vorsatzes gilt jede Kennung `<quelle>:<Ziffern>`, deren Quelle nicht zu einer anderen Herkunft gehört. So bleiben
+  vorhandene Buchungen, Sicherungen, das Änderungsprotokoll und der Export gültig; eine Umbenennung hätte alle vier wandeln müssen. Die Quelle steht weiter in den
+  Daten des Anwenders, nicht mehr im Programm.
+- **Vornamen:** Die beiden früher fest eingebauten Vornamen sind überall durch erfundene ersetzt. Alte Bestätigungs-Tags benennt Kontor jetzt nach den Personen aus
+  `KONTOR_BENUTZER` um: „B-<Name>“ beim Start und beim Einspielen, das bloße „<Name>“ nur noch aus Sicherungen vor 0.35, denn im laufenden Bestand kann es ein
+  gewöhnliches Tag sein. Ersetzt den entsprechenden Punkt in D-324.
+- **Bestellnummer:** Eine echte Amazon-Bestellnummer in `tests/test_anbieter_eigen.py` ist durch eine erfundene ersetzt.
+- **Grenze:** Die git-Geschichte und frühere Releases enthalten die Namen weiter.

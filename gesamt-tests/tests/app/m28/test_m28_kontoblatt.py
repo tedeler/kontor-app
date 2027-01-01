@@ -315,17 +315,17 @@ def test_bestaetigen_durch_person(starte_server, neue_seite):
     server, api, seite, k, b = _start(starte_server, neue_seite)
     warte_liste(seite, _liste(api, k["giro"]))
     zeile(seite, b["einfach"]).click(button="right")
-    expect(tid(seite, "km-bestaetigen")).to_have_text("Als Torsten bestätigen")
+    expect(tid(seite, "km-bestaetigen")).to_have_text("Als Theo bestätigen")
     a0 = m8.max_aenderung(api)
     tid(seite, "km-bestaetigen").click()
     warte_bis(lambda: api.buchung_lesen(b["einfach"])["status"] == "bestaetigt", text="bestätigt")
     x = api.buchung_lesen(b["einfach"])
-    assert [t["name"] for t in x["tags"]] == ["Torsten-Bestätigt"], "ab M32 Tag „B-<Name>“ (41.4, E-307)"
-    expect(zeile(seite, b["einfach"])).to_have_attribute("data-bestaetigt", "Torsten")
-    expect(zeile(seite, b["einfach"]).locator('[data-person="Torsten"]')).to_have_count(1)
-    expect(tid(seite, "buchung-bestaetigung")).to_contain_text("Bestätigt von Torsten")
+    assert [t["name"] for t in x["tags"]] == ["Theo-Bestätigt"], "ab M32 Tag „B-<Name>“ (41.4, E-307)"
+    expect(zeile(seite, b["einfach"])).to_have_attribute("data-bestaetigt", "Theo")
+    expect(zeile(seite, b["einfach"]).locator('[data-person="Theo"]')).to_have_count(1)
+    expect(tid(seite, "buchung-bestaetigung")).to_contain_text("Bestätigt von Theo")
     zeile(seite, b["einfach"]).click(button="right")
-    expect(tid(seite, "km-bestaetigen")).to_have_text("Bestätigung von Torsten zurücknehmen")
+    expect(tid(seite, "km-bestaetigen")).to_have_text("Bestätigung von Theo zurücknehmen")
     seite.keyboard.press("Escape")
     # ein Strg+Z nimmt Tag und Status zusammen zurück
     seite.evaluate("() => document.activeElement && document.activeElement.blur()")
@@ -345,9 +345,9 @@ def test_bestaetigen_vorlaeufig_bleibt_und_zuruecknehmen(starte_server, neue_sei
     expect(tid(seite, "buchung-bestaetigung")).to_contain_text("Noch von niemandem bestätigt.")
     tid(seite, "buchung-bestaetigen").click()
     # M32: E-307; D-257: Bestätigen erfasst auch vorläufige (Tag und Status sind zwei Anfragen)
-    warte_bis(lambda: [t["name"] for t in api.buchung_lesen(b["split"])["tags"]] == ["Torsten-Bestätigt"]
+    warte_bis(lambda: [t["name"] for t in api.buchung_lesen(b["split"])["tags"]] == ["Theo-Bestätigt"]
               and api.buchung_lesen(b["split"])["status"] == "bestaetigt", text="bestätigt")
-    expect(tid(seite, "buchung-bestaetigen")).to_have_text("Bestätigung von Torsten zurücknehmen")
+    expect(tid(seite, "buchung-bestaetigen")).to_have_text("Bestätigung von Theo zurücknehmen")
     tid(seite, "buchung-bestaetigen").click()
     warte_bis(lambda: api.buchung_lesen(b["split"])["tags"] == [], text="zurückgenommen")
     assert api.buchung_lesen(b["split"])["status"] == "bestaetigt"   # D-257: Bestätigen erfasst auch vorläufige

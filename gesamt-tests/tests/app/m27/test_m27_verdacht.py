@@ -195,12 +195,12 @@ def test_szenario_bestaetigen_durch_person(api):
     """sammel.md 2 (Szenario): Tag der Person und Status bestätigt in einer Anfrage (PATCH, E-250)."""
     e = api.empfaenger("Bestätigungsfall (fiktiv)")["id"]
     bid = _b(api, e, -2100, status="importiert")
-    tag = api.tag("Torsten")["id"]
+    tag = api.tag("Theo")["id"]
     a0 = letzte_aenderung_id(api)
     api.patch(f"/api/buchungen/{bid}", json={"tag_ids": [tag], "status": "bestaetigt"}, erwartet=200)
     assert len(aenderungen_seit(api, a0)) == 1, "eine Änderung"
     b = api.get(f"/api/buchungen/{bid}", params={"verdacht": "ja"}, erwartet=200).daten
-    assert b["status"] == "bestaetigt" and [t["name"] for t in b["tags"]] == ["Torsten"]
+    assert b["status"] == "bestaetigt" and [t["name"] for t in b["tags"]] == ["Theo"]
     assert "verdacht" not in b
 
 

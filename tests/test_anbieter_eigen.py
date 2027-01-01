@@ -15,7 +15,7 @@ from kontor.plugins.mock_mail import MockMailPlugin
 
 from . import referenz_mailerkennung as alt
 
-NR = st.sampled_from(["302-1234567-7654321", "028-0000001-0000002", "304-3102446-2863546", "12-1234567-1234567"])
+NR = st.sampled_from(["302-1234567-7654321", "028-0000001-0000002", "304-0000003-0000004", "12-1234567-1234567"])
 CODE = st.sampled_from(["9AB12345CD678901E", "1234567890ABCDEFG", "9ab12345cd678901e", "9AB12345CD67890"])
 BETRAG = st.sampled_from(["12,34 €", "1.234,56 €", "EUR 9,99", "€ 0,50", "45", "45 €", "-3,00 €", "1234,5", "",
                           "7,00", "10,00 EUR", "–12,00 €", "0,00 €", "999.999,99 €"])

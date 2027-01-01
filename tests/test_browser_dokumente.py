@@ -19,7 +19,7 @@ def seite(browser, url, **kw):  # noqa: F811
     """Wie test_browser.seite, aber der eingebaute PDF-Betrachter von Chrome (chrome-extension://, chrome://) ist
     erlaubt; vom Server blockierte externe Inhalte einer E-Mail werden gesammelt statt als Fehler gewertet."""
     ctx = browser.new_context(locale="de-DE", timezone_id="Europe/Berlin", reduced_motion="reduce", **kw)
-    person_vorab(ctx, "Torsten")
+    person_vorab(ctx, "Theo")
     ctx.set_default_timeout(10_000)
     page = ctx.new_page()
     fehler: list[str] = []

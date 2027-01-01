@@ -103,9 +103,9 @@ def test_empfaenger_bestaetigung_wie_buchungstag(tmp_path):
     c = _client(tmp_path)
     e = c.post("/api/empfaenger", json={"name": "Bäcker"}).json()
     assert "tags" not in e
-    t = c.post("/api/tags", json={"name": "Torsten"}).json()["id"]
+    t = c.post("/api/tags", json={"name": "Theo"}).json()["id"]
     markiert = c.patch(f"/api/empfaenger/{e['id']}", json={"tag_ids": [t]}).json()
-    assert markiert["tags"] == [{"id": t, "name": "Torsten"}]
+    assert markiert["tags"] == [{"id": t, "name": "Theo"}]
     a = c.get("/api/aenderungen", params={"pro_seite": 1}).json()["eintraege"][0]
     assert c.post(f"/api/aenderungen/{a['id']}/rueckgaengig").status_code == 200
     assert "tags" not in c.get(f"/api/empfaenger/{e['id']}").json()
