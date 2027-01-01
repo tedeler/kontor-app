@@ -1,5 +1,10 @@
 # Testkonzept: Persönliche Finanz-Web-App
 
+> **Stand 2027-01-01.** Die Agententrennung (Abschnitt 1) ist seit 2026-11-23 aufgegeben (D-253): Ein Thread schreibt
+> Tests und Code, Core-Tests entstehen vor dem Feature. AqBanking (Abschnitte 2, 7, 21) ist durch FinTS ersetzt
+> (D-201), die Standardkategorie je Empfänger (14) entfallen (D-219). Aufbau und Zeitbudgets: `../tests/README.md`.
+> Was geprüft wird (Abschnitte 3 bis 23), gilt im Übrigen weiter.
+
 Die Korrektheit der Anwendung wird durch Tests belegt, die unabhängig von der Implementierung allein aus dem Konzeptdokument und dessen Schnittstellenspezifikation entstehen.
 
 ## 1. Grundsätze und Agententrennung

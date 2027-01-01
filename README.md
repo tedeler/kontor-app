@@ -1,78 +1,113 @@
 # Kontor
 
-**Kontor** ist eine selbst gehostete Finanz-App für den Haushalt: Umsätze kommen per FinTS direkt von der Bank,
-Regeln und ein Lernmodell schlagen die Kategorie vor, und Rechnungen aus dem Postfach landen als Beleg an der
-passenden Buchung. Alles läuft auf dem eigenen Server, die Daten bleiben bei dir.
+**Kontor** ist die selbst gehostete Finanz-App für den Haushalt. Umsätze kommen per FinTS direkt von der Bank, Regeln
+und ein Lernmodell schlagen die Kategorie vor, Belege hängen an der passenden Buchung, und 16 Berichte zeigen, wohin
+das Geld geht. Alles läuft auf deinem eigenen Server: ohne Cloud-Konto, ohne Werbung, ohne Datenweitergabe.
 
 <picture>
   <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/kontoansicht-hell.png">
-  <img src="docs/screenshots/kontoansicht-dunkel.png" alt="Kontoansicht des Girokontos: Buchungsliste mit Datum, Empfänger, Kategorie, Status und Betrag; rechts die Einzelheiten einer Amazon-Buchung mit Kategorievorschlag und Amazon-Bestellnummer.">
+  <img src="docs/screenshots/kontoansicht-dunkel.png" alt="Kontoansicht des Girokontos: Buchungsliste mit Datum,
+  Empfänger, Verwendungszweck, Kategorie, Tags, Status, Betrag und laufender Summe; rechts die Einzelheiten einer
+  Amazon-Buchung mit Bestellnummer, Buchungssätzen und Bestätigung.">
 </picture>
 
 <p align="center"><sub>Alle Bilder zeigen einen erfundenen Demo-Haushalt (<code>python -m kontor.demodaten</code>).</sub></p>
+
+**Neugierig?** In fünf Minuten läuft Kontor bei dir mit genau diesem Demo-Haushalt, ganz ohne Bank und ohne echte
+Daten: [Schnellstart im Mock-Modus](#schnellstart-im-mock-modus). Oder gleich richtig:
+[Installation in einer VM](INSTALLATION-VM.md) bzw. [im LXC-Container](#installation-als-systemd-dienst-im-proxmox-lxc-container).
 
 ### Ein Blick hinein
 
 | | |
 | :---: | :---: |
-| <img src="docs/screenshots/monatsbericht-dunkel.png" width="420" alt="Monatsbericht November: Kacheln für Ausgaben, Hochrechnung, Einnahmen und Übrig, darunter der Verlauf der Ausgaben im Vergleich zu den Vormonaten."> | <img src="docs/screenshots/regeleditor-dunkel.png" width="420" alt="Regeleditor für die Regel „Restaurant am Wochenende“ mit Ausdruck links und Testbereich rechts, der die getroffenen Buchungen der letzten zwölf Monate zeigt."> |
-| **Monatsbericht** – wohin das Geld geht und wie der Monat ausgeht | **Regeleditor** – jede Regel sofort an echten Buchungen testen |
-| <img src="docs/screenshots/lernmodell-dunkel.png" width="420" alt="Einzelheiten einer Café-Buchung mit Vorschlag des Lernmodells und aufgeklapptem Abschnitt „Warum dieser Vorschlag?“, der die Gründe einzeln aufführt."> | <img src="docs/screenshots/einstellungen-dunkel.png" width="420" alt="Einstellungen, Bereich Daten und Sicherung: stündliche Sicherungspunkte öffnen, Sicherung herunterladen oder einspielen."> |
-| **Warum dieser Vorschlag?** – das Lernmodell erklärt sich | **Einstellungen** – übersichtlich, mit Suche und stündlicher Sicherung |
+| <img src="docs/screenshots/startseite-dunkel.png" width="420" alt="Finanzübersicht: Vermögen abzüglich Schulden mit Verlauf, Einnahmen und Ausgaben des laufenden Monats, die nächsten Zahlungen mit Hinweis auf einen drohenden Minusstand und die Konten mit Saldo."> | <img src="docs/screenshots/geldfluss-dunkel.png" width="420" alt="Bericht Geldfluss für ein Jahr: Flussbild vom Einkommen links zu Lebensmitteln, Freizeit, Wohnen, Zinsen, Mobilität, Einkäufen, Versicherungen, Tilgung und Sparkonten rechts."> |
+| **Finanzübersicht** – Vermögen, laufender Monat und was als Nächstes abgeht | **Geldfluss** – woher das Geld kommt und wohin es geht |
+| <img src="docs/screenshots/monatsbericht-dunkel.png" width="420" alt="Monatsbericht November: Kacheln für Ausgaben, Hochrechnung, Einnahmen, Übrig und Buchungen, darunter der Verlauf der Ausgaben im Vergleich zu den Vormonaten."> | <img src="docs/screenshots/regeleditor-dunkel.png" width="420" alt="Regeleditor für die Regel „Restaurant am Wochenende“ mit Ausdruck links und Testbereich rechts, der die getroffenen Buchungen der letzten zwölf Monate zeigt."> |
+| **Monatsbericht** – wie der Monat läuft und wie er ausgeht | **Regeleditor** – jede Regel sofort an echten Buchungen testen |
+| <img src="docs/screenshots/lernmodell-dunkel.png" width="420" alt="Einzelheiten einer Café-Buchung mit Vorschlag des Lernmodells und aufgeklapptem Abschnitt „Warum dieser Vorschlag?“, der die Gründe einzeln aufführt."> | <img src="docs/screenshots/einstellungen-dunkel.png" width="420" alt="Einstellungen, Bereich Daten und Sicherung: Paperless einrichten, stündliche Sicherungspunkte öffnen, Share einrichten."> |
+| **Warum dieser Vorschlag?** – das Lernmodell erklärt sich | **Einstellungen** – übersichtlich, mit Suche |
 
-| | | |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/handy-konto-dunkel.png" width="220" alt="Kontoansicht auf dem Handy: Buchungen als Karten mit Empfänger, Datum, Kategorie und Betrag."> | <img src="docs/screenshots/handy-bericht-dunkel.png" width="220" alt="Monatsbericht auf dem Handy mit Kacheln für Ausgaben, Hochrechnung, Einnahmen und Buchungen."> | <img src="docs/screenshots/handy-teilen-dunkel.png" width="220" alt="Chat auf dem Handy: Eine geteilte Buchung erscheint als Nachricht mit Empfänger, Betrag, Datum, Konto, Kategorie, Verwendungszweck und Link; darunter die Frage „Weißt du, was das war?“ und die Antwort."> |
-| **Auch unterwegs** – als App auf dem Handy installierbar | **Der Monat im Blick** – auch auf dem kleinen Bildschirm | **Per Messenger teilen** – eine Buchung, ein Fingertipp, mit Link zurück |
-
-**Neugierig?** In fünf Minuten läuft Kontor bei dir mit genau diesem Demo-Haushalt, ganz ohne Bank und ohne echte
-Daten: [Schnellstart im Mock-Modus](#schnellstart-im-mock-modus).
+| | | | |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/handy-start-dunkel.png" width="200" alt="Finanzübersicht auf dem Handy: Vermögen mit einem Balken je Monat, darunter die Konten mit Saldo."> | <img src="docs/screenshots/handy-konto-dunkel.png" width="200" alt="Kontoansicht auf dem Handy: Buchungen als Karten mit Empfänger, Datum, Kategorie und Betrag."> | <img src="docs/screenshots/handy-bericht-dunkel.png" width="200" alt="Monatsbericht auf dem Handy mit Kacheln für Ausgaben, Hochrechnung, Einnahmen und Buchungen."> | <img src="docs/screenshots/handy-teilen-dunkel.png" width="200" alt="Chat auf dem Handy: Eine geteilte Buchung erscheint als Nachricht mit Empfänger, Betrag, Datum, Konto, Kategorie, Verwendungszweck und Link; darunter die Frage „Weißt du, was das war?“ und die Antwort."> |
+| **Immer dabei** – als App installierbar | **Ein Wisch bestätigt** – der nächste wählt die Kategorie | **Der Monat im Blick** – auch auf dem kleinen Bildschirm | **Kurz nachfragen** – Buchung per Messenger teilen |
 
 ## Was Kontor für dich erledigt
 
-- **Umsätze holen sich von selbst.** Kontor ruft deine Konten per FinTS ab (camt, mit TAN-Verfahren wie photoTAN),
-  auf Wunsch alle paar Stunden. Doppelte Umsätze erkennt es, Umbuchungen zwischen eigenen Konten führt es zusammen,
-  und der Kontostand wird mit dem der Bank abgeglichen.
-- **Kategorien fast ohne Zutun.** Regeln schreibst du als Ausdruck oder im Baukasten und siehst sofort, welche
-  Buchungen sie treffen. Ein Lernmodell schlägt für den Rest eine Kategorie vor und sagt dir, warum. Aus dem
-  Gelernten legt Kontor auf Wunsch selbst Regeln an. Nichts wird endgültig, bevor du es bestätigst.
-- **Belege finden ihren Platz.** Kontor liest deine Postfächer (Gmail über OAuth2 oder IMAP mit App-Passwort) und
-  hängt Rechnungen von Amazon, PayPal und weiteren Anbietern an die passende Buchung.
-- **Du siehst, wohin das Geld geht.** Monatsbericht mit Hochrechnung, Jahresvergleich, Verträge und Abos, Geldfluss,
-  Vorschau auf den Kontostand, Vermögen und Kredite mit centgenauem Tilgungsplan.
-- **Fehler sind nicht schlimm.** Jede Änderung lässt sich rückgängig machen, und Kontor legt stündlich
-  Sicherungspunkte an, zu denen du zurückkehren kannst.
-- **Für den ganzen Haushalt.** Ein gemeinsamer Login, und wer eine Buchung bestätigt, wird mit Namen vermerkt.
-  Am Rechner mit Tastaturkürzeln und Befehlspalette, unterwegs als App auf dem Handy, hell oder dunkel.
-- **Kurz nachfragen per Messenger.** „Teilen…“ im Kontextmenü schickt eine Buchung über die Teilen-Funktion des
-  Handys, etwa per WhatsApp oder Signal (am Rechner landet sie in der Zwischenablage): als übersichtlicher Kurztext
-  mit Betrag, Datum, Konto und Kategorie und einem Link, der in Kontor genau diese Buchung öffnet.
-- **Deine Daten bleiben bei dir.** Kontor läuft auf deinem eigenen Server im Heimnetz oder hinter Tailscale,
-  greift nur lesend auf Bank und Postfächer zu und speichert Zugangsdaten nie im Klartext
-  ([mehr dazu](#so-schützt-kontor-deine-zugänge)).
+**Umsätze holen sich von selbst.** Kontor ruft deine Konten per FinTS ab (camt, mit TAN-Verfahren wie photoTAN), auf
+Wunsch alle paar Stunden. Doppelte Umsätze erkennt es, Umbuchungen zwischen eigenen Konten führt es zusammen, und den
+Kontostand gleicht es mit dem der Bank ab.
 
-Umsteigen ist leicht: Kontor übernimmt deine Daten aus **KMyMoney** und **GnuCash**. Alles, was Kontor kann,
-steht ausführlich in [spec/meilensteine.md](spec/meilensteine.md).
+**Kategorien fast ohne Zutun.** Regeln schreibst du als Ausdruck oder im Baukasten und siehst sofort, welche Buchungen
+sie treffen. Für den Rest schlägt ein Lernmodell eine Kategorie vor und sagt dir, warum. Es rechnet auf deinem Server
+und lernt nur aus deinen Buchungen. Ist ein Muster eindeutig, legt Kontor auf Wunsch selbst eine Regel an. Vorschläge
+bleiben als solche markiert, bis du sie bestätigst.
 
-## So schützt Kontor deine Zugänge
+**Belege finden ihren Platz.** Dokumente hängst du als Datei, Foto oder E-Mail an eine Buchung. Mit
+**[Paperless-ngx](#belege-in-paperless-ngx)** liegen sie dort, wo sie hingehören: Kontor verweist darauf, und am
+Dokument in Paperless steht ein Link zurück zur Buchung. „Mit Paperless abgleichen“ sucht nach deinem Regelwerk die
+passenden Rechnungen zu beliebig gewählten Buchungen. Aus Postfächern (Gmail über OAuth2, IMAP mit App-Passwort) hängt
+Kontor Mails mit der Amazon-Bestellnummer von selbst an die Zahlung.
+
+**PayPal wird durchschaubar.** Aus den CSV-Auszügen von PayPal entsteht ein eigenes Konto: Statt „PayPal“ siehst du
+Händler und Artikel, und jede Zahlung ist mit ihrer Lastschrift verkettet. Auch das Verrechnungskonto von Smartbroker+
+lässt sich [aus CSV einlesen](#paypal-und-smartbroker-aus-csv), jeweils erst als Probelauf.
+
+**16 Berichte, vom Überblick bis zur Statistik.** Monat mit Hochrechnung, Jahresvergleich, Geldfluss, Verträge und Abos
+mit Preisänderungen, Vermögen. Dazu die Prognose des Kontostands als Fächer mit Risiko, Trends und Brüche je Kategorie,
+Muster im Verhalten und deine persönliche Teuerung. Einmaliges wie ein Autokauf lässt sich als Sonderposten ausnehmen.
+
+**Nichts vergessen, was noch kommt.** „Was kommt noch?“ zeigt geplante und erwartete Zahlungen. Streckst du etwas vor,
+merkst du dir mit „Erstattung erwarten“, was zurückkommen soll; Kontor ordnet den Eingang zu. Kredite rechnet es
+centgenau: Tilgungsplan, Sondertilgungen, Aufteilung in Zins und Tilgung, Jahresabgleich. Zu ungewöhnlichen Buchungen
+und offenen TANs kommt auf Wunsch eine Push-Nachricht ([ntfy](#ntfy)).
+
+**Für den ganzen Haushalt.** Ein gemeinsamer Login, und wer eine Buchung bestätigt oder kommentiert, steht mit Namen
+dabei. Rückfragen klären Kommentare an der Buchung oder „Teilen…“: ein Kurztext für WhatsApp oder Signal, dessen Link
+genau diese Buchung öffnet.
+
+**Schnell zu bedienen.** Am Rechner mit Tabs, Mehrfachauswahl, Befehlspalette und einem Tastenkürzel für jeden Befehl.
+Unterwegs als App auf dem Handy, mit Wischgesten. Hell oder dunkel.
+
+**Fehler sind nicht schlimm.** Was du gerade geändert hast, nimmst du mit Strg+Z zurück. Für alles Ältere legt Kontor
+stündlich Sicherungspunkte an, auf Wunsch gleich auch auf dein NAS, und du kehrst zu jedem davon zurück. Neue Versionen
+installieren sich selbst; startet eine nicht, kommt die vorige zurück.
+
+**Umsteigen ist leicht.** Kontor übernimmt deine Daten aus **KMyMoney**, **GnuCash** und **ALF-BanCo** und gibt
+Buchungslisten als CSV und PDF wieder heraus, auf Wunsch als Nachweis im Stil eines Kontoauszugs.
+
+### Was Kontor nicht ist
+
+Kontor überweist nichts und löst keine Bankaufträge aus. Budgets, Fremdwährungen und Wertpapierdepots gibt es nicht,
+und TAN-Verfahren mit reiner Freigabe in einer App (ohne TAN-Eingabe) werden nicht unterstützt. Kontor ist für einen
+Haushalt mit gemeinsamem Login gedacht, nicht für mehrere getrennte Benutzerkonten.
+
+## So schützt Kontor deine Zugänge und Daten
 
 - **Bank und Postfächer nur lesend.** Kontor sendet an die Bank ausschließlich lesende FinTS-Aufträge (Konten,
   Umsätze, Kontostand) – Überweisungen oder andere Aufträge kann es gar nicht auslösen. Postfächer öffnet es nur
-  lesend (`EXAMINE`, `BODY.PEEK`): Es verschiebt, löscht und markiert keine Mail, nicht einmal als gelesen.
+  lesend (`EXAMINE`, `BODY.PEEK`): Es verschiebt, löscht und markiert keine Mail, nicht einmal als gelesen. In
+  Paperless löscht es nie ein Dokument.
 - **Die Bank-PIN liegt nie im Klartext auf der Platte.** Du hast die Wahl:
   - *verschlüsselt über systemd-creds:* Die PIN wird mit `systemd-creds encrypt` an den Rechner (oder sein TPM)
     gebunden abgelegt; systemd stellt sie nur dem laufenden Dienst bereit.
   - *oder Eingabe in der Oberfläche:* Die PIN lebt dann nur im Arbeitsspeicher und ist nach einem Neustart weg.
     Auf Wunsch merkt Kontor sie sich: Dann liegt sie verschlüsselt in der Datenbank und lässt sich nur mit dem
-    Login-Passwort wieder entschlüsseln.
-- **Mail-Zugänge sind verschlüsselt.** App-Passwörter und OAuth-Tokens der Postfächer, das OAuth-Client-Secret und
-  das ntfy-Token liegen nur verschlüsselt (AES-256-GCM) in der Datenbank. Der Schlüssel kommt aus systemd-creds bzw.
-  einer eigenen Schlüsseldatei; auf Wunsch schützt zusätzlich das Login-Passwort, dann ist der Schlüssel nur nach
-  dem Anmelden im Arbeitsspeicher.
+    Login-Passwort oder einer noch gültigen Anmeldung wieder entschlüsseln.
+- **Gespeicherte Zugangsdaten sind verschlüsselt.** App-Passwörter und OAuth-Tokens der Postfächer, das
+  OAuth-Client-Secret, das ntfy-Token, das Paperless-Token und das Passwort des Shares liegen nur verschlüsselt
+  (AES-256-GCM) in der Datenbank. Der Schlüssel kommt aus systemd-creds bzw. einer eigenen Schlüsseldatei; auf Wunsch
+  schützt zusätzlich das Login-Passwort.
 - **Geheimnisse bleiben, wo sie hingehören.** PIN, TAN, Passwörter und Tokens erscheinen nie in Logs,
   Fehlermeldungen, Antworten der Schnittstelle oder Sicherungsdateien.
 - **Zugang nur für deinen Haushalt.** Gemeinsamer Login (Passwort mit scrypt gespeichert, Sperre nach
   Fehlversuchen), Zugriff nur aus dem Heimnetz bzw. dem eigenen Tailnet, auf Wunsch nur über HTTPS.
+- **Sperr-PIN je Gerät.** War das Handy länger als fünf Minuten gesperrt oder Kontor so lange im Hintergrund,
+  verlangt es vier Ziffern. Der Server prüft sie; nach fünf Fehlversuchen hilft nur das Haushaltspasswort.
+- **Datenschutzmodus zum Herzeigen.** Ein Klick auf das Auge, und Kontostände und Einnahmen sind verdeckt; Ausgaben
+  ansehen und zuordnen geht weiter. Der Server gibt die Zahlen gar nicht erst heraus
+  ([Einrichtung](#sperr-pin-und-datenschutzmodus)).
 
 Die Einrichtung steht unter [Installation, Schritt 4](#installation-als-systemd-dienst-im-proxmox-lxc-container)
 und [Bankzugang einrichten](#bankzugang-fints-einrichten).
@@ -112,11 +147,12 @@ python -m kontor
 Jetzt im Browser **http://127.0.0.1:8000/** öffnen. Der gelbe Hinweis „Mock-Modus“ oben zeigt, dass du in der
 Spielwiese bist. Ein guter erster Rundgang:
 
-1. **Konten → Girokonto:** die Buchungsliste. Klick auf eine Buchung zeigt rechts die Einzelheiten.
-2. **Konten abrufen** (↻ oben) und **Mail-Blatt → Mails abrufen:** Die letzten Tage sind noch unbearbeitet, es
+1. **Finanzübersicht:** Vermögen, laufender Monat und die nächsten Zahlungen.
+2. **Konten → Girokonto:** die Buchungsliste. Klick auf eine Buchung zeigt rechts die Einzelheiten.
+3. **Konten abrufen** (Pfeile oben) und **Mail-Blatt → Mails abrufen:** Die letzten Tage sind noch unbearbeitet, es
    kommen neue Umsätze und Belege herein.
-3. **Berichte → Monat:** wie der laufende Monat dasteht.
-4. **Regeln:** eine Regel öffnen und im Testbereich sehen, welche Buchungen sie trifft.
+4. **Berichte → Monat** und **Geldfluss:** wie der laufende Monat dasteht und wohin das Geld fließt.
+5. **Regeln:** eine Regel öffnen und im Testbereich sehen, welche Buchungen sie trifft.
 
 Beenden mit Strg+C (bzw. `SIGTERM`): Kontor beendet einen laufenden Abruf geordnet und schreibt das WAL in die
 Datenbankdatei zurück. Von vorn beginnen: Server beenden, `daten/kontor-mock.sqlite3` (samt `-wal`/`-shm`)
@@ -166,7 +202,8 @@ Im Mock-Modus meldet `GET /api/status` `"modus": "mock"`, und jede API-Antwort t
 | Login einrichten, Passwort vergessen | [Installation, Schritt 6](#installation-als-systemd-dienst-im-proxmox-lxc-container) · [Anmeldung ausprobieren](#anmeldung-ausprobieren) |
 | Nur über HTTPS (Tailscale) | [HTTPS.md](HTTPS.md) · [Kurzfassung](#https) |
 | Updates einspielen | [Updates](#updates) |
-| Datensicherung und Wiederherstellung | [Datensicherung im Betrieb](#datensicherung-im-betrieb) |
+| Datensicherung und Wiederherstellung, auch auf ein NAS | [Datensicherung im Betrieb](#datensicherung-im-betrieb) |
+| Sperr-PIN für das Handy, Datenschutzmodus | [Sperr-PIN und Datenschutzmodus](#sperr-pin-und-datenschutzmodus) |
 | Testinstanz für einen Entwicklungsbranch | [TESTINSTANZ.md](TESTINSTANZ.md) · [Kurzfassung](#testinstanz-für-entwicklungsbranches) |
 
 **Anbindungen**
@@ -177,6 +214,8 @@ Im Mock-Modus meldet `GET /api/status` `"modus": "mock"`, und jede API-Antwort t
 | Kontostand-Abgleich mit der Bank | [Kontostand bei der Synchronisation](#kontostand-bei-der-synchronisation) |
 | Gmail-Postfächer (OAuth2) | [Gmail über ein eigenes Google-Cloud-Projekt](#gmail-über-ein-eigenes-google-cloud-projekt) |
 | Anbieter für den Mail-Abgleich (Amazon, PayPal, eigene) | [ANBIETER.md](ANBIETER.md) |
+| Belege in Paperless-ngx | [Belege in Paperless-ngx](#belege-in-paperless-ngx) |
+| PayPal-Konto, Smartbroker+ | [PayPal und Smartbroker+ aus CSV](#paypal-und-smartbroker-aus-csv) |
 | Push-Benachrichtigungen | [ntfy](#ntfy) |
 
 **Konfiguration (alle Umgebungsvariablen)**
@@ -211,7 +250,7 @@ python -m kontor
 
 1. **Regeln** → „Regel anlegen“, z. B. *"Frischekorb" in empfänger → Lebensmittel* (vorher unter **Kategorien**
    eine Aufwandskategorie anlegen). Sie greift im eingebauten Datensatz wie in `sync_daten.json`.
-2. **Synchronisation** → „Jetzt synchronisieren“ (oder ↻ im Kopf). Fehlende Konten werden über die IBAN angelegt,
+2. **Synchronisation** → „Jetzt synchronisieren“ (oder der Knopf mit den Pfeilen im Kopf). Fehlende Konten werden über die IBAN angelegt,
    neue Umsätze gebucht; Gegenkonto ist die Kategorie der ersten passenden Regel oder das technische Konto
    „Unkategorisiert“. Die Liste der Läufe zeigt je Konto, was neu, vorhanden, zusammengeführt oder zur Prüfung
    vorgelegt wurde. Ein zweiter Lauf erzeugt keine Dubletten.
@@ -225,7 +264,7 @@ python -m kontor
    die Anforderung ab.
 6. **PIN**: mit `KONTOR_MOCK_DATEN=gesamt-tests/fixtures/mock/sync_daten_pin.json` verlangt die Mock-Bank eine PIN
    (steht synthetisch in der Datei unter `bank.pin`). Ohne PIN scheitert der Lauf mit `bank_pin_fehlt`; die
-   Oberfläche fragt dann im PIN-Dialog danach (↻ im Kopf). Die PIN liegt nur im Arbeitsspeicher und ist nach einem
+   Oberfläche fragt dann im PIN-Dialog danach. Die PIN liegt nur im Arbeitsspeicher und ist nach einem
    Neustart oder einer Ablehnung durch die Bank weg.
 7. **Fehlerfälle**: `KONTOR_MOCK_SZENARIO=bankfehler` bzw. `zeitueberschreitung` – der Lauf scheitert ohne
    Datenverlust, es entsteht genau eine Benachrichtigung je Fehlercode, solange sie ungelesen ist.
@@ -309,7 +348,7 @@ Kontor liefert alle Betriebsdateien im Paket `kontor.betrieb` aus (`kontor.servi
    `http://<container-ip>:8000/anmelden` öffnen, Code und Haushaltspasswort eingeben. Alternativ direkt auf dem
    Server:
    `set -a; . /etc/kontor/kontor.env; set +a; sudo -u kontor -E /opt/kontor/venv/bin/python -m kontor.anmeldung passwort-setzen`.
-7. **Daten übernehmen:** in der Oberfläche unter **Import** die KMyMoney- oder GnuCash-Datei hochladen.
+7. **Daten übernehmen:** in der Oberfläche unter **Import** die KMyMoney-, GnuCash- oder ALF-BanCo-Datei hochladen.
 8. **Bank verbinden:** [Bankzugang einrichten](#bankzugang-fints-einrichten).
 
 Die Unit läuft als Benutzer `kontor` mit `ProtectSystem=strict`, leeren Capabilities,
@@ -372,6 +411,38 @@ zurückgeglichen wird.
 
 Welche Mails zu welchen Buchungen gehören, beschreiben die Anbieter-Dateien in [ANBIETER.md](ANBIETER.md).
 
+### Belege in Paperless-ngx
+
+Kontor arbeitet mit Paperless-ngx 2.14 bis 3.x zusammen. Unter **Einstellungen → Daten und Sicherung → Paperless
+einrichten** trägst du Adresse und API-Token ein (das Token liegt im verschlüsselten Geheimnisspeicher).
+
+- **Anhängen:** Was du in Kontor anhängst, überträgt es nach Paperless und behält danach nur den Verweis. Erst wenn die
+  Prüfsumme des Originals dort stimmt, gibt Kontor seine Kopie auf. Ist Paperless nicht erreichbar, bleibt das Dokument
+  in Kontor lesbar, und die Übertragung läuft später weiter.
+- **Aus Paperless wählen** (`l`): vorhandene Dokumente verknüpfen; Kontor schlägt welche mit passendem Betrag oder
+  Empfänger vor.
+- **Mit Paperless abgleichen** (`L`): sucht zu einer oder mehreren Buchungen nach einem Regelwerk, etwa über die
+  Amazon-Bestellnummer, eine Rechnungsnummer oder Händler und Betrag. Du bestätigst die Trefferliste. Die übrigen
+  Anhänge der Buchung ersetzt der Abgleich dabei, außer du wählst das ab. Das Regelwerk steht auf der Seite **Regeln**.
+- **Zurück zur Buchung:** In Paperless trägt jedes verknüpfte Dokument im Feld „Kontor“ einen Link zu seinen Buchungen.
+
+Ohne Paperless bleiben die Dokumente in Kontor. Mit Paperless gilt: Die Dokumente selbst sichert Paperless, nicht die
+Datensicherung von Kontor. E-Mails (`.eml`) nimmt Paperless nur mit Tika und Gotenberg an. Rechte an Dokumenten setzt
+ein Arbeitsablauf in Paperless. Einzelheiten: [spec/api/paperless.md](spec/api/paperless.md).
+
+### PayPal und Smartbroker+ aus CSV
+
+Beides liest CSV-Dateien, die in Paperless liegen, und nur, wenn du es anstößt. Ein Probelauf zeigt vorher, was
+geschehen würde; das Einlesen ist eine einzige Änderung und lässt sich rückgängig machen.
+
+- **PayPal** (**Import → PayPal-Auszüge einlesen**): Grundlage ist der Aktivitätenbericht von PayPal. Jede Zahlung wird
+  eine Buchung auf deinem PayPal-Konto, die passende Lastschrift der Bank zur Umbuchung dorthin. So zählt jede Ausgabe
+  genau einmal, und übrig bleibt dein PayPal-Guthaben. Mehrere PayPal-Konten sind möglich.
+  Einzelheiten: [spec/api/paypal.md](spec/api/paypal.md).
+- **Smartbroker+** (**Import → Kontoumsätze einlesen**): das Verrechnungskonto aus den CSV „Kontoumsätze“, mit
+  Umbuchungen zu deinen anderen Konten. Wertpapiere führt Kontor nicht, nur die Geldbewegungen.
+  Dateiformat: [spec/api/kontoumsaetze.md](spec/api/kontoumsaetze.md).
+
 ### ntfy
 
 Eigener oder öffentlicher ntfy-Server; das Thema wirkt wie ein Passwort (schwer erratbar wählen) oder der Server
@@ -390,23 +461,30 @@ Woche (26 Wochen) und Monat (24 Monate). Unter **Einstellungen → Daten und Sic
 wechselst du zu jedem Punkt zurück – und wieder vor. Vor jedem Wechsel und jedem Einspielen sichert Kontor den
 aktuellen Stand als eigenen Punkt.
 
-**Sicherungsdatei:** Den fachlichen Bestand gibt es auch als Datei (Einstellungen → Daten und Sicherung →
-„Sicherung herunterladen“, `GET /api/sicherung`, Python `kontor.sicherung.erstelle_sicherung`): Konten, Buchungen
-mit Splits, Empfänger, Tags, Regeln, Dublettenverdachte, Abstimmungen, Split-Vorlagen, Kredite, Postfächer
-(Adresse, Bezeichnung, Ordner, Filter), gemerkte Umsatzkennungen, Stand je Bankkonto, ID-Zähler und Einstellungen –
-als ZIP mit `kontor.sqlite` und `manifest.json`. Nicht enthalten: Änderungsprotokoll, PIN und andere Geheimnisse
-(Tokens, Client-Secret, ntfy-Token, Schlüssel), Bankzugang, abgerufene Mails, Importvorgänge, Läufe,
-Benachrichtigungen und die Umgebungsvariablen. Von Hand bzw. in ein anderes Verzeichnis (gleiche
-`KONTOR_*`-Variablen):
+**Auf ein NAS spiegeln:** Auf der Seite **Sicherungspunkte** lässt sich ein Share einrichten (SMB oder ein eingehängtes
+Verzeichnis). Kontor überträgt jeden neuen Punkt dorthin und prüft ihn nach dem Schreiben. Auch eine frisch installierte
+Instanz kann von dort wiederherstellen.
+
+**Ohne Kontor lesen:** Neben den Punkten liegt `kontor-herstellen.py`. Das Skript braucht nur Python (ab 3.8) und macht
+aus einem Punkt eine SQLite-Datei, die du mit jedem SQLite-Werkzeug lesen und in Kontor einspielen kannst.
+
+**Sicherungsdatei:** Den fachlichen Bestand gibt es auch als Datei (Einstellungen → Daten und Sicherung → „Sicherung
+herunterladen“, `GET /api/sicherung`, Python `kontor.sicherung.erstelle_sicherung`): Konten, Buchungen mit Splits,
+Kommentaren, Ketten und Verweisen auf Dokumente, Empfänger, Tags, Regeln, Dublettenverdachte, Abstimmungen,
+Split-Vorlagen, Kredite, Postfächer (Adresse, Bezeichnung, Ordner, Filter), gemerkte Umsatzkennungen, Stand je
+Bankkonto, ID-Zähler und Einstellungen – als ZIP mit `kontor.sqlite` und `manifest.json`. Nicht enthalten:
+Änderungsprotokoll, PIN und andere Geheimnisse (Tokens, Client-Secret, ntfy-Token, Schlüssel), Bankzugang, abgerufene
+Mails, Importvorgänge, Läufe, Benachrichtigungen und die Umgebungsvariablen. Von Hand bzw. in ein anderes Verzeichnis
+(gleiche `KONTOR_*`-Variablen):
 
 ```bash
 systemctl start kontor-sicherung.service      # sofort ein Sicherungspunkt (wenn sich etwas geändert hat)
 python -m kontor.sicherung --verzeichnis /mnt/nas/kontor --behalten 30   # volle Sicherungsdatei als ZIP
 ```
 
-Die Sicherungen liegen in `/var/lib/kontor/sicherungen` (Verzeichnisse 0700, Dateien 0600). Kopiere dieses
-Verzeichnis zusätzlich außerhalb des Containers (z. B. auf ein NAS) und ergänze Proxmox-Snapshots bzw. -Backups:
-Ein Snapshot setzt die ganze Instanz samt Konfiguration schnell zurück, die Kontor-Sicherung ist klein, geprüft
+Die Sicherungen liegen in `/var/lib/kontor/sicherungen` (Verzeichnisse 0700, Dateien 0600). Richte den Share ein oder
+kopiere das Verzeichnis selbst an einen Ort außerhalb des Containers und ergänze Proxmox-Snapshots bzw. -Backups: Ein
+Snapshot setzt die ganze Instanz samt Konfiguration schnell zurück, die Kontor-Sicherung ist klein, geprüft
 (Prüfsummen) und lässt sich auf neuer Hardware einspielen. Eine Sicherung im laufenden Betrieb ist ein konsistenter
 Schnappschuss; der Server muss dafür nicht angehalten werden.
 
@@ -416,23 +494,37 @@ Objektart (und betroffene abgestimmte Buchungen), danach „Einspielen …“ mi
 sich nie in den Echtbetrieb einspielen und umgekehrt. Nach dem Einspielen holt die nächste Synchronisation Umsätze
 nach, die seit der Sicherung gebucht wurden – jeden genau einmal. Die PIN wird bei Bedarf neu eingegeben.
 
+### Sperr-PIN und Datenschutzmodus
+
+Beides richtest du je Gerät unter **Einstellungen → Sicherheit** ein; Voraussetzung ist die Anmeldung
+(`KONTOR_ANMELDUNG=1`).
+
+- **Sperr-PIN:** vier Ziffern. Kontor fragt danach, wenn es fünf Minuten im Hintergrund war oder das Handy so lange
+  gesperrt war. Ohne Verbindung zum Server bleibt der Inhalt verdeckt. Nach fünf falschen Eingaben endet die Sitzung,
+  und das Haushaltspasswort öffnet wieder.
+- **Datenschutzmodus:** Der Knopf mit dem Auge im Kopf schaltet ihn ein, zurück geht es mit der Sperr-PIN. Mit einer
+  eigenen Datenschutz-PIN öffnet die Sperrseite Kontor gleich in diesem Modus. Kontostände und Einnahmen sind dann
+  verdeckt; Kategorien, Tags, Status und Kommentare lassen sich weiter bearbeiten. Namen und Tage von Eingängen bleiben
+  sichtbar. Einzelheiten: [spec/api/datenschutz.md](spec/api/datenschutz.md).
+
 ### Updates
 
 Kontor fragt beim Start und alle 5 Minuten bei GitHub nach dem neuesten Release (`KONTOR_UPDATE_PRUEFEN=1` in der
 Umgebungsdatei, voreingestellt; `0` schaltet das ab) und installiert es von selbst. Läuft gerade ein Bankabruf oder steht
 eine TAN aus, wartet es damit. Offene Seiten bieten danach „Neu laden“ an.
 
-**Rückfall:** Antwortet die neue Version nach dem Start nicht, stellt der Update-Dienst die vorige wieder her, und zwar aus
-einer Kopie des venv. Hat die neue Version die Datenbank schon umgebaut, kommt auch deren Stand von unmittelbar vor dem
-Update zurück. Eine zurückgenommene Version installiert Kontor nicht noch einmal von selbst, erst die nächste.
+**Rückfall:** Antwortet die neue Version nach dem Start nicht, stellt der Update-Dienst die vorige wieder her, und
+zwar aus einer Kopie des venv. Hat die neue Version die Datenbank schon umgebaut, kommt auch deren Stand von
+unmittelbar vor dem Update zurück. Eine zurückgenommene Version installiert Kontor nicht noch einmal von selbst, erst
+die nächste.
 
-Mit `KONTOR_UPDATE_AUTOMATISCH=0` installiert Kontor nichts von selbst: Gibt es eine neuere Version, trägt der Versionsknopf unten in
-der Navigation einen Punkt. Im About-Dialog (Klick auf den Versionsknopf) startet „Aktualisieren“ den Update-Dienst:
-`kontor-update.path` bemerkt den Auftrag, `kontor-update.service` (root) lädt das Wheel des Releases, prüft dessen
-SHA-256 gegen GitHub, legt eine Sicherung an, installiert ins venv und startet Kontor neu; die Datenbank wird beim
-Start ohne Datenverlust migriert. Ergebnis: About-Dialog bzw. `journalctl -u kontor-update`. Von Hand geht es mit
-`git -C /opt/kontor/src pull`, `/opt/kontor/venv/bin/pip install --upgrade /opt/kontor/src` und
-`systemctl restart kontor`.
+Mit `KONTOR_UPDATE_AUTOMATISCH=0` installiert Kontor nichts von selbst: Gibt es eine neuere Version, trägt der
+Versionsknopf unten in der Navigation einen Punkt. Im About-Dialog (Klick auf den Versionsknopf) startet
+„Aktualisieren“ den Update-Dienst: `kontor-update.path` bemerkt den Auftrag, `kontor-update.service` (root) lädt das
+Wheel des Releases, prüft dessen SHA-256 gegen GitHub, legt eine Sicherung an, installiert ins venv und startet Kontor
+neu; die Datenbank wird beim Start ohne Datenverlust migriert. Ergebnis: About-Dialog bzw.
+`journalctl -u kontor-update`. Von Hand geht es mit `git -C /opt/kontor/src pull`,
+`/opt/kontor/venv/bin/pip install --upgrade /opt/kontor/src` und `systemctl restart kontor`.
 
 ### HTTPS
 
@@ -502,18 +594,21 @@ Kontor liest seine Einstellungen ausschließlich aus Umgebungsvariablen (im Betr
 | `KONTOR_SYNC_ERSTABRUF_TAGE` | Zeitraum des ersten Abrufs eines Kontos (Vorgabe 90) |
 | `KONTOR_SYNC_UEBERLAPPUNG_TAGE` | Überlappung folgender Abrufe (Vorgabe 14) |
 | `KONTOR_SYNC_SALDO_ANGLEICHEN` | Kontostand mit der Bank abgleichen (Vorgabe an, `0` = aus) |
+| `KONTOR_SYNC_KONTEN_ANLEGEN` | unbekannte Bankkonten selbst anlegen (Vorgabe an); `0` (so ausgeliefert) = in der Oberfläche einem Konto zuordnen |
 | `KONTOR_PLANER_STARTEN` | Planer-Thread im Server starten (Vorgabe ja; nur wirksam mit Intervall > 0) |
 | `KONTOR_UMBUCHUNG_AUTOMATISCH` | Umbuchungen bei jeder Synchronisation automatisch erkennen und zusammenführen (Vorgabe nein; für den Betrieb empfohlen: `1`) |
 | `KONTOR_UMBUCHUNG_FENSTER_TAGE` | größter Datumsabstand der beiden Seiten einer Umbuchung (0–366, Vorgabe 3) |
 | `KONTOR_LERNMODELL_AUTOMATISCH` | Lernmodell bei neuen Buchungen (Synchronisation, Erfassen) als Vorschlag befragen (Vorgabe nein; für den Betrieb empfohlen: `1`) |
-| `KONTOR_REGELN_AUTOMATISCH` | aus dem Gelernten automatisch Regeln „Empfänger ist …“ anlegen: mindestens 5 gleiche Zuordnungen, in den letzten 12 Monaten keine abweichende (Vorgabe nein; für den Betrieb empfohlen: `1`) |
+| `KONTOR_REGELN_AUTOMATISCH` | aus dem Gelernten automatisch Regeln „Empfänger ist …“ anlegen: mindestens 5 gleiche Zuordnungen und mindestens 95 % der Buchungen des Empfängers in derselben Kategorie, insgesamt und in den letzten 12 Monaten (Vorgabe nein; für den Betrieb empfohlen: `1`) |
 | `KONTOR_WIEDERKEHREND_AUTOMATISCH` | nach jedem Synchronisationslauf auf unerwartete Buchungen prüfen (neuer Empfänger, geänderter Betrag, ausbleibende Zahlung; Vorgabe nein; für den Betrieb empfohlen: `1`) |
 | `KONTOR_SICHERUNG_VERZEICHNIS` | Ablage der Sicherungspunkte (Vorgabe `sicherungen` neben der Datenbank) |
 | `KONTOR_SICHERUNG_STUNDEN`, `_TAGE`, `_WOCHEN`, `_MONATE` | Aufbewahrung der Sicherungspunkte (48, 30, 26, 24) |
 | `KONTOR_SICHERUNG_IM_DIENST` | stündliche Sicherungspunkte auch aus dem Dienst selbst (Vorgabe an, `0` = nur über den Timer) |
+| `KONTOR_PROTOKOLL_STUNDEN` | so lange bleiben Einträge im Änderungsprotokoll mindestens rückgängig zu machen (Vorgabe 1); ältere Stände über die Sicherungspunkte |
 | `KONTOR_UPDATE_PRUEFEN` | nach neuen Releases suchen (ausgeliefert `1`) |
 | `KONTOR_UPDATE_AUTOMATISCH` | gefundene Releases selbst installieren (Vorgabe an; `0` = nur anzeigen) |
 | `KONTOR_UPDATE_INTERVALL_MINUTEN` | Abstand der Suche (5–43200, Vorgabe 5) |
+| `KONTOR_UPDATE_VERZEICHNIS` | Austausch mit dem Update-Dienst (ausgeliefert `/var/lib/kontor/update`) |
 
 ### Sicherheit und Betrieb
 
@@ -552,11 +647,12 @@ Reihenfolge der Kategorisierung neuer Bankumsätze: Kreditrate (Aufteilung in Zi
 → Split-Vorlage → Regel → Lernmodell → „Unkategorisiert“. Alles außer Vorlagen-Treffern bleibt als Vorschlag
 markiert, bis es bestätigt ist.
 
-Im Mock-Modus sind nur Mock-Plugins erlaubt, im Echtbetrieb keine; die Mock-Datenbank darf nicht die
-Echt-Datenbank sein. Unkonfigurierte echte Plugins (FinTS, IMAP) bauen keine Verbindung auf und melden bei Abrufen
-`PluginNichtVerfuegbar`; eine Synchronisation endet dann sauber als fehlgeschlagener Lauf. Die PIN steht nie in
-einer Umgebungsvariable oder der Datenbank: Sie wird in der Weboberfläche eingegeben (nur Arbeitsspeicher) oder von
-systemd verschlüsselt bereitgestellt (siehe [Installation, Schritt 4](#installation-als-systemd-dienst-im-proxmox-lxc-container)).
+Im Mock-Modus sind nur Mock-Plugins erlaubt, im Echtbetrieb keine; die Mock-Datenbank darf nicht die Echt-Datenbank
+sein. Unkonfigurierte echte Plugins (FinTS, IMAP) bauen keine Verbindung auf und melden bei Abrufen
+`PluginNichtVerfuegbar`; eine Synchronisation endet dann sauber als fehlgeschlagener Lauf. Die PIN steht nie in einer
+Umgebungsvariable oder der Datenbank: Sie wird in der Weboberfläche eingegeben (nur Arbeitsspeicher) oder von systemd
+verschlüsselt bereitgestellt (siehe [Installation, Schritt
+4](#installation-als-systemd-dienst-im-proxmox-lxc-container)).
 
 ### Konfiguration der echten Anbindungen
 
@@ -577,6 +673,8 @@ systemd verschlüsselt bereitgestellt (siehe [Installation, Schritt 4](#installa
 | `KONTOR_MAIL_INTERVALL_MINUTEN` | Abstand des automatischen Mail-Abrufs; nicht gesetzt = wie `KONTOR_SYNC_INTERVALL_MINUTEN`, `0` = aus |
 | `KONTOR_MAIL_ERSTABRUF_TAGE`, `KONTOR_MAIL_UEBERLAPPUNG_STUNDEN` | Zeitraum des ersten Abrufs (30 Tage) und Überlappung (24 h) |
 | `KONTOR_MAIL_NUR_KOEPFE` | zuerst nur Absender und Betreff spiegeln, den Inhalt nur für Mails bekannter Anbieter (Vorauswahl in [ANBIETER.md](ANBIETER.md)) und sonst beim Lesen oder Anhängen nachladen (Vorgabe aus, ausgeliefert an) |
+| `KONTOR_MAIL_BESTELLNUMMER` | Mails mit der Amazon-Bestellnummer einer Buchung an diese Buchung hängen (Vorgabe aus, ausgeliefert an) |
+| `KONTOR_MAIL_ABGLEICH`, `KONTOR_MAIL_ABGLEICH_FRIST_TAGE` | aus Bestell- und Zahlungsmails (Amazon, PayPal, eigene) erwartete Zahlungen anlegen und zuordnen (Vorgabe aus); Frist, bis eine ausbleibende gemeldet wird (Vorgabe 5 Tage) |
 | `KONTOR_BENACHRICHTIGUNG_PLUGIN` | `keins` (Vorgabe im Echtbetrieb), `mock` (Vorgabe im Mock-Modus), `ntfy` |
 | `KONTOR_NTFY_URL`, `KONTOR_NTFY_TOPIC` | ntfy-Server (Vorgabe `https://ntfy.sh`) und Thema (Pflicht bei `ntfy`) |
 | `KONTOR_ZUSTELLUNG_MAX_VERSUCHE`, `KONTOR_ZUSTELLUNG_WIEDERHOLUNG_MINUTEN` | Wiederholung nach Fehlschlag (10 Versuche, alle 5 Minuten) |
@@ -597,14 +695,18 @@ Single-Page-App ohne Build-Schritt, Framework und externe Ressourcen (ES-Module 
 
 ### Aufbau
 
-- **Kopf:** ☰ (nur Handy), Suche (Enter → `/suche?q=…`), ↻ Synchronisieren (bei TAN mit Link zur TAN-Seite, bei
-  fehlender/falscher PIN mit PIN-Dialog), ↶ Rückgängig, ↷ Wiederholen, ⌘ Befehlspalette, 🔔 Benachrichtigungen mit
-  Zahl der ungelesenen, rechts die Person, mit der du bestätigst. Im Mock-Modus steht darüber immer der gelbe
-  Mock-Hinweis.
+- **Kopf:** Menü (nur Handy), Suche (Enter → `/suche?q=…`), Datenschutzmodus (nur mit Anmeldung), Synchronisieren (bei
+  TAN mit Link zur TAN-Seite, bei fehlender/falscher PIN mit PIN-Dialog), Rückgängig, Wiederholen, Befehlspalette,
+  Benachrichtigungen mit Zahl der ungelesenen, rechts die Person, mit der du bestätigst. Im Mock-Modus steht darüber
+  immer der gelbe Mock-Hinweis.
 - **Navigation links,** in Gruppen: Buchhaltung (Finanzübersicht, Konten, Kategorien, Tags, Empfänger, Kredite),
-  Zahlungen (Was kommt noch?, Mail-Blatt), Auswertung (Berichte), Regeln (Regeln, Split-Vorlagen, Dubletten), Betrieb
-  (Import, Synchronisation, Änderungsprotokoll, Einstellungen, Konfiguration). Jede Ansicht öffnet sich als Tab und
-  hat eine eigene Adresse (Lesezeichen, Zurück/Vor, Neuladen), z. B. `/konten/5?von=2024-03-01&status=bestaetigt`.
+  Zahlungen (Was kommt noch?, mit eingerichtetem Postfach auch das Mail-Blatt), Auswertung (Berichte), Regeln (Regeln,
+  Split-Vorlagen, Dubletten), Betrieb (Import, Synchronisation, Änderungsprotokoll, Einstellungen, Konfiguration).
+  Jede Ansicht öffnet sich als Tab und hat eine eigene Adresse (Lesezeichen, Zurück/Vor, Neuladen), z. B.
+  `/konten/5?von=2024-03-01&status=bestaetigt`.
+- **Finanzübersicht:** Vermögen abzüglich Schulden mit Verlauf, der laufende Monat gegen den Vormonat, die nächsten
+  Zahlungen mit Hinweis auf einen drohenden Minusstand, Buchungen ohne Kategorie, alle Konten. Rechtsklick (am Handy
+  lange Berührung) auf einen Monat öffnet dessen Bericht oder die passenden Buchungen.
 - **Kontoansicht** (`/konten/<id>`): Filterleiste (Zeitraum, Betrag, Empfänger, Verwendungszweck, Freitext bzw.
   Ausdruck oder Baukasten, Kategorie mit Unterkategorien, Tag, Status; in der Adresse gespeichert), sortierbare
   Spalten, Spalte „Summe“ mit dem laufenden Stand. Die Gruppierung nach Datum ist hierarchisch: Jahr, Monat,
@@ -613,23 +715,27 @@ Single-Page-App ohne Build-Schritt, Framework und externe Ressourcen (ES-Module 
   Balken mit Eingang, Ausgang, Summe und Anzahl; „Alle zu“ und „Alle auf“ gelten für alle Ebenen. Dafür lädt das
   Blatt die ganze Filtermenge und zeichnet bei vielen Zeilen nur den sichtbaren Ausschnitt. Das Panel
   **Einzelheiten** zeigt die fokussierte Buchung (Vorschlag mit Begründung, Verwendungszweck, alle Splits, Tags,
+  Kommentare, Kette,
   Belege); es dockt rechts oder unten an, Rand ziehen oder Pfeiltasten ändert die Größe, ▾ klappt ein. Das Layout
   liegt im `localStorage` (`kontor.layout`), „Layout zurücksetzen“ unter Einstellungen → Allgemein.
 - **Mehrfachauswahl:** Klick, Strg/⌘+Klick (umschalten), Umschalt+Klick (Bereich), Strg+Umschalt+Klick (Bereich
-  hinzu); die Leiste unten setzt Kategorie, Tags, Status, nimmt Vorschläge an oder lehnt sie ab oder löscht.
-  Rechtsklick öffnet das Kontextmenü (Kategorie, Tags, Splitten, Als Dublette markieren, Vorschlag
-  annehmen/ablehnen, Verwendungszweck bearbeiten, Teilen, Löschen); auf Konten und Kategorien: Öffnen, Umbenennen,
-  Unterkonto, Verschieben nach…, Löschen.
+  hinzu); die Leiste unten setzt Kategorie, Tags, Status und Kommentar, splittet, verkettet, nimmt Vorschläge an
+  oder lehnt sie ab oder löscht. Rechtsklick öffnet das Kontextmenü mit allen Befehlen und ihren Tasten; auf Konten
+  und Kategorien: Öffnen, Umbenennen, Unterkonto, Verschieben nach…, Löschen.
+- **Ketten:** Zusammengehörige Buchungen, etwa Ausgabe und Erstattung, verbindet `y`. Nach Datum sortiert stehen sie
+  mit einer Klammer beieinander, samt offenem Rest.
 - **Inline-Bearbeitung:** Doppelklick auf Datum, Verwendungszweck oder Kategorie (F2 = Verwendungszweck); Enter, Tab
   oder Verlassen übernimmt, Esc bricht ab.
 - **Rückgängig:** Jede eigene Änderung (auch Import, Löschen, Drag and Drop, Jahresabgleich) ist ein Schritt auf dem
   Rückgängig-Stapel des Tabs; Strg+Z nimmt ihn über das Änderungsprotokoll zurück, Strg+Umschalt+Z/Strg+Y stellt ihn
-  wieder her. Die Seite Änderungsprotokoll bietet Rückgängig je Änderung. Ältere Stände erreichst du über die
+  wieder her. Die Seite Änderungsprotokoll bietet Rückgängig je Änderung; sie reicht nur kurz zurück (Vorgabe eine
+  Stunde, sobald ein geprüfter Sicherungspunkt den Stand enthält). Ältere Stände erreichst du über die
   [Sicherungspunkte](#datensicherung-im-betrieb).
 - **Kategorien:** Baum mit Ausgaben/Einnahmen und den Beträgen je Kategorie; Kategorie auf eine andere ziehen =
   Unterkategorie, auf die Gruppenüberschrift = oberste Ebene.
 - **Berichte** (`/berichte`, ein Tab): oben wählt man die Berichtsart, die Adresse merkt sie sich (`?art=…`).
-  - *Einnahmen und Ausgaben:* Kontostandsverlauf und Summen je Kategorie für einen freien Zeitraum.
+  - *Einnahmen und Ausgaben:* Summen und Kategorien für einen freien Zeitraum, mit Vergleich zum Zeitraum davor; Export
+    als CSV und PDF.
   - *Monat:* Ausgaben eines Monats ohne Kategorien – Verlauf gegen Vormonat und Schnitt mit Hochrechnung, fest und
     variabel, größte Buchungen, Empfänger, Größenklassen, Auffälligkeiten, Kalender, Kontostand.
   - *Jahr:* zwölf Monate mit Vorjahr, Jahresraster, aufgelaufene Ausgaben, größte Buchungen und Empfänger.
@@ -637,17 +743,25 @@ Single-Page-App ohne Build-Schritt, Framework und externe Ressourcen (ES-Module 
   - *Empfänger:* Rangliste; je Empfänger Monate, einzelne Beträge, Jahre, Kategorien, Buchungen.
   - *Tags:* Übersicht, Einzelauswertung und Vergleich von zwei bis vier Tags; Tags am Empfänger zählen mit.
   - *Verträge und Abos:* erkannte wiederkehrende Zahlungen mit Jahreskosten und Preisänderungen.
-  - *Geldfluss:* Flussbild von den Einnahmequellen zu den Ausgabenblöcken, je Monat oder Jahr.
+  - *Geldfluss:* Flussbild von den Einnahmequellen zu Ausgaben, Tilgung und Sparkonten, je Monat oder Jahr.
+  - *Kontostand:* Verlauf der Kontostände für einen freien Zeitraum.
   - *Vorschau:* erwarteter Kontostand der nächsten 30, 60 oder 90 Tage.
+  - *Prognose:* Kontostand als Fächer aus 500 Simulationen, mit dem Risiko, unter eine Schwelle zu fallen, und der
+    Hochrechnung des Jahres.
+  - *Trends:* Trends, Strukturbrüche und auffällige Monate je Kategorie.
+  - *Muster:* Konsumquote, Sparquote, Zahltag-Effekt, Wochentage und Konzentration der Ausgaben.
+  - *Preise und Laufzeiten:* persönliche Teuerung deiner Verträge und wie lange sie laufen.
   - *Vermögen:* Guthaben, Schulden, Nettovermögen und Sparquote über die Zeit.
   - *Datenqualität:* Anteil kategorisierter Buchungen, fehlende Empfänger, offene Verdachte, Abstimmungen.
 
-  Zeilen, Balken, Tage und Monate öffnen die Einzelbuchungen oder den passenden Bericht.
-- **Weitere Seiten:** Kredite mit Tilgungsplan und Jahresabgleich (Prüfen, dann Buchen), Export der Buchungsliste
-  als CSV/PDF, Import (KMyMoney/GnuCash), Einstellungen (Allgemein, Bank, Mail, Benachrichtigungen, Sicherheit, Daten
-  und Sicherung; mit Suche), Empfänger, Regeln, Lernmodell, Split-Vorlagen, Dubletten, Synchronisation (Läufe,
-  Bankkonten, Mock-Uhr), Benachrichtigungen, Suche, TAN-Seite (`/tan/<id>`: QR-Code, „QR-Code speichern“, „Teilen“
-  wo der Browser Dateien teilen kann, TAN-Eingabe), Postfach (`/mail/postfaecher/<id>`: Zugang und Ordner).
+  Mit `p` markierte Sonderposten lassen die Ausgabenberichte aus, außer du blendest sie ein. Zeilen, Balken, Tage und
+  Monate öffnen die Einzelbuchungen oder den passenden Bericht.
+- **Weitere Seiten:** Kredite mit Tilgungsplan, Sondertilgungen und Jahresabgleich (Prüfen, dann Buchen), Export der
+  Buchungsliste als CSV/PDF, Import (KMyMoney, GnuCash, ALF-BanCo, PayPal, Smartbroker+), Sicherungspunkte,
+  Einstellungen (Allgemein, Bank, Mail, Benachrichtigungen, Sicherheit, Daten und Sicherung; mit Suche), Empfänger,
+  Regeln, Lernmodell, Split-Vorlagen, Dubletten, Synchronisation (Läufe, Bankkonten, Mock-Uhr), Benachrichtigungen,
+  Suche, TAN-Seite (`/tan/<id>`: QR-Code, „QR-Code speichern“, „Teilen“ wo der Browser Dateien teilen kann,
+  TAN-Eingabe), Postfach (`/mail/postfaecher/<id>`: Zugang und Ordner).
 
 ### Tastaturkürzel
 
@@ -664,19 +778,29 @@ Single-Page-App ohne Build-Schritt, Framework und externe Ressourcen (ES-Module 
 | ↑ ↓ bzw. `u` `d`, mit Umschalt bzw. `U` `D` | Buchung wählen, Bereich markieren |
 | Leertaste, Strg+A, Enter | Buchung zur Auswahl hinzu/weg, alle wählen, Einzelheiten |
 | `k` `t` `s` `b` | Kategorie, Tags, Status, bestätigen (markierte Buchungen) |
+| `c` / `y` / `p` | Kommentar, verketten, Sonderposten |
 | `a` / `A` | Vorschlag annehmen / ablehnen |
 | F2, Entf | Verwendungszweck bearbeiten, Auswahl löschen (Rückfrage) |
-| `m` / `l` / `i` | Dokument anhängen, aus Paperless wählen, Dokumente ansehen |
+| `m` / `l` / `L` / `i` | Dokument anhängen, aus Paperless wählen, mit Paperless abgleichen, Dokumente ansehen |
+| `r` / `z` | Erstattung erwarten, teilen |
 | `o`, Umschalt+F10, Kontextmenü-Taste | Kontextmenü mit allen Befehlen und ihren Tasten |
 
-Die vollständige Belegung steht in `spec/api/oberflaeche.md` (Abschnitt 46).
+Die vollständige Belegung steht in `spec/api/oberflaeche.md` (Abschnitte 46 und 76).
 
 ### Handy
 
-Unter 768 px Breite: Navigation über ☰, kompakte Buchungsliste (Tippen zeigt die Einzelheiten), **lange Berührung**
-= Kontextmenü, **nach rechts wischen** = Buchung zur Auswahl hinzufügen/entfernen (danach schaltet Tippen um),
-**nach links wischen** = Kategorie wählen; Kategorien verschieben über „Verschieben nach…“ im Menü der langen
-Berührung. Rückgängig über ↶ im Kopf oder in der Erfolgsmeldung.
+Unter 768 px Breite: Navigation über den Menüknopf, kompakte Buchungsliste. Gesten auf einer Buchung:
+
+| Geste | Wirkung |
+| --- | --- |
+| tippen | Zeile markieren |
+| doppelt tippen | Einzelheiten |
+| lange berühren | Kontextmenü, darin auch „Mehrfachauswahl“ |
+| nach rechts wischen | bestätigen; die Zeile bietet kurz „Rückgängig“ an |
+| nach links wischen | Kategorie wählen |
+
+Kategorien verschiebst du über „Verschieben nach…“ im Menü der langen Berührung. Rückgängig geht über den Pfeil im Kopf.
+Neue Buchungen von Hand erfasst du am Rechner.
 
 ### Design und Installation als App (PWA)
 
@@ -698,7 +822,7 @@ python -m pytest tests/core     # Core-Tests der Entwicklungsschleife (unter 30 
 
 Die Gesamttests (eigene Tests in `tests/`, Gesamtsuite in `gesamt-tests/`) laufen in der CI bei jedem Push auf main;
 ist alles grün, veröffentlicht die CI ein neues Release. Aufbau, Aufrufe und Zeitbudgets:
-[tests/README.md](tests/README.md). Die Bilder dieser Seite erzeugt
+[tests/README.md](tests/README.md). Die Spezifikation liegt in [spec/](spec/README.md). Die Bilder dieser Seite erzeugt
 [`docs/screenshots/erzeugen.py`](docs/screenshots/erzeugen.py) neu.
 
 ### Python-Schnittstelle (Auszug)

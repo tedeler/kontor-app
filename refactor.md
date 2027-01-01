@@ -21,7 +21,7 @@ uvx radon cc -s -n D src
 uvx mypy --ignore-missing-imports src | tail -1
 # Umfang
 find src -name '*.py' | xargs wc -l | tail -1
-wc -l src/kontor/web/static/app.js
+cat src/kontor/web/oeffentlich/app/*.js | wc -l
 ```
 
 Danach Stichproben in den auffälligsten Funktionen lesen und die Bewertung

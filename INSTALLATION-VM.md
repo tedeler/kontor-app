@@ -177,19 +177,20 @@ set -a; . /etc/kontor/kontor.env; set +a; sudo -u kontor -E /opt/kontor/venv/bin
 
 - **Import:** KMyMoney-, GnuCash- oder ALF-BanCo-Datei in der Oberfläche unter **Import** hochladen.
 - **Bankzugang:** Einstellungen → Bank, siehe README, „Bankzugang (FinTS) einrichten“.
+- **Belege:** Paperless-ngx unter Einstellungen → Daten und Sicherung verbinden (README, „Belege in Paperless-ngx“).
 - **Gmail über OAuth:** `KONTOR_OAUTH_REDIRECT_URI=https://kontor.<tailnet>.ts.net/oauth2/rueckruf` setzen und
   in der Google-Konsole eintragen (HTTPS.md, „Was sich im Betrieb ändert“).
 - **Handy:** Tailscale-App installieren, im selben Tailnet anmelden, die https-Adresse öffnen und als App
-  „Zum Home-Bildschirm“ hinzufügen.
+  „Zum Home-Bildschirm“ hinzufügen. Eine Sperr-PIN für das Gerät gibt es unter Einstellungen → Sicherheit.
 
 ## 10. Betrieb
 
 | Aufgabe | So geht es |
 | --- | --- |
-| Kontor-Update | About-Dialog → „Aktualisieren“ (README, „Updates“) |
+| Kontor-Update | von selbst: Kontor sucht alle 5 Minuten, installiert neue Versionen und kehrt zur vorigen zurück, wenn eine nicht startet. Von Hand mit `KONTOR_UPDATE_AUTOMATISCH=0` über den About-Dialog → „Aktualisieren“ (README, „Updates“) |
 | Debian-Updates | automatisch über `unattended-upgrades`; gelegentlich `apt full-upgrade` und Neustart |
 | Tailscale-Update | kommt mit den Debian-Updates (Paketquelle von Tailscale) |
-| Stündliche Sicherungspunkte | `kontor-sicherung.timer` nach `/var/lib/kontor/sicherungen`; Verzeichnis zusätzlich außerhalb der VM ablegen (README, „Datensicherung im Betrieb“) |
+| Stündliche Sicherungspunkte | `kontor-sicherung.timer` nach `/var/lib/kontor/sicherungen`; zusätzlich auf ein NAS spiegeln (Seite Sicherungspunkte) oder das Verzeichnis außerhalb der VM ablegen (README, „Datensicherung im Betrieb“) |
 | Sicherung der ganzen VM | Proxmox-Backup bzw. -Snapshot; mit dem Gast-Agenten wird das Dateisystem dabei kurz eingefroren |
 | Testinstanz | `kontor-test start <branch>`, Adresse `https://kontor.<tailnet>.ts.net:8443` ([TESTINSTANZ.md](TESTINSTANZ.md)) |
 | Protokoll | `journalctl -u kontor -f` |
