@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import random
 
+from kontor import buch, db
 from kontor.config import KontorConfig
 from kontor.plugins.paperless import PaperlessHttp
 
-from .core.paypal_hilfen import ICH, Auszug
+from .core.paypal_hilfen import ICH, Auszug, code
 from .core.test_paypal import _ablegen, _buchungen, _einlesen, _gegen, _konto, _lastschrift, _mit, _ok, _saldo, c  # noqa: F401 (Fixture)
 from .test_paperless_eigen import TOKEN, Attrappe
 
@@ -196,12 +197,36 @@ def test_fremdwaehrung_zaehlt_mit_dem_betrag_in_euro(c):
     assert _gegen(b, _konto(c)) == {c.kat["Technik"]: 950} and _mit(c, 13)["id"] == alt
 
 
-def test_regeln_gelten_fuer_zahlungen_ohne_lastschrift(c):
-    _ok(c.post("/api/regeln", json={"name": "Musik", "kategorie_id": c.kat["Technik"], "aktiv": True, "prioritaet": 1,
-                                    "bedingungen": [{"feld": "empfaenger", "operator": "enthaelt", "wert": "Musikdienst"}]}), 201)
-    _einlesen(c, _ablegen(c, Auszug(5000).zeile(10, "2026-03-03", "T0003", -999, "Musikdienst AB")))
-    b = _mit(c, 10)
-    assert b["kategorie_id"] == c.kat["Technik"] and b["status"] == "vorlaeufig"
+def test_ersatzbuchungen_aus_version_1_30_verschwinden(c):
+    """Bis D-375 stand ein Einzug ohne Bankbuchung als Buchung gegen „Unkategorisiert“ im Konto."""
+    pid = _ablegen(c, Auszug().kauf(10, "2026-03-03", 1000, "Laden GmbH"))
+    _einlesen(c, pid)
+    with db.verbinden(c.app.state.config.datenbank) as con:
+        bid = buch.buchung_einfuegen(con, "2026-03-03", None, "PayPal: Einzug vom Bankkonto", "importiert", [
+            {"konto_id": _konto(c), "betrag": 1000}, {"konto_id": buch.unkategorisiert_id(con), "betrag": -1000}], (), [f"paypal:{code(11)}"])
+        con.commit()
+    e = _einlesen(c, pid)
+    assert [o["grund"] for o in e["offen"]] == ["keine"] and bid not in {b["id"] for b in _buchungen(c)}
+    assert e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": -1000}
+
+
+def test_paypal_bankbuchungen_ohne_gegenstueck_werden_genannt(c):
+    """Sie bleiben, wie sie sind: Vielleicht gehören sie zu einem PayPal-Konto, dessen Auszug fehlt."""
+    fremd = _lastschrift(c, "2026-03-15", -7777, {c.kat["Kleidung"]: 7777})
+    _lastschrift(c, "2026-05-15", -8888, {c.kat["Kleidung"]: 8888})   # nach dem Ende des Auszugs
+    a = Auszug(9000).zeile(10, "2026-03-01", "T0003", -100, "A").zeile(20, "2026-04-01", "T0003", -100, "B")
+    e = _einlesen(c, _ablegen(c, a))
+    assert [(x["buchung_id"], x["datum"], x["betrag"]) for x in e["bank_uebrig"]] == [(fremd, "2026-03-15", -7777)]
+    assert _gegen(_ok(c.get(f"/api/buchungen/{fremd}"))) == {c.giro: -7777, c.kat["Kleidung"]: 7777}
+
+
+def test_gleiche_zahlung_in_zwei_konten_bleibt_offen(c):
+    alt = _lastschrift(c, "2026-03-05", -1000, {c.kat["Kleidung"]: 1000})
+    a = _ablegen(c, Auszug().kauf(10, "2026-03-03", 1000, "Laden GmbH"))
+    b = _ablegen(c, Auszug(0, "du@example.invalid").kauf(20, "2026-03-03", 1000, "Laden GmbH"))
+    e = _einlesen(c, a, b, konten=[{"adresse": ICH, "name": "A"}, {"adresse": "du@example.invalid", "name": "B"}])
+    assert [o["grund"] for o in e["offen"]] == ["mehrere"] * 2 and [x["buchung_id"] for x in e["bank_uebrig"]] == []
+    assert _gegen(_ok(c.get(f"/api/buchungen/{alt}"))) == {c.giro: -1000, c.kat["Kleidung"]: 1000}
 
 
 def test_ungueltige_datei_und_fehlende_verbindung(c):
