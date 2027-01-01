@@ -101,7 +101,7 @@ Gut zu wissen:
 
 - Die Demo ist auf den Tag des Aufbaus bezogen. Liegt er länger zurück, vorher
   `kontor-test neu`.
-- Bestätigungen tragen die Tags der beiden Personen, die die Anwendung kennt.
+- Bestätigungen tragen die Tags der beiden erfundenen Personen Anna und Ben.
 - Alles ist erfunden: Namen, Beträge, Bestellnummern; die IBANs sind Test-IBANs
   mit Bankleitzahl 00000000, Mailadressen liegen unter `example.invalid`.
 - Die Demo-Einstellungen stehen in `/etc/kontor/kontor-test-demo.env` und einem

@@ -98,7 +98,14 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `src/kontor/ausgleich.py` | Feature ausgleich-aufraeumen (D-280, kontostand.md 5): Ausgleichsbuchungen des Saldoabgleichs, die sich innerhalb von sieben Tagen aufheben – `gegenstueck` (beim Abruf), `aufraeumen`/`altbestand_aufraeumen`, `paare`, `zusammenfuehren`, `getrennt_lassen` (Betriebszustand in `meta`); Fenster `ausgleichDialog` in `app/haupt.js` |
 | `src/kontor/kompression.py` | D-255: zlib für Mail-Dokumente und Rohfassungen im Mail-Spiegel (`packen`, `entpacken`; Verfahren `zlib`, `''`, `NULL` = Altbestand) |
 | `src/kontor/datenschutz.py` | Feature datenschutz-modus (D-367): Positivliste, Prüfung und Schwärzung im Datenschutzmodus, angewandt in `endpunkt` (`app.py`); Zustand in `geraetesperre.py` |
-| `src/kontor/db.py` | SQLite-Schema (Version 24; `mails_packen` und `verkleinern` beim Start, D-255), WAL, Migration früherer Versionen ohne Datenverlust, Verbindungen, `checkpoint` |
+| `src/kontor/geraetesperre.py` | D-345: Sperr-PIN je Gerät, Zustand des Datenschutzmodus (D-367) |
+| `src/kontor/dokumente.py` | Feature dokumente (D-123): Dokumente an Buchungen, Inhalte nach SHA-256; Verweise auf Paperless siehe `paperless.py` |
+| `src/kontor/erwartung.py`, `erstattung.py`, `abgleich.py` | erwartete und geplante Zahlungen (D-128, D-238), Erstattungen (D-359) und ihre Zuordnung nach jedem Abruf; Seite `app/erwartet.js` |
+| `src/kontor/lernregeln.py`, `lernerklaerung.py` | automatisch angelegte Regeln und ihre Prüfung (D-179, D-308); Begründung der Vorschläge (D-183) |
+| `src/kontor/sonderposten.py`, `verdacht.py`, `verschieben.py` | Sonderposten in Berichten (D-300); Label „Verdächtig“ (D-157); Buchungen auf ein anderes Konto verschieben (D-110) |
+| `src/kontor/aktualisierung.py` | Suche nach Releases, Update-Dienst und Rückfall (D-107, D-365) |
+| `src/kontor/config_anzeige.py`, `text.py`, `mock_lerndaten.py` | Seite „Konfiguration“ (D-235); Textvergleiche und IBAN-Regeln; Lerndaten des Mock-Modus (D-181) |
+| `src/kontor/db.py` | SQLite-Schema (Version `SCHEMA_VERSION`; `mails_packen` und `verkleinern` beim Start, D-255), WAL, Migration früherer Versionen ohne Datenverlust, Verbindungen, `checkpoint` |
 | `src/kontor/geheimnisse.py` | M6: verschlüsselter Geheimnisspeicher (AES-256-GCM, Schlüssel aus systemd-creds oder Schlüsseldatei), `verwaiste_entfernen` |
 | `src/kontor/mail.py` | M6: Postfächer (Buchbestand), Betriebszustand, OAuth2 mit PKCE, `zugang` (Token-Erneuerung, Ablauf, Widerruf), paralleler Abruf, Spiegel |
 | `src/kontor/zustellung.py` | M6: Zustellung der Benachrichtigungen über das Benachrichtigungs-Plugin (erster Versuch, Wiederholung, Status) |

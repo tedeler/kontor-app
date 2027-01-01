@@ -70,11 +70,37 @@ E = `spec/api/entscheidungen.md`.
 | M27 (spezifiziert, getestet) | Label „Verdächtig“, Empfänger-Tags (Personen), Filter, Dubletten anlegen und vorschlagen, Mail-Liste mit Stand, Statistik (experimentell) | M3, M7, M9, M12, M20, M25 |
 | M28 (spezifiziert, getestet) | Oberfläche aus `feature/sammel`: Person, Navigation in Gruppen, Mail-Blatt, Statistik, Gruppierung, Ausschnitt, Stifte, Kürzel; wiederkehrende Buchungen aus der Bedienung entfernt | M8, M17, M26, M27 |
 | M29 (spezifiziert, getestet) | Bankabruf über FinTS/camt (camt-Version der Bank, Kontenliste aus den SEPA-Kontoverbindungen, TAN bei der Anmeldung), Bankzugang über REST und Oberfläche, Diagnoseprotokoll, Übergang alter Bank-Kennungen; ersetzt M10 | M2, M3, M6, M7, M8, M9, M11, M23 |
+| M30 (spezifiziert, getestet) | Kontor-Ausdrücke, Filter im Kontoblatt, Regeleditor und Regel-Tags | M2, M3, M8, M9, M11, M12, M17, M19, M27, M28 |
+| M31 (spezifiziert, getestet) | Lernmodell-Transparenz, automatische Regeln, Monatsbericht und weitere Berichte, Testinstanz, Einstellungen in Bereichen | M4, M5, M8, M9, M13, M18, M20, M25, M27–M30 |
+| M32 (spezifiziert, getestet) | Kontonamen, Tags, Mail-Blatt, Anbieter-Beschreibungen, geplante Zahlungen, HTTPS | M3, M4, M8, M9, M18–M20, M27, M28, M30, M31 |
 
 Reihenfolge der Umsetzung: M1, M2, M3, M4, **M9**, M5, **M10**, M6, M7, M8.
 M9 wurde später aufgenommen und deshalb hinten nummeriert (E-085); ebenso
 M10, das auf Wunsch des Anwenders vor M6 umgesetzt werden sollte (E-152) und
 mit M29 entfallen ist (E-259).
+
+### Features nach M32
+
+Seit dem Testumbau (D-253) gibt es keine Meilensteine mehr, sondern Features mit eigenem Eintrag in
+`../ENTSCHEIDUNGEN.md`. Die wichtigsten:
+
+| Thema | Einträge | Spezifikation |
+| --- | --- | --- |
+| Umbuchung von Hand, Kopfabruf, Mails komprimiert | D-242, D-243, D-255 | `api/buchhaltungspflege.md`, `api/mail.md` |
+| Demodaten für Testinstanz und Ausprobieren | D-285, D-286 | `api/betrieb.md` 11 |
+| Tastaturbedienung | D-287, D-292, D-298, D-370 | `api/oberflaeche.md` 46, 76 |
+| Gesten am Handy | D-278, D-281 bis D-283 | `api/oberflaeche.md` 43 |
+| Regeln: Gruppen und Prüfung | D-295, D-308 | `api/kategorisierung.md` |
+| Sonderposten, Nachweis als PDF, Beträge je Kategorie | D-300, D-303, D-311 | `api/berichte.md` 7 bis 9 |
+| Sicherungspunkte, Share, Skript zum Herstellen | D-302, D-341, D-343, D-348 | `api/sicherungspunkte.md` |
+| Berichte mit statistischen Verfahren | D-338 bis D-340 | `api/berichte.md` 3a, 6.4 |
+| Sperr-PIN je Gerät, Datenschutzmodus | D-345, D-351, D-367 | `api/geraetesperre.md`, `api/datenschutz.md` |
+| Kommentare, Ketten | D-354, D-377 | `api/datenmodell.md` 24, 25 |
+| Paperless-ngx und Abgleich nach Regelwerk | D-357, D-368, D-380, D-382, D-383 | `api/paperless.md` |
+| Kredite bearbeiten, Erstattungen | D-358 bis D-360 | `api/kredite.md`, `api/erwartungen.md` 16, 17 |
+| Startseite und Gestaltung | D-362 bis D-364, D-366 | `api/oberflaeche.md` 70 bis 73 |
+| Automatische Aktualisierung mit Rückfall | D-365 | `api/version.md` 8 |
+| PayPal-Konto, Kontoumsätze von Smartbroker+ | D-372, D-375, D-378, D-381 | `api/paypal.md`, `api/kontoumsaetze.md` |
 
 ## M1 – Import und Buchungsliste (erledigt)
 

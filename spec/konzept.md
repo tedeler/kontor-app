@@ -1,5 +1,21 @@
 # Konzept: Persönliche Finanz-Web-App
 
+> **Stand 2027-01-01.** Dieses Dokument ist das ursprüngliche Fachkonzept; verbindlich im Einzelnen sind `api/` und
+> `../ENTSCHEIDUNGEN.md`. Davon weicht die Anwendung heute ab:
+>
+> | Abschnitt | Heute |
+> | --- | --- |
+> | 3 Bankanbindung AqBanking | FinTS mit camt, AqBanking ist entfallen (D-201) |
+> | 4, 15 Belege später | Dokumente an Buchungen (D-123), abgelegt in Paperless-ngx (D-357), Abgleich nach Regelwerk (D-380) |
+> | 5 „Wiederkehrende Buchungen“ in der Navigation | Bericht „Verträge und Abos“ und Seite „Was kommt noch?“ |
+> | 11 Berichte | 16 Berichtsarten (`api/berichte.md`) |
+> | 12 Import | dazu ALF-BanCo, PayPal (D-372) und Smartbroker+ (D-381) |
+> | 13 nur OAuth2 | auch Gmail mit App-Passwort (`api/geheimnisschutz.md`) |
+> | 14 Standardkategorie je Empfänger | entfallen (D-219) |
+> | 14 Änderungsprotokoll | wird gekürzt; ältere Stände über Sicherungspunkte (D-302) |
+> | 15 Anbindung an Amazon und PayPal | Mails mit Bestellnummer (D-208), PayPal-Konto aus CSV (D-372); keine direkte Anbindung |
+> | 16 keine Kontostandsprognose | Vorschau (D-217) und Prognose (D-340) |
+
 ## 1. Ziel
 
 Eine schlanke, selbst gehostete Web-Anwendung zur Verwaltung privater Finanzen, angelehnt an KMyMoney und GnuCash, aber mit deutlich reduziertem Funktionsumfang. Sie läuft dauerhaft im Hintergrund, synchronisiert Konten automatisch, kategorisiert Buchungen selbstständig und benachrichtigt bei Auffälligkeiten. Der Zugriff erfolgt über den Webbrowser.
