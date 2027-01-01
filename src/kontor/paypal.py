@@ -3,8 +3,9 @@
 Gelesen wird der Aktivitätenbericht von PayPal. Zu welchem PayPal-Konto er gehört, sagt die eigene E-Mail-Adresse darin; die
 Adressen stehen in der Kennung des Kontos (``KONTO`` + Adressen). Jede Zahlung wird eine Buchung auf diesem Konto, erkannt an
 ``paypal:<Transaktionscode>``. Einzüge vom Bankkonto und Abbuchungen dorthin gehören zu einer Buchung des Girokontos: Diese wird
-zur Umbuchung, und was an ihr hing, geht auf die Zahlung über. Zugeordnet wird nur, was eindeutig ist; alles andere wartet auf
-„Unkategorisiert“. Der Stand eines Auszugs wird immer aus dem Buchbestand abgeleitet.
+zur Umbuchung und gleicht die Zahlung aus; übrig bleibt der PayPal-Stand (D-375). Was an ihr hing, geht auf die Zahlung über.
+Fehlt die Bankbuchung, entsteht keine Ersatzbuchung. Kategorien vergibt das Einlesen nie selbst. Der Stand eines Auszugs wird
+immer aus dem Buchbestand abgeleitet.
 
 Fehlertexte nennen nie Werte aus der Datei, nur Spalten und Zeilennummern.
 """
@@ -16,11 +17,12 @@ import datetime as dt
 import io
 import json
 import re
+import sqlite3
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from . import anbieter, buch, kontonamen, lernmodell, pflege, protokoll, regeln
+from . import anbieter, buch, kontonamen, pflege, protokoll
 from .buch import BESTAND
 from .validierung import ApiFehler
 
@@ -251,7 +253,7 @@ def _unkategorisiert(con) -> int | None:
 
 
 def _wartende(con, gebucht: dict[str, int], codes: Iterable[str]) -> dict[str, int]:
-    """Einzüge und Abbuchungen, deren Bankbuchung noch fehlt: Code → Buchung auf „Unkategorisiert“."""
+    """Ersatzbuchungen gegen „Unkategorisiert“ für fehlende Bankbuchungen, wie Version 1.30 sie anlegte (vor D-375)."""
     unk = _unkategorisiert(con)
     offen = {c: gebucht[c] for c in codes if c in gebucht}
     je = {b["id"]: b for b in buch.buchungen_laden(con, sorted(set(offen.values())))}
@@ -271,11 +273,12 @@ def auszug_sicht(con, datei: dict) -> dict:
         return {**aus, "hinweis": str(f)}
     gebucht = _gebuchte(con, [b.code for b in a.bewegungen])
     plan = _planen(a.bewegungen, gebucht.__contains__)
-    codes = [*plan.zahlungen, *plan.bank]
+    wartend = _wartende(con, gebucht, plan.bank)
+    codes = list(plan.zahlungen or plan.bank)   # ob eine Bankbuchung fehlt, sagt „offen“
     fehlen = sum(c not in gebucht for c in codes)
+    stand = "eingelesen" if not fehlen else "neu" if fehlen == len(codes) else "teilweise"
     return {**aus, "von": a.von, "bis": a.bis, "zahlungen": len(plan.zahlungen), "neu": sum(c not in gebucht for c in plan.zahlungen),
-            "offen": len(_wartende(con, gebucht, plan.bank)),
-            "stand": "eingelesen" if not fehlen else "neu" if fehlen == len(codes) else "teilweise",
+            "offen": 0 if stand == "neu" else sum(c not in gebucht or c in wartend for c in plan.bank), "stand": stand,
             "hinweis": _luecken_text(a.luecken), "adresse": a.adresse, "konto_id": _je_adresse(con).get(a.adresse)}
 
 
@@ -294,7 +297,7 @@ class _Bankbuchung:
     text: str
 
 
-def _bankbuchungen(con, betraege: set[int], von: dt.date, bis: dt.date) -> list[_Bankbuchung]:
+def _bankbuchungen(con, von: dt.date, bis: dt.date) -> list[_Bankbuchung]:
     """Buchungen mit PayPal, die noch keine Umbuchung sind: genau ein Split auf einem Bestandskonto, keine Kreditrate."""
     ids: dict[int, _Bankbuchung] = {}
     for r in con.execute(
@@ -305,16 +308,36 @@ def _bankbuchungen(con, betraege: set[int], von: dt.date, bis: dt.date) -> list[
             f" WHERE k.art IN ({buch._platzhalter(len(BESTAND))}) AND COALESCE(k.extern_id, '') NOT LIKE 'paypal:konto:%'"
             " AND b.datum BETWEEN ? AND ? AND b.id NOT IN (SELECT buchung_id FROM kredit_zuordnung) ORDER BY b.datum, b.id",
             (*BESTAND, von.isoformat(), bis.isoformat())):
-        if r["betrag"] in betraege:
-            text = " ".join(str(r[s] or "") for s in ("name", "verwendungszweck", "empfaenger", "bankzweck", "extern_id"))
-            if r["id"] in ids:
-                ids[r["id"]].text += " " + text
-            else:
-                ids[r["id"]] = _Bankbuchung(r["id"], dt.date.fromisoformat(r["datum"]), r["betrag"], text)
+        text = " ".join(str(r[s] or "") for s in ("name", "verwendungszweck", "empfaenger", "bankzweck", "extern_id"))
+        if r["id"] in ids:
+            ids[r["id"]].text += " " + text
+        else:
+            ids[r["id"]] = _Bankbuchung(r["id"], dt.date.fromisoformat(r["datum"]), r["betrag"], text)
     treffer = {i: k for i, k in ids.items() if _BANKTEXT.search(k.text.casefold())}
     art_von = buch.kontoarten(con)
     return [treffer[b["id"]] for b in buch.buchungen_laden(con, list(treffer), art_von=art_von)
             if sum(art_von[s["konto_id"]] in BESTAND for s in b["splits"]) == 1]
+
+
+def _von_hand_umgebucht(con, bank: list[Bewegung], konto_von: dict[str, int]) -> dict[str, int]:
+    """Bankbuchungen, die der Anwender schon auf das PayPal-Konto gebucht hat (D-242): Code → Buchung. Sie brauchen nur die Kennung."""
+    je: dict[tuple[int, int], list[sqlite3.Row]] = defaultdict(list)
+    for r in con.execute(
+            "SELECT b.id, b.datum, s.konto_id, s.betrag FROM buchung b JOIN split s ON s.buchung_id = b.id JOIN konto k ON k.id = s.konto_id"
+            " WHERE k.extern_id LIKE 'paypal:konto:%' AND b.id NOT IN (SELECT buchung_id FROM buchung_extern WHERE extern_id LIKE 'paypal:%')"
+            " AND EXISTS (SELECT 1 FROM split t JOIN konto l ON l.id = t.konto_id WHERE t.buchung_id = b.id AND t.konto_id <> s.konto_id"
+            f" AND l.art IN ({buch._platzhalter(len(BESTAND))})) ORDER BY b.datum, b.id", tuple(BESTAND)):
+        je[r["konto_id"], r["betrag"]].append(r)
+    paare = {}
+    for b in bank:
+        liste = je[konto_von[b.code], b.betrag]
+        tag = dt.date.fromisoformat(b.datum)
+        for r in liste:
+            if -TAGE_VOR <= (dt.date.fromisoformat(r["datum"]) - tag).days <= TAGE_REFERENZ:
+                paare[b.code] = r["id"]
+                liste.remove(r)
+                break
+    return paare
 
 
 def _abstand(b: Bewegung, k: _Bankbuchung) -> int:
@@ -334,10 +357,10 @@ def _ueber_referenz(bank: list[Bewegung], kandidaten: list[_Bankbuchung]) -> lis
 
 
 def _zuordnen(bank: list[Bewegung], namen: dict[str, tuple[int, str]], kandidaten: list[_Bankbuchung],
-              mehrere_konten: bool) -> tuple[dict[str, int], dict[str, str]]:
-    """Code → Bankbuchung, dazu der Grund für alles, was offen bleibt. Erst Bankreferenz, dann Betrag, Zeitfenster und Händler,
-    dann Betrag und Zeitfenster – jeweils nur, wenn es auf beiden Seiten genau eine Möglichkeit gibt. ``namen``: PayPal-Konto und
-    Händler. Bei mehreren PayPal-Konten genügt der Betrag nur, wenn es keinen Händler gibt: Die Bankbuchung kann zum anderen gehören."""
+              mehrere_konten: bool) -> tuple[dict[str, int], dict[str, str], set[str]]:
+    """Code → Bankbuchung, der Grund für alles, was offen bleibt, und die Codes, bei denen mehrere gepasst hätten. Erst Bankreferenz,
+    dann Betrag, Zeitfenster und Händler, dann Betrag und Zeitfenster, zuerst das Eindeutige. ``namen``: PayPal-Konto und Händler.
+    Bei mehreren PayPal-Konten genügt der Betrag nur, wenn es keinen Händler gibt: Die Bankbuchung kann zum anderen gehören."""
     paare: dict[str, int] = {}
     offen = {b.code: b for b in bank}
     frei = {k.id: k for k in kandidaten}
@@ -369,7 +392,38 @@ def _zuordnen(bank: list[Bewegung], namen: dict[str, tuple[int, str]], kandidate
                 weiter = _gleiche(hin, her, namen, verbinden)
             if weiter:
                 break
-    return paare, {c: _grund([i for i in moeglich[c] if i in frei], mit_namen[c], nur_betrag[c]) for c in offen}
+    eindeutig = set(paare)
+    for kanten in (mit_namen, nur_betrag):
+        _der_reihe_nach(kanten, offen, frei, namen, verbinden)
+    return paare, {c: _grund([i for i in moeglich[c] if i in frei], mit_namen[c], nur_betrag[c]) for c in offen}, set(paare) - eindeutig
+
+
+def _der_reihe_nach(kanten: dict[str, list[int]], offen: dict[str, Bewegung], frei: dict[int, _Bankbuchung],
+                    namen: dict[str, tuple[int, str]], verbinden: Callable) -> None:
+    """Für den Kontostand ist gleich, welche von mehreren passenden Bankbuchungen zu welcher Zahlung gehört (D-375). Nur wo zwei
+    PayPal-Konten um zu wenige Bankbuchungen streiten, wird nicht geraten."""
+    hin = {c: [i for i in kanten[c] if i in frei] for c in offen}
+    gesperrt = {c for codes, ids in _gruppen(hin) if len(codes) > len(ids) and len({namen[c][0] for c in codes}) > 1 for c in codes}
+    for c, ids in hin.items():   # nach Datum; die Bankbuchungen ebenso
+        kid = next((i for i in ids if i in frei), None)
+        if kid is not None and c not in gesperrt:
+            verbinden(c, kid)
+
+
+def _gruppen(hin: dict[str, list[int]]) -> list[tuple[set[str], set[int]]]:
+    """Bewegungen und Bankbuchungen, die über gemeinsame Möglichkeiten zusammenhängen."""
+    gruppen: list[tuple[set[str], set[int]]] = []
+    for c, ids in hin.items():
+        codes, buchungen = {c}, set(ids)
+        rest = []
+        for g in gruppen:
+            if g[1] & buchungen:
+                codes |= g[0]
+                buchungen |= g[1]
+            else:
+                rest.append(g)
+        gruppen = [*rest, (codes, buchungen)]
+    return gruppen
 
 
 def _grund(moeglich: list[int], mit_namen: list[int], nur_betrag: list[int]) -> str:
@@ -444,8 +498,13 @@ class _Lauf:
         e = buch.buchung_lesen(self.con, self.gebucht[code])["empfaenger"]
         return e["name"] if e else ""
 
-    def umbuchen(self, b: Bewegung, kid: int, ziel: str | None, wartend: int | None) -> str | None:
-        """Bankbuchung ``kid`` zur Umbuchung machen; der Grund, wenn das nicht geht (dann ist nichts geändert)."""
+    def merken(self, b: Bewegung, kid: int) -> None:
+        self.con.execute("INSERT INTO buchung_extern (buchung_id, extern_id) VALUES (?, ?)", (kid, PRAEFIX + b.code))
+        self.gebucht[b.code] = kid
+
+    def umbuchen(self, b: Bewegung, kid: int, ziel: str | None, unsicher: bool) -> str | None:
+        """Bankbuchung ``kid`` zur Umbuchung machen; der Grund, wenn das nicht geht (dann ist nichts geändert). ``unsicher``: Auch
+        eine andere hätte gepasst; dann geht nur die Kategorie mit, als vorläufig."""
         k = buch.buchung_lesen(self.con, kid)
         if buch.ist_gesperrt(k):
             return "gesperrt"
@@ -462,18 +521,15 @@ class _Lauf:
             neu = self._teile(z, gegen)
             if neu is None:
                 return "angaben"
-            self._kategorien_setzen(z["id"], k, neu)
-        if z is not None:
+            self._kategorien_setzen(z["id"], k, neu, unsicher)
+        if z is not None and not unsicher:
             self._angaben_verschieben(k, z["id"])
         self.con.execute("DELETE FROM vorschlag WHERE buchung_id = ?", (kid,))
         self.con.executemany("DELETE FROM split WHERE id = ?", [(s["id"],) for s in gegen])
         self.con.execute("INSERT INTO split (buchung_id, position, konto_id, betrag, memo) VALUES (?, ?, ?, ?, '')",
                          (kid, len(k["splits"]), self.konto, b.betrag))
-        if wartend is not None:
-            buch.buchung_entfernen(self.con, wartend)
-        self.con.execute("INSERT INTO buchung_extern (buchung_id, extern_id) VALUES (?, ?)", (kid, PRAEFIX + b.code))
+        self.merken(b, kid)
         buch.von_hand_zugeordnet(self.con, [kid])
-        self.gebucht[b.code] = kid
         return None
 
     def _teile(self, z: dict, gegen: list[dict]) -> list[dict] | None:
@@ -493,11 +549,12 @@ class _Lauf:
             teile.append({"konto_id": self.unk, "betrag": rest, "memo": ""})
         return eigen + teile
 
-    def _kategorien_setzen(self, zid: int, k: dict, splits: list[dict]) -> None:
+    def _kategorien_setzen(self, zid: int, k: dict, splits: list[dict], unsicher: bool) -> None:
         buch.splits_schreiben(self.con, zid, splits)
         self.con.execute("DELETE FROM vorschlag WHERE buchung_id = ?", (zid,))
         self.con.execute("UPDATE vorschlag SET buchung_id = ? WHERE buchung_id = ?", (zid, k["id"]))
-        self.con.execute("UPDATE buchung SET status = ? WHERE id = ?", (k["status"], zid))
+        self.con.execute("UPDATE buchung SET status = ? WHERE id = ?", ("importiert" if unsicher else k["status"], zid))
+        buch.automatisch_zugeordnet(self.con, [zid] if unsicher else [])
 
     def _angaben_verschieben(self, k: dict, zid: int) -> None:
         kid = k["id"]
@@ -518,36 +575,42 @@ class _Lauf:
                                  (json.dumps(sorted({zid if i == kid else i for i in ids})), r["id"]))
 
 
-def _bank_abgleichen(con, laeufe: list[_Lauf]) -> tuple[int, list[dict]]:
+def _bank_abgleichen(con, laeufe: list[_Lauf]) -> dict:
     """Die Bankbewegungen aller PayPal-Konten zusammen zuordnen: So nimmt keines dem anderen eine Lastschrift weg."""
     von: dict[str, _Lauf] = {}
-    wartend: dict[str, int] = {}
     for lauf in laeufe:
-        wartend |= (w := _wartende(con, lauf.gebucht, lauf.plan.bank))
-        von |= {c: lauf for c in lauf.plan.bank if c not in lauf.gebucht or c in w}
+        for c, i in _wartende(con, lauf.gebucht, lauf.plan.bank).items():
+            buch.buchung_entfernen(con, i)
+            del lauf.gebucht[c]
+        von |= {c: lauf for c in lauf.plan.bank if c not in lauf.gebucht}
     bank = sorted((lauf.plan.bank[c] for c, lauf in von.items()), key=lambda b: b.datum)
-    if not bank:
-        return 0, []
+    schon = _von_hand_umgebucht(con, bank, {c: lauf.konto for c, lauf in von.items()}) if bank else {}
+    for b in bank:
+        if b.code in schon:
+            von[b.code].merken(b, schon[b.code])
+    bank = [b for b in bank if b.code not in schon]
     ziele = {b.code: von[b.code].zahlung_zu(b) for b in bank}
     namen = {c: (von[c].konto, von[c].haendler(z)) for c, z in ziele.items()}
+    zeiten = [(dt.date.fromisoformat(a.von), dt.date.fromisoformat(a.bis)) for lauf in laeufe for a in lauf.auszuege]
     rand = dt.timedelta(days=TAGE_REFERENZ)
-    kandidaten = _bankbuchungen(con, {-b.betrag for b in bank}, dt.date.fromisoformat(bank[0].datum) - rand,
-                                dt.date.fromisoformat(bank[-1].datum) + rand)
-    paare, gruende = _zuordnen(bank, namen, kandidaten, len(konten(con)) > 1)
-    umbuchungen, offen = 0, []
+    kandidaten = _bankbuchungen(con, min(v for v, _ in zeiten) - rand, max(b for _, b in zeiten) + rand)
+    paare, gruende, unsicher = _zuordnen(bank, namen, kandidaten, len(konten(con)) > 1)
+    umbuchungen, offen = len(schon), []
     for b in bank:
         lauf = von[b.code]
         if b.code in paare:
-            grund = lauf.umbuchen(b, paare[b.code], ziele[b.code], wartend.get(b.code))
+            grund = lauf.umbuchen(b, paare[b.code], ziele[b.code], b.code in unsicher)
             if grund is None:
                 umbuchungen += 1
                 continue
             gruende[b.code] = grund
-        bid = wartend.get(b.code) or lauf.einfuegen(
-            b, "", "PayPal: " + ("Einzug vom Bankkonto" if b.betrag > 0 else "Abbuchung auf das Bankkonto"))
-        offen.append({"buchung_id": bid, "konto_id": lauf.konto, "datum": b.datum, "betrag": b.betrag,
-                      "name": namen[b.code][1] or None, "grund": gruende[b.code]})
-    return umbuchungen, offen
+        offen.append({"konto_id": lauf.konto, "datum": b.datum, "betrag": b.betrag, "name": namen[b.code][1] or None,
+                      "grund": gruende[b.code]})
+    # Am Anfang eines Auszugs gehören Bankbuchungen noch zu Zahlungen davor
+    anlauf, belegt = dt.timedelta(days=TAGE_NACH), set(paare.values())
+    uebrig = [k for k in kandidaten if k.id not in belegt and any(v + anlauf <= k.datum <= b for v, b in zeiten)]
+    return {"umbuchungen": umbuchungen, "zu_pruefen": sum(c in von[c].gebucht for c in unsicher), "offen": offen,
+            "bank_uebrig": [{"buchung_id": k.id, "datum": k.datum.isoformat(), "betrag": k.betrag} for k in uebrig]}
 
 
 def _konten_holen(con, auszuege: list[Auszug], wahl: list[dict]) -> dict[str, int]:
@@ -606,7 +669,7 @@ def _kontostand(con, pp: int, letzter: Auszug, gebucht: dict[str, int], einbehal
     return {"paypal": letzter.nachher - einbehalten, "kontor": kontor}
 
 
-def _ausfuehren(con, auszuege: list[Auszug], wahl: list[dict], personen: tuple[str, ...], mit_lernmodell: bool) -> dict:
+def _ausfuehren(con, auszuege: list[Auszug], wahl: list[dict], personen: tuple[str, ...]) -> dict:
     zu = _konten_holen(con, auszuege, wahl)
     je: dict[int, list[Auszug]] = defaultdict(list)
     for a in auszuege:
@@ -615,24 +678,19 @@ def _ausfuehren(con, auszuege: list[Auszug], wahl: list[dict], personen: tuple[s
     for lauf in laeufe:
         lauf.zahlungen_buchen()
     neue = [i for lauf in laeufe for i in lauf.neue]
-    umbuchungen, offen = _bank_abgleichen(con, laeufe)
+    bank = _bank_abgleichen(con, laeufe)
     for lauf in laeufe:
         _anfang_setzen(con, lauf.konto, lauf.auszuege[0], lauf.bisher)
-    if neue:
-        regeln.anwenden(con, neue, None, True, False)
-        if mit_lernmodell:
-            lernmodell.anwenden(con, neue, False)
     ohne = {r["buchung_id"] for r in con.execute("SELECT buchung_id FROM split WHERE konto_id = ?", (buch.unkategorisiert_id(con),))}
     namen = {k["konto_id"]: k["name"] for k in konten(con)}
-    return {"zahlungen_neu": len(neue), "zahlungen_vorhanden": sum(x.vorhanden for x in laeufe), "umbuchungen": umbuchungen,
+    return {"zahlungen_neu": len(neue), "zahlungen_vorhanden": sum(x.vorhanden for x in laeufe), **bank,
             "uebergangen": sum(x.plan.uebergangen for x in laeufe), "ohne_kategorie": sum(i in ohne for i in neue),
-            "offen": [{**o, "konto": namen[o["konto_id"]]} for o in offen],
+            "offen": [{**o, "konto": namen[o["konto_id"]]} for o in bank["offen"]],
             "konten": [{"konto_id": x.konto, "name": namen[x.konto], "zahlungen_neu": len(x.neue),
                         "kontostand": _kontostand(con, x.konto, x.auszuege[-1], x.gebucht, x.plan.einbehalten)} for x in laeufe]}
 
 
-def einlesen(con, dateien: list[dict], wahl: list[dict], trocken: bool, zeitpunkt: str, personen: tuple[str, ...] = (),
-             mit_lernmodell: bool = False) -> dict:
+def einlesen(con, dateien: list[dict], wahl: list[dict], trocken: bool, zeitpunkt: str, personen: tuple[str, ...] = ()) -> dict:
     """Auszüge einlesen: eine Transaktion, eine Änderung. ``trocken`` rechnet alles durch und rollt es zurück."""
     auszuege = []
     for d in dateien:
@@ -647,13 +705,11 @@ def einlesen(con, dateien: list[dict], wahl: list[dict], trocken: bool, zeitpunk
     k = None
     try:
         with protokoll.protokolliert(con, "import", "import_paypal", zeitpunkt) as k:
-            ergebnis = _ausfuehren(con, auszuege, wahl, personen, mit_lernmodell)
+            ergebnis = _ausfuehren(con, auszuege, wahl, personen)
             if trocken:
                 raise _Probe
     except _Probe:   # IDs des Probelaufs gibt es nicht mehr
         gibt_es = {k["konto_id"] for k in konten(con)}
-        for o in ergebnis["offen"]:
-            o["buchung_id"] = None
         for z in (*ergebnis["offen"], *ergebnis["konten"]):
             z["konto_id"] = z["konto_id"] if z["konto_id"] in gibt_es else None
     return {"trocken": trocken, "aenderung_id": None if k is None else k.aenderung_id, **ergebnis}

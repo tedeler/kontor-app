@@ -2132,8 +2132,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             infos = [(i, c.dokument(i)) for i in d["paperless_ids"]]
             return [c.paypal_auszug(i, m["titel"], m["datum"]) for i, m in infos]
         dateien = await paperless_ruf(laden)
-        return await lesen(lambda con: paypal.einlesen(con, dateien, wahl, d.get("trocken", False), sync.jetzt_text(), config.benutzer,
-                                                       config.lernmodell_automatisch))
+        return await lesen(lambda con: paypal.einlesen(con, dateien, wahl, d.get("trocken", False), sync.jetzt_text(), config.benutzer))
 
     def dokument_ziel(d: dict) -> int | None:
         """D-360: ``erwartung_id`` statt ``buchung_ids`` hängt das Dokument an eine geplante Zahlung."""

@@ -6,10 +6,11 @@ from __future__ import annotations
 
 import random
 
+from kontor import buch, db
 from kontor.config import KontorConfig
 from kontor.plugins.paperless import PaperlessHttp
 
-from .core.paypal_hilfen import ICH, Auszug
+from .core.paypal_hilfen import ICH, Auszug, code
 from .core.test_paypal import _ablegen, _buchungen, _einlesen, _gegen, _konto, _lastschrift, _mit, _ok, _saldo, c  # noqa: F401 (Fixture)
 from .test_paperless_eigen import TOKEN, Attrappe
 
@@ -63,7 +64,7 @@ def test_zufall_kontostand_und_kategorien_bleiben(c):
                      f"PP.1234.PP . {laden.upper()}, Ihr Einkauf bei {laden.upper()}")
     giro, vorher = _saldo(c, c.giro), {k: _saldo(c, k) for k in c.kat.values()}
     e = _einlesen(c, _ablegen(c, a))
-    assert e["zahlungen_neu"] == 120 and len(e["offen"]) < 40 and e["umbuchungen"] + len(e["offen"]) == 120
+    assert (e["zahlungen_neu"], e["umbuchungen"], e["offen"], e["bank_uebrig"]) == (120, 120, [], [])
     assert _saldo(c, c.giro) == giro and _saldo(c, _konto(c)) == 0 and e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": 0}
     assert {k: _saldo(c, k) for k in c.kat.values()} == vorher
     assert all(sum(s["betrag"] for s in b["splits"]) == 0 for b in _buchungen(c))
@@ -83,8 +84,10 @@ def test_zufall_zwei_konten_am_selben_girokonto(c):
     vorher = {k: _saldo(c, k) for k in (c.giro, *c.kat.values())}
     e = _einlesen(c, *[_ablegen(c, a) for a in auszuege.values()], konten=[{"adresse": a, "name": f"PayPal {a[:2]}"} for a in auszuege])
     assert e["umbuchungen"] + len(e["offen"]) == 100 and e["umbuchungen"] > 20
+    fehlt = {k["name"]: sum(o["betrag"] for o in e["offen"] if o["konto"] == k["name"]) for k in e["konten"]}
+    assert len(e["offen"]) < 10   # wo der Zufall Lastschriften so verteilt, dass für eine Zahlung keine mehr im Zeitfenster bleibt
     assert {k["name"]: k["kontostand"] for k in e["konten"]} == {
-        "PayPal ic": {"paypal": 0, "kontor": 0}, "PayPal du": {"paypal": 300, "kontor": 300}}
+        "PayPal ic": {"paypal": 0, "kontor": -fehlt["PayPal ic"]}, "PayPal du": {"paypal": 300, "kontor": 300 - fehlt["PayPal du"]}}
     assert {k: _saldo(c, k) for k in vorher} == vorher
     for b in _buchungen(c):
         if b["empfaenger"] and b["empfaenger"]["name"] in laeden and b["kategorie_id"] in laeden.values():
@@ -162,7 +165,8 @@ def test_guthaben_zahlung_rueckzahlung_und_abbuchung_zur_bank(c):
     pp = _konto(c)
     assert _mit(c, 21)["id"] == ein and _gegen(_mit(c, 21)) == {c.giro: 3000, pp: -3000}
     assert _gegen(_mit(c, 20), pp) == {c.kat["Kleidung"]: -3000}
-    assert e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": 0}
+    assert [o["betrag"] for o in e["offen"]] == [3000]   # der Einzug zu Nr. 10 fehlt auf dem Girokonto
+    assert e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": -3000}
 
 
 def test_einbehaltungen_und_zurueckgenommene_abbuchungen_erzeugen_keine_buchungen(c):
@@ -196,12 +200,35 @@ def test_fremdwaehrung_zaehlt_mit_dem_betrag_in_euro(c):
     assert _gegen(b, _konto(c)) == {c.kat["Technik"]: 950} and _mit(c, 13)["id"] == alt
 
 
-def test_regeln_gelten_fuer_zahlungen_ohne_lastschrift(c):
-    _ok(c.post("/api/regeln", json={"name": "Musik", "kategorie_id": c.kat["Technik"], "aktiv": True, "prioritaet": 1,
-                                    "bedingungen": [{"feld": "empfaenger", "operator": "enthaelt", "wert": "Musikdienst"}]}), 201)
-    _einlesen(c, _ablegen(c, Auszug(5000).zeile(10, "2026-03-03", "T0003", -999, "Musikdienst AB")))
-    b = _mit(c, 10)
-    assert b["kategorie_id"] == c.kat["Technik"] and b["status"] == "vorlaeufig"
+def test_ersatzbuchungen_aus_version_1_30_verschwinden(c):
+    """Bis D-375 stand ein Einzug ohne Bankbuchung als Buchung gegen „Unkategorisiert“ im Konto."""
+    pid = _ablegen(c, Auszug().kauf(10, "2026-03-03", 1000, "Laden GmbH"))
+    _einlesen(c, pid)
+    with db.verbinde(c.app.state.config.aktive_datenbank) as con:
+        bid = buch.buchung_einfuegen(con, "2026-03-03", None, "PayPal: Einzug vom Bankkonto", "importiert", [
+            {"konto_id": _konto(c), "betrag": 1000}, {"konto_id": buch.unkategorisiert_id(con), "betrag": -1000}], (), [f"paypal:{code(11)}"])
+    e = _einlesen(c, pid)
+    assert [o["grund"] for o in e["offen"]] == ["keine"] and bid not in {b["id"] for b in _buchungen(c)}
+    assert e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": -1000}
+
+
+def test_paypal_bankbuchungen_ohne_gegenstueck_werden_genannt(c):
+    """Sie bleiben, wie sie sind: Vielleicht gehören sie zu einem PayPal-Konto, dessen Auszug fehlt."""
+    fremd = _lastschrift(c, "2026-03-15", -7777, {c.kat["Kleidung"]: 7777})
+    _lastschrift(c, "2026-05-15", -8888, {c.kat["Kleidung"]: 8888})   # nach dem Ende des Auszugs
+    a = Auszug(9000).zeile(10, "2026-03-01", "T0003", -100, "A").zeile(20, "2026-04-01", "T0003", -100, "B")
+    e = _einlesen(c, _ablegen(c, a))
+    assert [(x["buchung_id"], x["datum"], x["betrag"]) for x in e["bank_uebrig"]] == [(fremd, "2026-03-15", -7777)]
+    assert _gegen(_ok(c.get(f"/api/buchungen/{fremd}"))) == {c.giro: -7777, c.kat["Kleidung"]: 7777}
+
+
+def test_gleiche_zahlung_in_zwei_konten_bleibt_offen(c):
+    alt = _lastschrift(c, "2026-03-05", -1000, {c.kat["Kleidung"]: 1000})
+    a = _ablegen(c, Auszug().kauf(10, "2026-03-03", 1000, "Laden GmbH"))
+    b = _ablegen(c, Auszug(0, "du@example.invalid").kauf(20, "2026-03-03", 1000, "Laden GmbH"))
+    e = _einlesen(c, a, b, konten=[{"adresse": ICH, "name": "A"}, {"adresse": "du@example.invalid", "name": "B"}])
+    assert [o["grund"] for o in e["offen"]] == ["mehrere"] * 2 and [x["buchung_id"] for x in e["bank_uebrig"]] == []
+    assert _gegen(_ok(c.get(f"/api/buchungen/{alt}"))) == {c.giro: -1000, c.kat["Kleidung"]: 1000}
 
 
 def test_ungueltige_datei_und_fehlende_verbindung(c):

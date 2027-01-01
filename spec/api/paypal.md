@@ -1,7 +1,10 @@
-# PayPal-Konto (Feature `paypal-konto`, D-372)
+# PayPal-Konto (Feature `paypal-konto`, D-372, D-375)
 
 Bestandskonten für PayPal, gefüllt aus dem Aktivitätenbericht von PayPal (CSV), der in Paperless liegt. Gelesen wird nur auf
 Auftrag des Anwenders, nie im Hintergrund.
+
+Grundsatz (D-375): Zahlungen belasten das PayPal-Konto, die Bankbuchungen gleichen sie aus; übrig bleibt der PayPal-Stand. Eine Ausgabe
+zählt damit in den Berichten einmal, auch wenn sie aus Guthaben bezahlt wurde.
 
 ## 1. Auszüge
 
@@ -27,7 +30,8 @@ Auftrag des Anwenders, nie im Hintergrund.
 - Konto: das PayPal-Konto der eigenen Adresse (2.1).
 - Kennung je Buchung `paypal:<Transaktionscode>`; Vorhandenes wird nicht noch einmal gebucht und nicht geändert.
 - Guthaben vor der ältesten Zeile: Buchung `paypal:anfang:<adresse>` gegen „Anfangssalden“. Ein älterer Auszug ersetzt sie.
-- Danach gelten für neue Zahlungen ohne Kategorie die Regeln und, wenn eingeschaltet, das Lernmodell.
+- Kategorien vergibt das Einlesen nie selbst, auch nicht über Regeln oder Lernmodell: Eine Zahlung hat die Kategorie ihrer Bankbuchung (4)
+  oder steht auf „Unkategorisiert“.
 
 ### 2.1 Welches PayPal-Konto
 
@@ -48,10 +52,20 @@ dem Gegenbetrag, 3 Tage vor bis 10 Tage nach der Bewegung, ohne Kreditraten. Rei
 3. Betrag und Zeitfenster, auf beiden Seiten genau eine Möglichkeit. Bei mehreren PayPal-Konten nur für Bewegungen ohne Händler: Eine
    Bankbuchung, die den Händler nicht nennt, kann zum anderen Konto gehören (Grund `haendler`).
 4. Gleich viele austauschbare Bewegungen und Bankbuchungen beim selben Händler und PayPal-Konto: der Reihe nach.
+5. Was danach noch mehrere Möglichkeiten hat (erst über den Händler, dann über den Betrag): der Reihe nach, gezählt in `zu_pruefen`. Für den
+   Kontostand ist gleich, welche Bankbuchung zu welcher Zahlung gehört. Ausnahme: Kommen zwei PayPal-Konten in Frage und gibt es zu wenige
+   Bankbuchungen, bleibt es offen (`mehrere`).
 
-Bewegungen aller PayPal-Konten eines Einlesens werden gemeinsam zugeordnet. Nach jeder Zuordnung beginnt die Suche von vorn. Der Rest bleibt `offen` als Buchung PayPal gegen „Unkategorisiert“, mit Grund `keine`,
-`mehrere`, `haendler`, `gesperrt` (Bankbuchung abgeglichen oder abgestimmt) oder `angaben`. Erneutes Einlesen versucht es wieder; von Hand genügt es, der
-Bankbuchung das PayPal-Konto als Kategorie zu geben (D-242).
+Davor bekommt eine Bankbuchung, die schon von Hand auf das PayPal-Konto gebucht ist (D-242), nur die Kennung der Bewegung (Betrag gleich,
+3 Tage vor bis 30 Tage nach).
+
+Bewegungen aller PayPal-Konten eines Einlesens werden gemeinsam zugeordnet. Nach jeder Zuordnung beginnt die Suche von vorn. Der Rest steht in `offen`, ohne
+Ersatzbuchung, mit Grund `keine`, `mehrere`, `haendler`, `gesperrt` (Bankbuchung abgeglichen oder abgestimmt) oder `angaben`. Um
+diese Beträge weicht der Kontostand ab. Erneutes Einlesen versucht es wieder; von Hand genügt es, der Bankbuchung das PayPal-Konto als
+Kategorie zu geben (D-242). Ersatzbuchungen aus Version 1.30 entfernt das nächste Einlesen des Auszugs.
+
+`bank_uebrig` nennt Bankbuchungen mit PayPal im Zeitraum der Auszüge (die ersten 10 Tage ausgenommen), zu denen es keine Bewegung gibt. Sie
+bleiben unverändert.
 
 ## 4. Umbuchen
 
@@ -60,6 +74,8 @@ Bankbuchung das PayPal-Konto als Kategorie zu geben (D-242).
   Zahlungen. Bestätigungs-Tags der Personen tragen danach beide Buchungen.
 - Kam nur ein Teil vom Bankkonto, gilt eine einzelne Kategorie für die ganze Zahlung; bei einer Aufteilung bleibt der Rest
   „Unkategorisiert“.
+- Passten mehrere Bankbuchungen (3, Schritt 5), geht nur die Kategorie über, und die Zahlung ist „vorläufig“. Alles andere bleibt an der
+  Bankbuchung. Die Summe je Kategorie ändert sich nicht.
 - Ist die Zahlung schon bestätigt und kategorisiert, bleibt ihre Kategorie.
 - Gibt es keinen Ort für Angaben der Bankbuchung, wird sie nicht umgebucht (`angaben`).
 
@@ -72,8 +88,8 @@ Bankbuchung das PayPal-Konto als Kategorie zu geben (D-242).
 
 ## 6. Grenzen
 
-- Gleicher Händler, gleicher Betrag, gleiche Tage in zwei PayPal-Konten: bleibt offen, wenn beide Auszüge zusammen eingelesen werden. Fehlt
-  der zweite Auszug, kann die Lastschrift zum falschen Konto kommen.
+- Gleicher Händler, gleicher Betrag, gleiche Tage in zwei PayPal-Konten: bleibt offen, wenn beide Auszüge zusammen eingelesen werden und
+  Bankbuchungen fehlen. Fehlt der zweite Auszug, kann die Lastschrift zum falschen Konto kommen.
 - Geld zwischen zwei eigenen PayPal-Konten erscheint als je eine Zahlung; zusammengeführt wird es von Hand (D-242).
 - Umbuchungen tragen das Datum der Bank. Der Stand des PayPal-Kontos weicht an den Tagen dazwischen vom Guthaben bei PayPal ab.
 - Wer eine eingelesene Zahlung löscht und denselben Auszug noch einmal einliest, bekommt sie wieder.

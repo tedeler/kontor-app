@@ -293,7 +293,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 ## Hinweise zum PayPal-Konto (Feature `paypal-konto`, D-372)
 
 - Mehrere PayPal-Konten: nie „das“ PayPal-Konto annehmen, sondern `paypal.konten(con)`; das Konto eines Auszugs folgt aus `Auszug.adresse`.
-- Kein eigener Zustand: Was eingelesen ist, sagen die Kennungen `paypal:<Transaktionscode>`; was wartet, der Split auf „Unkategorisiert“.
+- Kein eigener Zustand: Was eingelesen ist, sagen die Kennungen `paypal:<Transaktionscode>`; was fehlt, die Bewegung
+  ohne Kennung. Bankbuchungen gleichen die Zahlungen aus (D-375): nie Ersatzbuchungen, nie Kategorien beim Einlesen vergeben.
 - Hängt ein Feature etwas Neues an Buchungen, zieht es beim Umbuchen mit um: `_Lauf._angaben_verschieben` ergänzen.
 - Fehlertexte nennen nur Spalten und Zeilennummern, nie Werte der CSV. Testauszüge baut `tests/core/paypal_hilfen.py`.
 

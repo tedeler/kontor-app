@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.44.0
+  version: 2.45.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -7002,20 +7002,22 @@ components:
         bis: {type: [string, "null"], format: date}
         zahlungen: {type: integer, minimum: 0}
         neu: {type: integer, minimum: 0, description: noch nicht gebuchte Zahlungen}
-        offen: {type: integer, minimum: 0, description: gebuchte Bankbewegungen ohne Bankbuchung}
+        offen: {type: integer, minimum: 0, description: "Bankbewegungen ohne Bankbuchung; 0, solange der Auszug neu ist"}
         adresse: {type: [string, "null"], description: eigene E-Mail-Adresse im Auszug}
         konto_id: {type: [integer, "null"], description: "PayPal-Konto dieser Adresse; null, wenn sie neu ist"}
 
     PaypalErgebnis:
       type: object
       additionalProperties: false
-      required: [trocken, aenderung_id, zahlungen_neu, zahlungen_vorhanden, umbuchungen, uebergangen, ohne_kategorie, offen, konten]
+      required: [trocken, aenderung_id, zahlungen_neu, zahlungen_vorhanden, umbuchungen, zu_pruefen, uebergangen, ohne_kategorie, offen,
+                 bank_uebrig, konten]
       properties:
         trocken: {type: boolean}
         aenderung_id: {type: [integer, "null"]}
         zahlungen_neu: {type: integer, minimum: 0}
         zahlungen_vorhanden: {type: integer, minimum: 0}
         umbuchungen: {type: integer, minimum: 0}
+        zu_pruefen: {type: integer, minimum: 0, description: "Umbuchungen, für die mehrere Bankbuchungen passten; die Kategorie der Zahlung ist vorläufig"}
         uebergangen: {type: integer, minimum: 0}
         ohne_kategorie: {type: integer, minimum: 0}
         offen:
@@ -7023,15 +7025,25 @@ components:
           items:
             type: object
             additionalProperties: false
-            required: [buchung_id, konto_id, konto, datum, betrag, name, grund]
+            required: [konto_id, konto, datum, betrag, name, grund]
             properties:
-              buchung_id: {type: [integer, "null"], description: "null beim Probelauf"}
               konto_id: {type: [integer, "null"], description: "null, solange das PayPal-Konto nur im Probelauf besteht"}
               konto: {type: string, description: Name des PayPal-Kontos}
               datum: {type: string, format: date}
               betrag: {type: integer, description: "Cent auf dem PayPal-Konto (Einzug positiv)"}
               name: {type: [string, "null"]}
               grund: {type: string, enum: [keine, mehrere, haendler, gesperrt, angaben]}
+        bank_uebrig:
+          type: array
+          description: Bankbuchungen mit PayPal im Zeitraum der Auszüge, zu denen es dort keine Bewegung gibt; unverändert
+          items:
+            type: object
+            additionalProperties: false
+            required: [buchung_id, datum, betrag]
+            properties:
+              buchung_id: {type: integer}
+              datum: {type: string, format: date}
+              betrag: {type: integer, description: Cent auf dem Bankkonto}
         konten:
           type: array
           items:

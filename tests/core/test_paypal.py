@@ -3,7 +3,8 @@
 - ``GET /api/paypal/auszuege`` nennt die PayPal-CSV aus Paperless mit Zeitraum und Stand.
 - ``POST /api/paypal/einlesen`` bucht jede Zahlung einmal (Kennung ``paypal:<Transaktionscode>``) auf das PayPal-Konto.
 - Die Lastschrift auf dem Girokonto wird zur Umbuchung Giro → PayPal; was an ihr hing (Kategorien, Tags, Kommentare, Dokumente),
-  geht auf die Zahlung über. Automatisch nur, was eindeutig ist; gesperrte Buchungen bleiben.
+  geht auf die Zahlung über. Passen mehrere, ist die übernommene Kategorie vorläufig; gesperrte Buchungen bleiben (D-375).
+- Übrig bleibt der PayPal-Stand: Fehlt eine Bankbuchung, entsteht keine Ersatzbuchung, und Kategorien vergibt das Einlesen nie selbst.
 - Welches PayPal-Konto gemeint ist, sagt die eigene E-Mail-Adresse im Auszug; eine unbekannte Adresse ordnet der Anwender einmal zu.
 - Jedes Einlesen ist eine Änderung, ``trocken`` liefert dasselbe Ergebnis, ohne etwas zu ändern.
 """
@@ -100,7 +101,7 @@ def test_nochmal_einlesen_aendert_nichts_und_ueberschneidung_bucht_einmal(c):
     assert _buchungen(c) == vorher
     zwei = _ablegen(c, a.kauf(20, "2026-04-03", 999, "Anderer"), "PayPal 2")
     assert _einlesen(c, eins, zwei)["zahlungen_neu"] == 1
-    assert len([b for b in _buchungen(c) if b["extern_ids"]]) == 4
+    assert len([b for b in _buchungen(c) if b["extern_ids"]]) == 2   # nur die Zahlungen, keine Ersatzbuchungen für die Einzüge
 
 
 def test_rueckgaengig_stellt_alles_wieder_her(c):
@@ -126,25 +127,55 @@ def test_trocken_aendert_nichts_und_sagt_dasselbe(c):
     echt = _einlesen(c, pid)
     for d in (probe, echt):   # IDs der neuen Buchungen und Konten gibt es in der Vorschau noch nicht
         d.pop("trocken"), d.pop("aenderung_id")
-        for o in d["offen"]:
-            o.pop("buchung_id")
         for o in (*d["offen"], *d["konten"]):
             o.pop("konto_id")
     assert probe == echt
 
 
-def test_mehrdeutiges_bleibt_offen_und_unveraendert(c):
-    ids = [_lastschrift(c, "2026-03-05", -1000, {k: 1000}, "PayPal") for k in c.kat.values()]
-    vorher = [_ok(c.get(f"/api/buchungen/{i}")) for i in ids]
-    e = _einlesen(c, _ablegen(c, Auszug().kauf(10, "2026-03-03", 1000, "Laden GmbH")))
-    assert e["umbuchungen"] == 0
+def _berichtet(c):
+    r = _ok(c.get("/api/berichte/monat", params={"monat": "2026-03"}))
+    return r["ausgaben"], r["einnahmen"]
+
+
+def test_bankbuchungen_gleichen_zahlungen_aus_und_uebrig_bleibt_der_paypal_stand(c):
+    """Auch bei mehreren passenden Bankbuchungen: Die Summe je Kategorie bleibt gleich, die Ausgabe zählt einmal."""
+    tag = _ok(c.post("/api/tags", json={"name": "Urlaub"}), 201)["id"]
+    ids = [_lastschrift(c, "2026-03-05", -1000, {k: 1000}, "PayPal", tag_ids=[tag]) for k in c.kat.values()]
+    assert _berichtet(c) == (2000, 0)
+    a = Auszug(500).kauf(10, "2026-03-03", 1000, "Laden GmbH").kauf(20, "2026-03-04", 1000, "Anderer")
+    e = _einlesen(c, _ablegen(c, a))
+    pp = _konto(c)
+    assert (e["umbuchungen"], e["zu_pruefen"], e["offen"]) == (2, 2, []) and _saldo(c, pp) == 500
+    assert _berichtet(c) == (2000, 0)
+    assert [_gegen(_ok(c.get(f"/api/buchungen/{i}"))) for i in ids] == [{c.giro: -1000, pp: 1000}] * 2
+    zahlungen = [_mit(c, n) for n in (10, 20)]
+    assert {k for z in zahlungen for k in _gegen(z, pp)} == set(c.kat.values())
+    assert [z["status"] for z in zahlungen] == ["vorlaeufig"] * 2
+    assert not zahlungen[0]["tags"] and _ok(c.get(f"/api/buchungen/{ids[0]}"))["tags"]   # geraten wird nur die Kategorie
+
+
+def test_fehlende_bankbuchung_ohne_ersatz_und_von_hand_umgebuchte_wird_erkannt(c):
+    pid = _ablegen(c, Auszug().kauf(10, "2026-03-03", 1000, "Laden GmbH"))
+    e = _einlesen(c, pid)
     (o,) = e["offen"]
-    assert (o["grund"], o["datum"], o["betrag"], o["name"]) == ("mehrere", "2026-03-03", 1000, "Laden GmbH")
-    assert o["buchung_id"] == _mit(c, 11)["id"]
-    assert [_ok(c.get(f"/api/buchungen/{i}")) for i in ids] == vorher
-    # Von Hand: die Lastschrift dem PayPal-Konto zuordnen, der wartende Einzug wird ihre Gegenseite
-    _ok(c.put(f"/api/buchungen/{ids[0]}/kategorie", json={"kategorie_id": _konto(c)}))
-    assert _mit(c, 11)["id"] == ids[0]
+    assert (o["grund"], o["datum"], o["betrag"], o["name"]) == ("keine", "2026-03-03", 1000, "Laden GmbH") and "buchung_id" not in o
+    assert len(_buchungen(c)) == 1 and _berichtet(c) == (1000, 0)
+    assert e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": -1000}
+    # ohne Hinweis auf PayPal im Text: von Hand auf das PayPal-Konto gebucht
+    alt = _ok(c.post("/api/buchungen", json={"datum": "2026-03-05", "verwendungszweck": "Einzug", "splits": [
+        {"konto_id": c.giro, "betrag": -1000}, {"konto_id": c.kat["Technik"], "betrag": 1000}]}), 201)["id"]
+    _ok(c.put(f"/api/buchungen/{alt}/kategorie", json={"kategorie_id": _konto(c)}))
+    e = _einlesen(c, pid)
+    assert e["offen"] == [] and _mit(c, 11)["id"] == alt and e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": 0}
+    assert _einlesen(c, pid)["aenderung_id"] is None
+
+
+def test_kategorien_vergibt_das_einlesen_nie_selbst(c):
+    _ok(c.post("/api/regeln", json={"name": "Musik", "kategorie_id": c.kat["Technik"], "aktiv": True, "prioritaet": 1,
+                                    "bedingungen": [{"feld": "empfaenger", "operator": "enthaelt", "wert": "Musikdienst"}]}), 201)
+    e = _einlesen(c, _ablegen(c, Auszug(5000).zeile(10, "2026-03-03", "T0003", -999, "Musikdienst AB")))
+    b = _mit(c, 10)
+    assert (b["kategorie_id"], b["status"], b["vorschlag"], e["ohne_kategorie"]) == (None, "importiert", None, 1)
 
 
 def test_liste_der_auszuege_aus_paperless(c):

@@ -5851,3 +5851,15 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Entscheidung:** `serverKontakt.bestaetigt(gesendet)` nimmt den Zeitpunkt des Absendens und geht nie zurück. Eine Antwort, die älter als die
   Frist ist oder vor dem Zeigen der Sperrseite angefragt wurde, öffnet nichts.
 - **Tests:** `test_spaete_antwort_zaehlt_ab_dem_absenden`, `test_spaete_bestaetigung_oeffnet_die_sperrseite_nicht`.
+
+## D-375 PayPal: Bankbuchungen gleichen die Zahlungen aus, übrig bleibt der PayPal-Stand (2027-01-01, ersetzt in D-372 „Nur Eindeutiges automatisch“)
+
+- **Anlass:** Rückmeldung des Anwenders: PayPal-Buchungen dürfen die Berichte nicht verschmutzen. Nachgerechnet: Ein Einzug ohne gefundene
+  Bankbuchung stand als Ersatzbuchung auf „Unkategorisiert“ und zählte als Einnahme, die Zahlung zusätzlich zur Lastschrift als Ausgabe.
+- **Entscheidung (Vorschlag des Anwenders):** Die Bankbuchungen gehen auf das PayPal-Konto und gleichen die Zahlungen dort aus. Keine
+  Ersatzbuchungen; fehlende Bankbuchungen werden genannt und erklären den Unterschied im Kontostand.
+- **Auch Mehrdeutiges wird umgebucht:** Für den Stand ist gleich, welche von mehreren gleichen Bankbuchungen zu welcher Zahlung gehört. Die
+  Kategorie geht mit, damit die Summe je Kategorie bleibt, aber als „vorläufig“; Tags, Kommentare und Dokumente bleiben an der Bankbuchung.
+- **Keine Kategorien beim Einlesen:** weder Regeln noch Lernmodell; der Anwender kann beide selbst anwenden.
+- **Nicht pauschal jede Bankbuchung mit „PayPal“:** nur solche mit einer Bewegung im Auszug, sonst verfälschte ein PayPal-Konto ohne Auszug
+  den Stand. Die übrigen nennt das Ergebnis (`bank_uebrig`).
