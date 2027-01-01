@@ -4222,5 +4222,5 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
   sind gewählt, nicht lesbare gesperrt mit Grund. `paypal-suchen` sucht erneut. Ohne Paperless steht dort der Weg zu den Einstellungen.
 - `paypal-adressen`: je gewählter neuer Adresse `paypal-konto-<n>` (neues oder vorhandenes PayPal-Konto) und `paypal-name-<n>`.
 - `paypal-vorschau` zeigt `paypal-ergebnis` (`data-trocken="ja"`) mit `paypal-zahl-*`, `paypal-kontostand` je Konto (`data-gleich`) und der Tabelle
-  `paypal-offen` (`data-grund` je Zeile; Betrag aus Sicht des Bankkontos). Erst `paypal-einlesen` ändert etwas; danach dieselbe
-  Karte mit `data-trocken="nein"`, Links zu den offenen Buchungen und `paypal-zum-konto-<id>` je Konto. Eine andere Auswahl verwirft die Vorschau.
+  `paypal-offen` (`data-grund` je Zeile; Betrag aus Sicht des Bankkontos) sowie `paypal-uebrig` mit Links zu den Bankbuchungen (D-375). Erst `paypal-einlesen` ändert etwas; danach dieselbe
+  Karte mit `data-trocken="nein"` und `paypal-zum-konto-<id>` je Konto. Eine andere Auswahl verwirft die Vorschau.

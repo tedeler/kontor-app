@@ -1,4 +1,4 @@
-/* Kontor – PayPal-Auszüge einlesen (Feature „paypal-konto“, D-372, oberflaeche.md 78).
+/* Kontor – PayPal-Auszüge einlesen (Feature „paypal-konto“, D-372, D-375, oberflaeche.md 78).
  *
  * Seite /paypal: Anleitung, die PayPal-CSV aus Paperless mit ihrem Stand, Vorschau und Einlesen. Gelesen wird nur auf
  * Knopfdruck. Alle Texte über h()/textContent. */
@@ -10,7 +10,7 @@ export const PAYPAL_KONTO = "paypal:konto:";
 const STAND = { neu: "Neu", teilweise: "Teilweise eingelesen", eingelesen: "Eingelesen", ungueltig: "Nicht lesbar" };
 const GRUND = {
   keine: "Keine passende Buchung auf dem Bankkonto gefunden",
-  mehrere: "Mehrere Buchungen auf dem Bankkonto passen",
+  mehrere: "Zwei PayPal-Konten kommen dafür in Frage, und es gibt nicht genug Buchungen für beide",
   haendler: "Eine Buchung mit diesem Betrag gibt es, aber ohne den Händler; sie kann zu einem anderen PayPal-Konto gehören",
   gesperrt: "Die Buchung auf dem Bankkonto ist abgeglichen",
   angaben: "Kategorien oder Tags der Bankbuchung lassen sich keiner Zahlung zuordnen",
@@ -33,34 +33,52 @@ function anleitung(offen) {
       + "Adresse nach. Am besten die Auszüge aller Konten zusammen einlesen; dann findet jede Lastschrift das richtige."));
 }
 
-function offenTabelle(offen, trocken) {
+function offenTabelle(offen) {
   return h("div", { class: "tabelle-rahmen" }, h("table", { class: "tabelle", tid: "paypal-offen" },
     h("thead", null, h("tr", null, h("th", { scope: "col" }, "Datum"), h("th", { scope: "col" }, "PayPal-Konto"), h("th", { scope: "col" }, "Zahlung an/von"),
       h("th", { scope: "col", class: "zahl" }, "Betrag auf dem Bankkonto"), h("th", { scope: "col" }, "Warum offen"))),
     h("tbody", null, offen.map((o) => h("tr", { "data-grund": o.grund },
-      h("td", null, trocken ? datumText(o.datum) : h("a", { href: `/buchungen/${o.buchung_id}` }, datumText(o.datum))),
-      h("td", null, o.konto), h("td", null, o.name || "–"), betragEl("td", -o.betrag, { class: "zahl" }), h("td", null, GRUND[o.grund]))))));
+      h("td", null, datumText(o.datum)), h("td", null, o.konto), h("td", null, o.name || "–"), betragEl("td", -o.betrag, { class: "zahl" }), h("td", null, GRUND[o.grund]))))));
+}
+
+function uebrigTabelle(uebrig) {
+  return h("div", { class: "tabelle-rahmen" }, h("table", { class: "tabelle", tid: "paypal-uebrig" },
+    h("thead", null, h("tr", null, h("th", { scope: "col" }, "Datum"), h("th", { scope: "col", class: "zahl" }, "Betrag auf dem Bankkonto"))),
+    h("tbody", null, uebrig.map((u) => h("tr", null, h("td", null, h("a", { href: `/buchungen/${u.buchung_id}` }, datumText(u.datum))),
+      betragEl("td", u.betrag, { class: "zahl" }))))));
+}
+
+function standText(e, { name, kontostand: k }) {
+  if (k.paypal === k.kontor) return `${name}: Der Kontostand stimmt mit PayPal überein (${betragText(k.kontor)}).`;
+  const offen = e.offen.filter((o) => o.konto === name);
+  const grund = offen.length && offen.reduce((s, o) => s + o.betrag, 0) === k.paypal - k.kontor
+    ? `Der Unterschied sind genau die fehlenden Bankbuchungen (${offen.length}).` : "Vielleicht fehlt ein Auszug dazwischen.";
+  return `${name}: Der Kontostand weicht ab. PayPal ${betragText(k.paypal)}, Kontor ${betragText(k.kontor)}. ${grund}`;
 }
 
 function ergebnisKarte(e, einlesen) {
   const werte = [["Neue Zahlungen", e.zahlungen_neu, "zahlungen"], ["Schon vorhandene Zahlungen", e.zahlungen_vorhanden, "vorhanden"],
-    ["Bankbuchungen, die zur Umbuchung werden", e.umbuchungen, "umbuchungen"], ["Neue Zahlungen ohne Kategorie", e.ohne_kategorie, "ohne-kategorie"],
+    ["Bankbuchungen, die auf das PayPal-Konto gehen", e.umbuchungen, "umbuchungen"],
+    ["Davon mit mehreren passenden Zahlungen", e.zu_pruefen, "zu-pruefen"], ["Neue Zahlungen ohne Kategorie", e.ohne_kategorie, "ohne-kategorie"],
     ["Übergangen (z. B. Einbehaltungen)", e.uebergangen, "uebergangen"],
-    ["Offene Bankbewegungen", e.offen.length, "offen"]];
-  const stand = ({ name, kontostand: k }) => k && h("p", { tid: "paypal-kontostand", "data-gleich": k.paypal === k.kontor ? "ja" : "nein",
-    class: k.paypal === k.kontor ? null : "fehler" }, k.paypal === k.kontor ? `${name}: Der Kontostand stimmt mit PayPal überein (${betragText(k.kontor)}).`
-    : `${name}: Der Kontostand weicht ab. PayPal ${betragText(k.paypal)}, Kontor ${betragText(k.kontor)}. Vielleicht fehlt ein Auszug dazwischen.`);
+    ["Fehlende Bankbuchungen", e.offen.length, "offen"]];
+  const stand = (x) => x.kontostand && h("p", { tid: "paypal-kontostand", "data-gleich": x.kontostand.paypal === x.kontostand.kontor ? "ja" : "nein",
+    class: x.kontostand.paypal === x.kontostand.kontor ? null : "fehler" }, standText(e, x));
   const nichts = !e.zahlungen_neu && !e.umbuchungen && e.trocken;
   return h("section", { class: "karte", tid: "paypal-ergebnis", "data-trocken": e.trocken ? "ja" : "nein" },
     h("h2", null, e.trocken ? "Vorschau" : "Eingelesen"),
     h("dl", { class: "werte paypal-werte" }, werte.flatMap(([text, n, name]) => [h("dt", null, text),
       h("dd", { tid: `paypal-zahl-${name}`, "data-anzahl": String(n) }, String(n))])),
     e.konten.map(stand),
-    e.offen.length ? [h("h3", null, "Offen"), h("p", { class: "klein" }, "Diese Einzüge und Abbuchungen stehen im jeweiligen PayPal-Konto auf „Unkategorisiert“. "
-      + "Zum Erledigen der richtigen Buchung auf dem Bankkonto als Kategorie dieses PayPal-Konto geben; Kontor führt beide zusammen. "
-      + "Kommt die Lastschrift erst noch, den Auszug später noch einmal einlesen."), offenTabelle(e.offen, e.trocken)] : null,
+    e.offen.length ? [h("h3", null, "Fehlende Bankbuchungen"), h("p", { class: "klein" }, "Zu diesen Einzügen und Abbuchungen hat Kontor keine Bankbuchung. "
+      + "Um ihren Betrag weicht der Kontostand ab. Gibt es die Bankbuchung doch, zählt der Betrag in den Berichten doppelt, bis du ihr dieses PayPal-Konto "
+      + "als Kategorie gibst. Kommt sie erst noch, den Auszug später noch einmal einlesen."), offenTabelle(e.offen)] : null,
+    e.bank_uebrig.length ? [h("h3", null, "PayPal-Buchungen der Bank ohne Gegenstück"), h("p", { class: "klein" }, "Diese Bankbuchungen nennen PayPal, aber kein "
+      + "gewählter Auszug enthält sie. Sie bleiben, wie sie sind. Vielleicht gehören sie zu einem weiteren PayPal-Konto."), uebrigTabelle(e.bank_uebrig)] : null,
     e.trocken ? [nichts ? h("p", null, "Aus dieser Auswahl ist nichts mehr zu übernehmen.") : h("p", { class: "klein" },
-      "Kategorien, Tags, Kommentare und Dokumente der Bankbuchungen gehen auf die Zahlungen über. Das Einlesen lässt sich als Ganzes rückgängig machen."),
+      "Die Bankbuchungen gleichen die Zahlungen im PayPal-Konto aus; übrig bleibt der PayPal-Stand. Ihre Kategorien, Tags, Kommentare und "
+      + "Dokumente gehen auf die Zahlungen über. Passen mehrere, geht nur die Kategorie mit, als „vorläufig“ zum Prüfen. Alle anderen Zahlungen bleiben "
+      + "„Unkategorisiert“; eine Kategorie bekommen sie nur von dir. Das Einlesen lässt sich als Ganzes rückgängig machen."),
     knopfLeiste(einlesen)] : knopfLeiste(...e.konten.map((k) => h("a", { class: "knopf", href: `/konten/${k.konto_id}`, tid: `paypal-zum-konto-${k.konto_id}` }, `Zu „${k.name}“`))));
 }
 
@@ -107,7 +125,7 @@ export async function paypalSeite(seite) {
     const wahl = h("input", { type: "checkbox", tid: `paypal-wahl-${a.paperless_id}`, disabled: !lesbar, "aria-label": `„${a.titel}“ auswählen` });
     wahl.checked = gewaehlt.has(a.paperless_id);
     wahl.addEventListener("change", () => { if (wahl.checked) gewaehlt.add(a.paperless_id); else gewaehlt.delete(a.paperless_id); wahlGeaendert(); });
-    const einzelheiten = [a.neu && a.stand !== "neu" ? `${a.neu} neu` : null, a.offen ? `${a.offen} offen` : null].filter(Boolean).join(", ");
+    const einzelheiten = [a.neu && a.stand !== "neu" ? `${a.neu} neu` : null, a.offen ? `${a.offen} ohne Bankbuchung` : null].filter(Boolean).join(", ");
     return h("tr", { tid: `paypal-auszug-${a.paperless_id}`, "data-stand": a.stand }, h("td", null, wahl),
       h("td", null, a.titel || "(ohne Titel)", a.adresse ? h("div", { class: "klein" }, a.konto_id ? kontoName(a.konto_id) : "Neues PayPal-Konto", " · ", a.adresse) : null,
         a.hinweis ? h("div", { class: lesbar ? "klein" : "klein fehler" }, a.hinweis) : null),
@@ -148,7 +166,7 @@ export async function paypalSeite(seite) {
     ausgabe.replaceChildren(h("p", { role: "status" }, "Auszüge werden durchgerechnet …"));
     try {
       const e = await senden(true);
-      const los = knopf("Jetzt einlesen", { tid: "paypal-einlesen", class: "knopf knopf-haupt", disabled: !e.zahlungen_neu && !e.umbuchungen && !e.offen.length, onclick: async () => {
+      const los = knopf("Jetzt einlesen", { tid: "paypal-einlesen", class: "knopf knopf-haupt", disabled: !e.zahlungen_neu && !e.umbuchungen, onclick: async () => {
         los.disabled = true;
         try {
           await aktion(() => senden(false), { erfolg: (r) => `${mehrzahl(r.zahlungen_neu, "Zahlung", "Zahlungen")} eingelesen.`,
