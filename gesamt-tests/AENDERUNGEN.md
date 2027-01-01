@@ -152,3 +152,4 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-381: drei Operationen zu Kontoumsätzen (`openapi.yaml` 2.49.0) | Liste ergänzt |
 | eigene `test_oberflaeche.py`, `test_browser_befund_korrekturen.py` | D-381: neue Seite und Endpunkte | Listen ergänzt |
 | eigene `test_browser_belegregeln.py::test_liste_pruefen_und_anhaengen` | D-382: Beim zweiten Aufruf fiele das nicht von der Regel Gewählte weg | erwartet „1 Anhang entfernen“; gesperrt und nichts zu tun mit „Andere Anhänge behalten“ |
+| eigene `test_paperless_eigen.py::test_regelwerk_gegen_echte_schnittstelle` | D-382: Die Antwort nennt auch die gelösten Anhänge | erwartet zusätzlich `entfernt: 0` |

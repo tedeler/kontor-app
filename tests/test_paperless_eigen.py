@@ -340,6 +340,6 @@ def test_regelwerk_gegen_echte_schnittstelle(c, attrappe):
     assert [[(d["paperless_id"], d["tags"], d["typ"], d["gewaehlt"]) for d in x["dokumente"]] for x in z] == [
         [(a, ["#8", "Rechnung"], "Beleg", True), (b, [], None, False)]] * 2
     r = c.post("/api/paperless/zuordnen", json={"zuordnungen": [{"buchung_id": i, "paperless_ids": [a]} for i in c.b]})
-    assert r.json() == {"buchungen": 2, "dokumente": 1}
+    assert r.json() == {"buchungen": 2, "dokumente": 1, "entfernt": 0}
     attrappe.ohne_tags = True
     assert (frage().status_code, frage().json()["fehler"]["code"]) == (502, "paperless_rechte_namen")
