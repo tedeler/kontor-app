@@ -4212,3 +4212,14 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
   Paperless), zeigt ihn der Rahmen.
 - **Kopfleiste mobil:** Sie ist nie breiter als das Gerät, auch mit `datenschutz-knopf` und zweistelliger Zahl an der Glocke. Mit
   diesem Knopf entfällt „Wiederholen“ unter 448 px, der Knopf der Befehlspalette unter 403 px und „Synchronisieren“ unter 359 px.
+
+## 78. PayPal-Auszüge (`paypal-konto`, D-372, `paypal.md`)
+
+- Seite `/paypal` (`seite-paypal`, Navigation „Import“). Einstiege: `import-paypal` auf der Importseite, `paypal-oeffnen` im Kopf des
+  PayPal-Kontos, `befehl-gehe-paypal`.
+- `paypal-anleitung` (`details`): offen, solange es kein PayPal-Konto gibt.
+- `paypal-auszuege` (`data-geladen`): je CSV `paypal-auszug-<id>` mit `data-stand` und `paypal-wahl-<id>`; neue und teilweise eingelesene
+  sind gewählt, nicht lesbare gesperrt mit Grund. `paypal-suchen` sucht erneut. Ohne Paperless steht dort der Weg zu den Einstellungen.
+- `paypal-vorschau` zeigt `paypal-ergebnis` (`data-trocken="ja"`) mit `paypal-zahl-*`, `paypal-kontostand` (`data-gleich`) und der Tabelle
+  `paypal-offen` (`data-grund` je Zeile; Betrag aus Sicht des Bankkontos). Erst `paypal-einlesen` ändert etwas; danach dieselbe
+  Karte mit `data-trocken="nein"`, Links zu den offenen Buchungen und `paypal-zum-konto`. Eine andere Auswahl verwirft die Vorschau.

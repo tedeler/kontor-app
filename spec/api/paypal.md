@@ -1,0 +1,68 @@
+# PayPal-Konto (Feature `paypal-konto`, D-372)
+
+Ein Bestandskonto für PayPal, gefüllt aus dem Aktivitätenbericht von PayPal (CSV), der in Paperless liegt. Gelesen wird nur auf
+Auftrag des Anwenders, nie im Hintergrund.
+
+## 1. Auszüge
+
+- Gefunden werden Dokumente in Paperless, deren Originaldatei auf `.csv` endet und bei denen Titel, Korrespondent oder ein Tag
+  „PayPal“ enthält.
+- Pflichtspalten: Datum, Name, Währung, Netto, Transaktionscode, Zugehöriger Transaktionscode, Guthaben, Transaktionsereigniscode,
+  Auswirkung auf Guthaben. Genutzt, wenn vorhanden: Artikelbezeichnung, Betreff, Hinweis, Rechnungsnummer (die erste), Bankreferenz.
+- Bewegungen sind Zeilen mit Auswirkung „Soll“ oder „Haben“, gleich welchen Status. Zeilen ohne Auswirkung (Warenkorbartikel, Memo)
+  liefern nur Artikel zur Bewegung mit demselben Code. Die Zeilen stehen aufsteigend nach Zeit.
+- Stand (`neu`, `teilweise`, `eingelesen`, `ungueltig`) wird bei jedem Abruf aus dem Buchbestand abgeleitet; nach Rückgängig ist ein
+  Auszug wieder `neu`. Passt das Guthaben nicht zur vorigen Zeile, steht das in `hinweis`.
+
+## 2. Was gebucht wird
+
+| Ereignis | Buchung |
+| --- | --- |
+| `T03xx` Einzug vom Bankkonto, `T04xx` Abbuchung dorthin | Umbuchung mit der Bankbuchung (3) |
+| `T15xx` Einbehaltung, `T1105` deren Ende | keine |
+| `T1100`/`T1101` Rückbuchung einer Bankbewegung, die im selben Auszug steht und noch nicht gebucht ist | keine, auch die Bankbewegung nicht |
+| Zeile in Fremdwährung | keine; die Umrechnung in Euro (`T02xx`) übernimmt Name, Artikel und Kategorie |
+| alles andere | Zahlung: PayPal-Konto gegen „Unkategorisiert“, Empfänger = Name, Text = Artikel · Hinweis · Rechnungsnummer |
+
+- Konto: Girokonto „PayPal“ mit `extern_id` `paypal:konto`, beim ersten Einlesen angelegt; umbenennen ist erlaubt.
+- Kennung je Buchung `paypal:<Transaktionscode>`; Vorhandenes wird nicht noch einmal gebucht und nicht geändert.
+- Guthaben vor der ältesten Zeile: Buchung `paypal:anfang` gegen „Anfangssalden“. Ein älterer Auszug ersetzt sie.
+- Danach gelten für neue Zahlungen ohne Kategorie die Regeln und, wenn eingeschaltet, das Lernmodell.
+
+## 3. Bankbuchung finden
+
+In Frage kommen Buchungen mit genau einem Bestandskonto (nicht PayPal), deren Empfänger oder Text „PayPal“ oder „PP.1234.PP“ nennt, mit
+dem Gegenbetrag, 3 Tage vor bis 10 Tage nach der Bewegung, ohne Kreditraten. Reihenfolge:
+
+1. Bankreferenz steht im Text (± 30 Tage).
+2. Händler der Zahlung steht in Teilen im Text (wie D-232), auf beiden Seiten genau eine Möglichkeit.
+3. Betrag und Zeitfenster, auf beiden Seiten genau eine Möglichkeit.
+4. Gleich viele austauschbare Bewegungen und Bankbuchungen beim selben Händler: der Reihe nach.
+
+Nach jeder Zuordnung beginnt die Suche von vorn. Der Rest bleibt `offen` als Buchung PayPal gegen „Unkategorisiert“, mit Grund `keine`,
+`mehrere`, `gesperrt` (Bankbuchung abgeglichen oder abgestimmt) oder `angaben`. Erneutes Einlesen versucht es wieder; von Hand genügt es, der
+Bankbuchung das PayPal-Konto als Kategorie zu geben (D-242).
+
+## 4. Umbuchen
+
+- Die Bankbuchung behält ID, Datum, Text, Kennungen und ihren Split auf dem Bankkonto; ihre übrigen Splits ersetzt das PayPal-Konto.
+- Auf die Zahlung gehen über: Kategorien (samt Aufteilung, Memos, Vorschlag und Status), Tags, Kommentare, Dokumente, erwartete
+  Zahlungen. Bestätigungs-Tags der Personen tragen danach beide Buchungen.
+- Kam nur ein Teil vom Bankkonto, gilt eine einzelne Kategorie für die ganze Zahlung; bei einer Aufteilung bleibt der Rest
+  „Unkategorisiert“.
+- Ist die Zahlung schon bestätigt und kategorisiert, bleibt ihre Kategorie.
+- Gibt es keinen Ort für Angaben der Bankbuchung, wird sie nicht umgebucht (`angaben`).
+
+## 5. Änderung, Probelauf, Kontostand
+
+- Ein Aufruf ist eine Transaktion und eine Änderung `import_paypal` (Quelle `import`). Ist ein gewählter Auszug nicht lesbar, ändert sich
+  nichts (422 `paypal_csv_ungueltig`). Meldungen nennen nie Werte aus der Datei.
+- `trocken` führt alles aus und rollt es zurück; die Zahlen sind dieselben.
+- `kontostand` vergleicht das Guthaben nach der letzten Zeile (ohne offene Einbehaltungen) mit dem Konto in Kontor.
+
+## 6. Grenzen
+
+- Ein PayPal-Konto je Installation.
+- Umbuchungen tragen das Datum der Bank. Der Stand des PayPal-Kontos weicht an den Tagen dazwischen vom Guthaben bei PayPal ab.
+- Wer eine eingelesene Zahlung löscht und denselben Auszug noch einmal einliest, bekommt sie wieder.
+- Im Datenschutzmodus gesperrt.

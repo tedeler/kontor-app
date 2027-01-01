@@ -2344,3 +2344,8 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
   .betrachter-fehler dd { margin-bottom: .5rem; }
 }
 [data-testid="paperless-umzug"] { border-left: 3px solid var(--akzent); padding: .2rem .8rem .6rem; margin: .6rem 0; background: var(--hg-3); overflow-wrap: anywhere; }
+
+/* PayPal-Auszüge (D-372) */
+.paypal-titel { display: inline; }
+.paypal-werte { grid-template-columns: minmax(0, 1fr) auto; max-width: 32rem; }
+.paypal-werte dd { text-align: right; font-variant-numeric: tabular-nums; }

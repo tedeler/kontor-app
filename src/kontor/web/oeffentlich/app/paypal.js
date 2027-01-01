@@ -1,0 +1,141 @@
+/* Kontor – PayPal-Auszüge einlesen (Feature „paypal-konto“, D-372, oberflaeche.md 78).
+ *
+ * Seite /paypal: Anleitung, die PayPal-CSV aus Paperless mit ihrem Stand, Vorschau und Einlesen. Gelesen wird nur auf
+ * Knopfdruck. Alle Texte über h()/textContent. */
+import { aktion, api, betragEl, betragText, datumText, h, istDatenschutz, geschuetzteFlaeche, oberflaeche } from "./kern.js";
+import { knopf, knopfLeiste } from "./ui.js";
+
+export const PAYPAL_KONTO = "paypal:konto";
+
+const STAND = { neu: "Neu", teilweise: "Teilweise eingelesen", eingelesen: "Eingelesen", ungueltig: "Nicht lesbar" };
+const GRUND = {
+  keine: "Keine passende Buchung auf dem Bankkonto gefunden",
+  mehrere: "Mehrere Buchungen auf dem Bankkonto passen",
+  gesperrt: "Die Buchung auf dem Bankkonto ist abgeglichen",
+  angaben: "Kategorien oder Tags der Bankbuchung lassen sich keiner Zahlung zuordnen",
+};
+const mehrzahl = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
+
+function anleitung(offen) {
+  return h("details", { class: "karte", tid: "paypal-anleitung", open: offen || null },
+    h("summary", null, h("h2", { class: "paypal-titel" }, "So kommt ein Auszug nach Kontor")),
+    h("ol", null,
+      h("li", null, "Im Browser (nicht in der App) paypal.com öffnen, anmelden und unter „Aktivitäten“ auf Herunterladen gehen, dort „Benutzerdefiniert“ wählen."),
+      h("li", null, "Alle Transaktionen, den Zeitraum (höchstens 12 Monate) und als Format CSV wählen. Die Berichtsfelder so lassen, wie PayPal sie vorgibt; "
+        + "Artikel, Rechnungsnummer und Bankreferenz dürfen dazukommen."),
+      h("li", null, "Den Bericht erstellen. PayPal schickt eine E-Mail, sobald er bereitliegt. Dann herunterladen; ein ZIP vorher entpacken."),
+      h("li", null, "Die CSV unverändert in Paperless ablegen. „PayPal“ muss im Titel, beim Korrespondenten oder in einem Tag stehen."),
+      h("li", null, "Hier „Neu suchen“ wählen, den Auszug ankreuzen und die Vorschau ansehen.")),
+    h("p", { class: "klein" }, "Zeiträume dürfen sich überschneiden: Jede Zahlung kommt nur einmal ins Konto. Derselbe Auszug lässt sich später noch einmal "
+      + "einlesen, etwa wenn inzwischen Lastschriften auf dem Bankkonto angekommen sind."));
+}
+
+function offenTabelle(offen, trocken) {
+  return h("div", { class: "tabelle-rahmen" }, h("table", { class: "tabelle", tid: "paypal-offen" },
+    h("thead", null, h("tr", null, h("th", { scope: "col" }, "Datum"), h("th", { scope: "col" }, "Zahlung an/von"),
+      h("th", { scope: "col", class: "zahl" }, "Betrag auf dem Bankkonto"), h("th", { scope: "col" }, "Warum offen"))),
+    h("tbody", null, offen.map((o) => h("tr", { "data-grund": o.grund },
+      h("td", null, trocken ? datumText(o.datum) : h("a", { href: `/buchungen/${o.buchung_id}` }, datumText(o.datum))),
+      h("td", null, o.name || "–"), betragEl("td", -o.betrag, { class: "zahl" }), h("td", null, GRUND[o.grund]))))));
+}
+
+function ergebnisKarte(e, einlesen) {
+  const werte = [["Neue Zahlungen", e.zahlungen_neu, "zahlungen"], ["Schon vorhandene Zahlungen", e.zahlungen_vorhanden, "vorhanden"],
+    ["Bankbuchungen, die zur Umbuchung werden", e.umbuchungen, "umbuchungen"], ["Neue Zahlungen ohne Kategorie", e.ohne_kategorie, "ohne-kategorie"],
+    ["Übergangen (z. B. Einbehaltungen)", e.uebergangen, "uebergangen"],
+    ["Offene Bankbewegungen", e.offen.length, "offen"]];
+  const k = e.kontostand;
+  const nichts = !e.zahlungen_neu && !e.umbuchungen && e.trocken;
+  return h("section", { class: "karte", tid: "paypal-ergebnis", "data-trocken": e.trocken ? "ja" : "nein" },
+    h("h2", null, e.trocken ? "Vorschau" : "Eingelesen"),
+    h("dl", { class: "werte paypal-werte" }, werte.flatMap(([text, n, name]) => [h("dt", null, text),
+      h("dd", { tid: `paypal-zahl-${name}`, "data-anzahl": String(n) }, String(n))])),
+    k ? h("p", { tid: "paypal-kontostand", "data-gleich": k.paypal === k.kontor ? "ja" : "nein", class: k.paypal === k.kontor ? null : "fehler" },
+      k.paypal === k.kontor ? `Der Kontostand stimmt mit PayPal überein: ${betragText(k.kontor)}.`
+        : `Der Kontostand weicht ab: PayPal ${betragText(k.paypal)}, Kontor ${betragText(k.kontor)}. Vielleicht fehlt ein Auszug dazwischen.`) : null,
+    e.offen.length ? [h("h3", null, "Offen"), h("p", { class: "klein" }, "Diese Einzüge und Abbuchungen stehen im PayPal-Konto auf „Unkategorisiert“. "
+      + "Zum Erledigen der richtigen Buchung auf dem Bankkonto als Kategorie das Konto „PayPal“ geben; Kontor führt beide zusammen. "
+      + "Kommt die Lastschrift erst noch, den Auszug später noch einmal einlesen."), offenTabelle(e.offen, e.trocken)] : null,
+    e.trocken ? [nichts ? h("p", null, "Aus dieser Auswahl ist nichts mehr zu übernehmen.") : h("p", { class: "klein" },
+      "Kategorien, Tags, Kommentare und Dokumente der Bankbuchungen gehen auf die Zahlungen über. Das Einlesen lässt sich als Ganzes rückgängig machen."),
+    knopfLeiste(einlesen)] : knopfLeiste(h("a", { class: "knopf", href: `/konten/${e.konto_id}`, tid: "paypal-zum-konto" }, "Zum PayPal-Konto")));
+}
+
+export async function paypalSeite(seite) {
+  const anfang = await api("GET", "/api/paypal").catch((e) => { if (istDatenschutz(e)) return null; throw e; });
+  const kopf = h("div", { class: "seiten-kopf" }, h("h1", null, "PayPal-Auszüge"));
+  seite.append(kopf);
+  if (!anfang) { seite.append(geschuetzteFlaeche("PayPal-Auszüge")); return { titel: "PayPal-Auszüge" }; }
+  const suchen = knopf("Neu suchen", { tid: "paypal-suchen", hidden: !anfang.paperless, onclick: () => laden() });
+  const inhalt = h("div", { tid: "paypal-auszuege", "aria-live": "polite", "data-geladen": "nein" });
+  const ausgabe = h("div", { "aria-live": "polite" });
+  const pruefen = knopf("Vorschau", { tid: "paypal-vorschau", class: "knopf knopf-haupt", disabled: true, onclick: () => vorschau() });
+  const gewaehlt = new Set();
+  let nr = 0;
+
+  const fehlerZeigen = (ort, e) => ort.replaceChildren(h("p", { class: "fehler", role: "alert", tid: "paypal-fehler" }, e.message || String(e)));
+  const wahlGeaendert = () => { pruefen.disabled = !gewaehlt.size; ausgabe.replaceChildren(); };
+  const zeile = (a) => {
+    const lesbar = a.stand !== "ungueltig";
+    const wahl = h("input", { type: "checkbox", tid: `paypal-wahl-${a.paperless_id}`, disabled: !lesbar, "aria-label": `„${a.titel}“ auswählen` });
+    wahl.checked = gewaehlt.has(a.paperless_id);
+    wahl.addEventListener("change", () => { if (wahl.checked) gewaehlt.add(a.paperless_id); else gewaehlt.delete(a.paperless_id); wahlGeaendert(); });
+    const einzelheiten = [a.neu && a.stand !== "neu" ? `${a.neu} neu` : null, a.offen ? `${a.offen} offen` : null].filter(Boolean).join(", ");
+    return h("tr", { tid: `paypal-auszug-${a.paperless_id}`, "data-stand": a.stand }, h("td", null, wahl),
+      h("td", null, a.titel || "(ohne Titel)", a.hinweis ? h("div", { class: lesbar ? "klein" : "klein fehler" }, a.hinweis) : null),
+      h("td", null, a.von ? `${datumText(a.von)} – ${datumText(a.bis)}` : "–"),
+      h("td", { class: "zahl" }, lesbar ? String(a.zahlungen) : "–"),
+      h("td", null, STAND[a.stand], einzelheiten ? h("div", { class: "klein" }, einzelheiten) : null));
+  };
+  async function laden(ergebnisBehalten) {
+    const meine = ++nr;
+    inhalt.dataset.geladen = "nein";
+    suchen.disabled = true;
+    if (!inhalt.childElementCount) inhalt.append(h("p", { role: "status" }, "Suche in Paperless …"));
+    try {
+      const { auszuege } = await api("GET", "/api/paypal/auszuege");
+      if (meine !== nr) return;
+      gewaehlt.clear();
+      for (const a of auszuege) if (a.stand === "neu" || a.stand === "teilweise") gewaehlt.add(a.paperless_id);
+      pruefen.disabled = !gewaehlt.size;
+      if (!ergebnisBehalten) ausgabe.replaceChildren();
+      inhalt.replaceChildren(auszuege.length ? h("div", { class: "tabelle-rahmen" }, h("table", { class: "tabelle" },
+        h("thead", null, h("tr", null, h("th", { scope: "col" }, h("span", { class: "nur-vorleser" }, "Auswahl")), h("th", { scope: "col" }, "Auszug"),
+          h("th", { scope: "col" }, "Zeitraum"), h("th", { scope: "col", class: "zahl" }, "Zahlungen"), h("th", { scope: "col" }, "Stand"))),
+        h("tbody", null, auszuege.map(zeile))))
+        : h("p", { class: "leer" }, "In Paperless liegt noch keine CSV von PayPal."));
+    } catch (e) {
+      if (meine === nr) fehlerZeigen(inhalt, e);
+    } finally {
+      if (meine === nr) { inhalt.dataset.geladen = "ja"; suchen.disabled = false; }
+    }
+  }
+  const senden = (trocken) => api("POST", "/api/paypal/einlesen", { paperless_ids: [...gewaehlt], trocken });
+  async function vorschau() {
+    pruefen.disabled = true;
+    ausgabe.replaceChildren(h("p", { role: "status" }, "Auszüge werden durchgerechnet …"));
+    try {
+      const e = await senden(true);
+      const los = knopf("Jetzt einlesen", { tid: "paypal-einlesen", class: "knopf knopf-haupt", disabled: !e.zahlungen_neu && !e.umbuchungen && !e.offen.length, onclick: async () => {
+        los.disabled = true;
+        try {
+          await aktion(() => senden(false), { erfolg: (r) => `${mehrzahl(r.zahlungen_neu, "Zahlung", "Zahlungen")} eingelesen.`,
+            danach: (r) => ausgabe.replaceChildren(ergebnisKarte(r)) });
+        } catch (f) { los.disabled = false; }   // schon gemeldet
+      } });
+      ausgabe.replaceChildren(ergebnisKarte(e, los));
+    } catch (e) { fehlerZeigen(ausgabe, e); } finally { pruefen.disabled = !gewaehlt.size; }
+  }
+
+  seite.append(anleitung(!anfang.konto_id),
+    h("section", { class: "karte" }, h("h2", null, "CSV in Paperless"), inhalt,
+      anfang.paperless ? knopfLeiste(pruefen, suchen) : null), ausgabe);
+  if (anfang.paperless) laden();
+  else {
+    inhalt.dataset.geladen = "ja";
+    inhalt.append(h("p", { class: "leer" }, "Kontor liest die Auszüge aus Paperless. ", h("a", { href: "/einstellungen?bereich=daten" }, "Paperless einrichten")));
+  }
+  return { titel: "PayPal-Auszüge", aktualisieren: async () => { if (anfang.paperless) await laden(true); } };
+}
+
+export const zuPaypal = () => oberflaeche.gehe("/paypal");

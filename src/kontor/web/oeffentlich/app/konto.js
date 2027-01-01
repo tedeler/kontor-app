@@ -1,5 +1,6 @@
 /* Kontor – Kontoansicht (oberflaeche.md 7): Filter, Buchungsliste, Auswahl und Fokus, Mehrfachbearbeitung,
  * Inline-Bearbeitung, Kontextmenü, Drag and Drop auf Kategorien, Panels (15) und Gesten (16.4). */
+import { PAYPAL_KONTO, zuPaypal } from "./paypal.js";
 import { sym,
   BESTAND, STATUS_TEXT, abfrage, aktion, anhaengen, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
   datumText, fehlerMelden, h, istDatenschutz, istVerdeckt, kategorien, klasse,
@@ -931,6 +932,7 @@ class Kontoansicht {
       title: "Buchungen aller Unterkonten mit einblenden (f u)", onclick: () => this.unterkontenUmschalten() });
     s.append(h("div", { class: "seiten-kopf", tid: "konto-kopf" }, h("h1", null, this.konto.name),
       h("div", { class: "werkzeuge" }, this.unterKnopf, erfassen,
+        this.konto.extern_id === PAYPAL_KONTO ? knopf("Auszüge einlesen…", { tid: "paypal-oeffnen", onclick: zuPaypal }) : null,
         knopf("Einstellungen…", { tid: "konto-einstellungen-oeffnen", onclick: (e) => kontoEinstellungen(this.konto, e.currentTarget) }))),
     h("div", { class: "listen-info" }, this.anzahlEl, " · Summe ", this.summeEl, h("span", { class: "auswahl-trenner" }, " · "),
       this.auswahlEl, this.auswahlSummenEl));

@@ -55,7 +55,8 @@ REST = ["/api/status", "/api/geraet",  # D-345
         "/api/berichte/tags",
         "/api/bank/zugang",  # Bankzugang: D-199, noch nicht im OpenAPI-Vertrag
         "/api/import/alfbanco", "/api/kategorien/zusammenfuehren",  # ALF-BanCo: D-123, D-126
-        "/api/kategorien/verschieben"]  # D-326
+        "/api/kategorien/verschieben",  # D-326
+        "/api/paypal"]  # D-372
 
 
 def test_startseite_echt(client):

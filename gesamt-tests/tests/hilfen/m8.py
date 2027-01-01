@@ -57,7 +57,7 @@ ALT_ZIELE = [("uebersicht", "/"), ("konten", "/konten"), ("kategorien", "/katego
 PALETTE_GEHE = ["uebersicht", "konten", "kategorien", "kredite", "berichte", "import", "einstellungen", "protokoll",
                 "sicherung",   # D-302: Sicherungspunkte
                 "empfaenger", "regeln", "vorlagen", "dubletten", "sync", "erwartet", "mail",
-                "benachrichtigungen", "lernmodell"]
+                "benachrichtigungen", "lernmodell", "paypal"]
 #: Ab M32 (41.1, E-306): Einträge mit freier Stelle unter den „Gehe zu“-Einträgen; ``statistik`` entfällt
 GEHE_LOSE = ["tags", "konfiguration"]
 

@@ -5815,3 +5815,19 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Kopfleiste:** Der Knopf des Datenschutzmodus (D-367) war der zehnte und machte die Seite breiter als das Gerät; dadurch war auch
   der Betrachter rechts abgeschnitten.
 - **Tests:** `tests/test_browser_pdf_handy.py`; `tests/test_oberflaeche.py` nimmt jetzt auch Unterordner von `vendor` aus.
+
+## D-372 PayPal-Konto aus CSV-Auszügen in Paperless (`paypal-konto`, 2027-01-01, ersetzt „kein PayPal-Konto“ aus D-128)
+
+- **Anlass:** Auftrag: ein PayPal-Konto, das sich aus den CSV-Auszügen in Paperless füllt, auch rückwirkend; gelesen nur auf Knopfdruck,
+  mit Anleitung und der Liste der gefundenen CSV.
+- **Grundlage:** anonymer Strukturbericht über einen Jahresauszug (587 Zeilen). Ergebnis: 301 Zeilen „Warenkorbartikel“ ohne
+  Geldbewegung, 286 Bewegungen, deren Guthaben sich lückenlos fortsetzt. Einzüge sind „Ausstehend“ und zählen trotzdem; maßgeblich ist
+  deshalb „Auswirkung auf Guthaben“, nicht der Status. Jeder Einzug nennt seine Zahlung.
+- **Ungeprüft:** ob die Bankreferenz im Verwendungszweck der Bank steht. Sie wird genutzt, wenn sie passt; sonst Händler, Betrag und Tage.
+- **Nur Eindeutiges automatisch;** nichts geht verloren: Was sich nicht übertragen lässt, bleibt unverändert und wird genannt.
+- **Umbuchungen sind „bestätigt“,** denn zwei unabhängige Quellen belegen sie; sonst müssten hunderte alte Buchungen neu bestätigt werden.
+- **Kein eigener Zustand:** keine neue Tabelle, keine neue Schemaversion. Der Stand eines Auszugs folgt aus den Kennungen und stimmt
+  deshalb auch nach Rückgängig und nach dem Einspielen einer Sicherung.
+- **Vorschau = echter Lauf mit Zurückrollen,** damit beide nie auseinanderlaufen.
+- **Grenze zu den PayPal-Mails (D-128, D-232):** Mails hängen weiter an der Lastschrift; beim Einlesen zieht die Zuordnung auf die Zahlung um.
+- **Tests:** `tests/core/test_paypal.py`, `tests/test_paypal_eigen.py`, `tests/test_browser_paypal.py`.
