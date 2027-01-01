@@ -14,6 +14,8 @@ TYPEN = {"T0300": "Bankgutschrift auf PayPal-Konto", "T0003": "Zahlung im Einzug
          "T1101": "Rückbuchung von ACH-Abbuchung", "T1107": "Rückzahlung", "T1501": "Einbehaltung für offene Autorisierung",
          "T1105": "Rückbuchung allgemeiner Einbehaltung", "T0200": "Allgemeine Währungsumrechnung"}
 
+ICH = "ich@example.invalid"
+
 
 def text(cent: int) -> str:
     return ("-" if cent < 0 else "") + f"{abs(cent) // 100:,}".replace(",", ".") + f",{abs(cent) % 100:02d}"
@@ -26,7 +28,8 @@ def code(n: int | str) -> str:
 class Auszug:
     """Baut die Zeilen in der Reihenfolge der Aufrufe; das Guthaben läuft je Währung mit."""
 
-    def __init__(self, guthaben: int = 0) -> None:
+    def __init__(self, guthaben: int = 0, adresse: str = ICH) -> None:
+        self.adresse = adresse   # eigene Adresse: Absender bei Ausgaben, Empfänger bei Einnahmen
         self.guthaben = {"EUR": guthaben}
         self.zeilen: list[dict] = []
 
@@ -39,6 +42,9 @@ class Auszug:
              "Netto": text(netto), "Transaktionscode": code(nr), "Zugehöriger Transaktionscode": code(zu) if zu else "",
              "Rechnungsnummer": rechnung, "Guthaben": text(stand), "Hinweis": hinweis, "Transaktionsereigniscode": art, "Bankreferenz": ref,
              "Auswirkung auf Guthaben": "Haben" if netto > 0 else "Soll"}
+        z["Empfänger E-Mail-Adresse" if netto > 0 else "Absender E-Mail-Adresse"] = self.adresse
+        if name:
+            z["Absender E-Mail-Adresse" if netto > 0 else "Empfänger E-Mail-Adresse"] = "haendler@example.invalid"
         self.zeilen.append(z)
         for a in artikel:   # Detailzeilen: gleicher Code, kein Netto, keine Auswirkung
             self.zeilen.append({**z, "Typ": "Warenkorbartikel", "Transaktionsereigniscode": "T6000", "Netto": "", "Gebühr": "",

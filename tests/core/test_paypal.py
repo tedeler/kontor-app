@@ -1,9 +1,10 @@
-"""Core-Tests zum Feature „paypal-konto“ (D-372): ein PayPal-Konto, das Kontor auf Knopfdruck aus den CSV in Paperless füllt.
+"""Core-Tests zum Feature „paypal-konto“ (D-372): PayPal-Konten, die Kontor auf Knopfdruck aus den CSV in Paperless füllt.
 
 - ``GET /api/paypal/auszuege`` nennt die PayPal-CSV aus Paperless mit Zeitraum und Stand.
 - ``POST /api/paypal/einlesen`` bucht jede Zahlung einmal (Kennung ``paypal:<Transaktionscode>``) auf das PayPal-Konto.
 - Die Lastschrift auf dem Girokonto wird zur Umbuchung Giro → PayPal; was an ihr hing (Kategorien, Tags, Kommentare, Dokumente),
   geht auf die Zahlung über. Automatisch nur, was eindeutig ist; gesperrte Buchungen bleiben.
+- Welches PayPal-Konto gemeint ist, sagt die eigene E-Mail-Adresse im Auszug; eine unbekannte Adresse ordnet der Anwender einmal zu.
 - Jedes Einlesen ist eine Änderung, ``trocken`` liefert dasselbe Ergebnis, ohne etwas zu ändern.
 """
 
@@ -14,7 +15,7 @@ import pytest
 from kontor import paypal
 from kontor.plugins.paperless import MockPaperless
 
-from .paypal_hilfen import KOPF, Auszug, code
+from .paypal_hilfen import ICH, KOPF, Auszug, code
 
 EINSTELLUNG = {"url": "http://paperless.example.invalid:8000/", "token": "geheim", "kontor_url": "https://kontor.example.invalid/"}
 
@@ -45,8 +46,9 @@ def _ablegen(c, a, titel="2026_PayPal_Auszug", typ="text/csv"):
     return MockPaperless.fuer(c.app.state.config).anlegen(titel, roh, titel + ".csv", "PayPal", typ=typ, datum="2026-01-02")
 
 
-def _einlesen(c, *ids, trocken=False):
-    return _ok(c.post("/api/paypal/einlesen", json={"paperless_ids": list(ids), "trocken": trocken}))
+def _einlesen(c, *ids, trocken=False, konten=None):
+    return _ok(c.post("/api/paypal/einlesen", json={"paperless_ids": list(ids), "trocken": trocken,
+                                                    "konten": [{"adresse": ICH, "name": "PayPal"}] if konten is None else konten}))
 
 
 def _buchungen(c, konto=None):
@@ -62,8 +64,8 @@ def _gegen(b, *ohne):
     return {s["konto_id"]: s["betrag"] for s in b["splits"] if s["konto_id"] not in ohne}
 
 
-def _konto(c):
-    return _ok(c.get("/api/paypal"))["konto_id"]
+def _konto(c, adresse=ICH):
+    return next((k["konto_id"] for k in _ok(c.get("/api/paypal"))["konten"] if adresse in k["adressen"]), None)
 
 
 def _saldo(c, konto):
@@ -85,7 +87,7 @@ def test_zahlung_wird_gebucht_und_lastschrift_zur_umbuchung(c):
     assert bank["id"] == alt and bank["datum"] == "2026-03-05" and bank["ist_umbuchung"]
     assert _gegen(bank) == {c.giro: -4200, pp: 4200}
     assert _saldo(c, pp) == 0
-    assert e["kontostand"] == {"paypal": 0, "kontor": 0}
+    assert e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": 0}
 
 
 def test_nochmal_einlesen_aendert_nichts_und_ueberschneidung_bucht_einmal(c):
@@ -214,7 +216,7 @@ def test_guthaben_zahlung_rueckzahlung_und_abbuchung_zur_bank(c):
     pp = _konto(c)
     assert _mit(c, 21)["id"] == ein and _gegen(_mit(c, 21)) == {c.giro: 3000, pp: -3000}
     assert _gegen(_mit(c, 20), pp) == {c.kat["Kleidung"]: -3000}
-    assert e["kontostand"] == {"paypal": 0, "kontor": 0}
+    assert e["konten"][0]["kontostand"] == {"paypal": 0, "kontor": 0}
 
 
 def test_einbehaltungen_und_zurueckgenommene_abbuchungen_erzeugen_keine_buchungen(c):
@@ -223,17 +225,17 @@ def test_einbehaltungen_und_zurueckgenommene_abbuchungen_erzeugen_keine_buchunge
     a.zeile(30, "2026-03-08", "T1501", -400, "Hotel")
     e = _einlesen(c, _ablegen(c, a))
     assert (e["zahlungen_neu"], e["uebergangen"], e["offen"]) == (0, 5, [])
-    assert e["kontostand"] == {"paypal": 5000, "kontor": 5000}   # die offene Einbehaltung zählt nicht als Ausgabe
+    assert e["konten"][0]["kontostand"] == {"paypal": 5000, "kontor": 5000}   # die offene Einbehaltung zählt nicht als Ausgabe
 
 
 def test_anfangsbestand_und_aelterer_auszug_danach(c):
     neu = _ablegen(c, Auszug(2500).zeile(20, "2026-01-03", "T0006", -500, "Laden"), "PayPal 2026")
     alt = _ablegen(c, Auszug(1000).zeile(10, "2025-05-03", "T0011", 1500, "Ben"), "PayPal 2025")
-    assert _einlesen(c, neu)["kontostand"] == {"paypal": 2000, "kontor": 2000}
+    assert _einlesen(c, neu)["konten"][0]["kontostand"] == {"paypal": 2000, "kontor": 2000}
     _einlesen(c, alt)
     pp = _konto(c)
     assert _saldo(c, pp) == 2000
-    (anfang,) = [b for b in _buchungen(c) if "paypal:anfang" in b["extern_ids"]]
+    (anfang,) = [b for b in _buchungen(c) if any(x.startswith("paypal:anfang") for x in b["extern_ids"])]
     assert (anfang["datum"], anfang["splits"][0]["betrag"]) == ("2025-05-03", 1000)
 
 
@@ -274,13 +276,13 @@ def test_liste_der_auszuege_aus_paperless(c):
 def test_ungueltige_datei_und_fehlende_verbindung(c):
     gut = _ablegen(c, Auszug().kauf(10, "2026-03-03", 4200, "Laden GmbH"))
     schlecht = _ablegen(c, b"a,b\n1,2\n", "PayPal anderes")
-    r = c.post("/api/paypal/einlesen", json={"paperless_ids": [gut, schlecht]})
+    r = c.post("/api/paypal/einlesen", json={"paperless_ids": [gut, schlecht], "konten": [{"adresse": ICH, "name": "PayPal"}]})
     assert (r.status_code, r.json()["fehler"]["code"]) == (422, "paypal_csv_ungueltig")
     assert _buchungen(c) == [] and _konto(c) is None
     for d in ({}, {"paperless_ids": []}, {"paperless_ids": ["1"]}, {"paperless_ids": [gut], "x": 1}):
         assert c.post("/api/paypal/einlesen", json=d).status_code == 422
     _ok(c.delete("/api/paperless"), 204)
-    assert _ok(c.get("/api/paypal")) == {"konto_id": None, "paperless": False}
+    assert _ok(c.get("/api/paypal")) == {"konten": [], "paperless": False}
     assert c.get("/api/paypal/auszuege").status_code == 409
 
 
@@ -293,3 +295,49 @@ def test_lesen_prueft_kopf_betraege_und_verlauf():
         paypal.lesen(a.roh().replace(b'"-42,00"', b'"-42.00"'))
     a.zeilen[1]["Guthaben"] = "9,99"
     assert paypal.lesen(a.roh()).luecken == 1
+
+
+def test_zwei_konten_werden_an_der_eigenen_adresse_unterschieden(c):
+    """Beide Auszüge zusammen: gleiche Beträge, Zuordnung der Lastschriften über den Händler, je Konto eigener Stand."""
+    eins = _lastschrift(c, "2026-03-05", -1000, {c.kat["Kleidung"]: 1000}, "PP.1.PP . SCHUHHAUS, Ihr Einkauf bei SCHUHHAUS")
+    zwei = _lastschrift(c, "2026-03-05", -1000, {c.kat["Technik"]: 1000}, "PP.1.PP . KABELWELT, Ihr Einkauf bei KABELWELT")
+    a = _ablegen(c, Auszug(500).kauf(10, "2026-03-03", 1000, "Schuhhaus AG"))
+    b = _ablegen(c, Auszug(700, "DU@example.invalid").kauf(20, "2026-03-03", 1000, "Kabelwelt"))
+    namen = [{"adresse": ICH, "name": "PayPal A"}, {"adresse": "du@example.invalid", "name": "PayPal B"}]
+    e = _einlesen(c, a, b, konten=namen)
+    ka, kb = _konto(c), _konto(c, "du@example.invalid")
+    assert ka != kb and [(k["konto_id"], k["name"], k["kontostand"]) for k in e["konten"]] == [
+        (ka, "PayPal A", {"paypal": 500, "kontor": 500}), (kb, "PayPal B", {"paypal": 700, "kontor": 700})]
+    assert _mit(c, 11)["id"] == eins and _gegen(_mit(c, 11)) == {c.giro: -1000, ka: 1000}
+    assert _mit(c, 21)["id"] == zwei and _gegen(_mit(c, 20), kb) == {c.kat["Technik"]: 1000}
+    liste = {x["paperless_id"]: (x["adresse"], x["konto_id"]) for x in _ok(c.get("/api/paypal/auszuege"))["auszuege"]}
+    assert liste == {a: (ICH, ka), b: ("du@example.invalid", kb)}
+
+
+def test_unbekannte_adresse_wird_einmal_zugeordnet(c):
+    a = _ablegen(c, Auszug().zeile(10, "2026-03-03", "T0011", 1000, "Ben"))
+    r = c.post("/api/paypal/einlesen", json={"paperless_ids": [a]})
+    assert (r.status_code, r.json()["fehler"]["code"]) == (409, "paypal_adresse_unbekannt") and ICH not in r.text
+    _einlesen(c, a)
+    neu = _ablegen(c, Auszug(1000, "neu@example.invalid").zeile(20, "2026-04-03", "T0011", 500, "Ben"))
+    assert _einlesen(c, neu, konten=[{"adresse": "neu@example.invalid", "konto_id": _konto(c)}])["konten"][0]["kontostand"] == {
+        "paypal": 1500, "kontor": 1500}
+    assert _ok(c.get("/api/paypal"))["konten"] == [{"konto_id": _konto(c), "name": "PayPal", "adressen": [ICH, "neu@example.invalid"]}]
+    assert _einlesen(c, a, neu, konten=[])["zahlungen_vorhanden"] == 2
+    for k in ({"adresse": ICH}, {"adresse": ICH, "konto_id": 1, "name": "x"}):
+        assert c.post("/api/paypal/einlesen", json={"paperless_ids": [a], "konten": [k]}).status_code == 422
+    fremd = _ablegen(c, Auszug(0, "x@example.invalid").zeile(30, "2026-04-03", "T0011", 500, "Ben"))
+    r = c.post("/api/paypal/einlesen", json={"paperless_ids": [fremd], "konten": [{"adresse": "x@example.invalid", "konto_id": c.giro}]})
+    assert (r.status_code, r.json()["fehler"]["code"]) == (409, "paypal_konto_falsch")
+
+
+def test_bei_mehreren_konten_zaehlt_der_betrag_allein_nicht(c):
+    """Passt der Händler nicht, kann die Lastschrift zum anderen PayPal-Konto gehören: offen statt geraten."""
+    a = _ablegen(c, Auszug(0).zeile(10, "2026-01-03", "T0011", 1000, "Ben"))
+    b = _ablegen(c, Auszug(0, "du@example.invalid").kauf(20, "2026-03-03", 1000, "Kabelwelt"))
+    _einlesen(c, a)
+    alt = _lastschrift(c, "2026-03-05", -1000, {c.kat["Kleidung"]: 1000}, "PP.1.PP . SCHUHHAUS, Ihr Einkauf bei SCHUHHAUS")
+    e = _einlesen(c, b, konten=[{"adresse": "du@example.invalid", "name": "PayPal B"}])
+    assert [o["grund"] for o in e["offen"]] == ["haendler"]
+    (giro,) = _buchungen(c, c.giro)
+    assert giro["id"] == alt and _gegen(giro, c.giro) == {c.kat["Kleidung"]: 1000}
