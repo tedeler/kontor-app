@@ -16,10 +16,11 @@ MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August"
           "November", "Dezember"]
 #: Reihenfolge der Einträge einer Buchungsauswahl (Desktop, ohne Alt, 37.9)
 # D-300 Sonderposten, D-303 Nachweis, D-304 Teilen (D-330 „Vorzeichen umkehren“ nur erweitert/mobil)
-KM_REIHENFOLGE = ["km-kategorie", "km-tags", "km-kommentar", "km-splitten", "km-dublette", "km-vorschlag-annehmen",
+# D-377 Verketten, D-380 Mit Paperless abgleichen
+KM_REIHENFOLGE = ["km-kategorie", "km-tags", "km-kommentar", "km-verketten", "km-kette-loesen", "km-splitten", "km-dublette", "km-vorschlag-annehmen",
                   "km-vorschlag-ablehnen", "km-bearbeiten", "km-status", "km-bestaetigen", "km-sonderposten", "km-erstattung",
                   "km-filter", "km-mehrfach", "km-nachweis", "km-gegenbuchung", "km-dokument-anhaengen",
-                  "km-dokument-mail", "km-dokument-paperless", "km-dokumente-ansehen", "km-teilen", "km-loeschen"]
+                  "km-dokument-mail", "km-dokument-paperless", "km-paperless-abgleich", "km-dokumente-ansehen", "km-teilen", "km-loeschen"]
 
 
 def abfrage(seite) -> dict[str, list[str]]:

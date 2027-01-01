@@ -37,7 +37,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, datenschutz, geraetesperre, paperless, paypal, sicherung_share, sicherungspunkte, ketten, kommentare, sonderposten, umbuchung
+from . import analysen, belegregeln, datenschutz, geraetesperre, paperless, paypal, sicherung_share, sicherungspunkte, ketten, kommentare, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -235,7 +235,7 @@ REGELN_ANWENDEN = {
 }
 # D-185: Kontor-Ausdrücke
 AUSDRUCK_PRUEFEN = {"ausdruck": S("str", pflicht=True, max_len=100_000),  # Länge prüft der Ausdruck (zu_lang)
-                    "kontext": S("enum", werte=("regel", "filter")),
+                    "kontext": S("enum", werte=("regel", "filter", "dokument")),   # dokument: D-380
                     "stichtag": S("datum"), "festschreiben": S("bool")}
 AUSDRUCK_ALS_REGEL = {"ausdruck": S("str", pflicht=True, min_len=1, max_len=4000),
                       "freitext_feld": S("enum", werte=("empfänger", "verwendungszweck"))}
@@ -290,6 +290,15 @@ SHARE = {"art": S("enum", pflicht=True, werte=("smb", "verzeichnis")),   # D-341
 PAPERLESS = {"url": S("str", pflicht=True, max_len=500), "token": S("str", nullbar=True, max_len=500),   # D-357
              "link_url": S("str", nullbar=True, max_len=500), "kontor_url": S("str", nullbar=True, max_len=500),
              "feld": S("str", nullbar=True, max_len=100)}
+_TAGE = S("int", pflicht=True, nullbar=True)
+BELEGREGELN = {"regeln": S("objekte", pflicht=True, unter={   # D-380, fachlich in belegregeln.speichern
+    "name": S("str", pflicht=True, strip=True, min_len=1, max_len=100), "aktiv": S("bool", pflicht=True),
+    "wenn": S("str", pflicht=True, max_len=ausdruck.MAX_AUSDRUCK), "muster": S("str", pflicht=True, nullbar=True, max_len=ausdruck.MAX_MUSTER),
+    "suche": S("str", pflicht=True, strip=True, min_len=1, max_len=200), "tage_vor": _TAGE, "tage_nach": _TAGE,
+    "dokumente": S("str", pflicht=True, max_len=ausdruck.MAX_AUSDRUCK), "sonst": S("enum", pflicht=True, werte=("alle", "keine"))})}
+PAPERLESS_ZUORDNUNG = {"buchung_ids": S("int_liste", pflicht=True, min_items=1, max_items=50, eindeutig=True)}
+PAPERLESS_ZUORDNEN = {"zuordnungen": S("objekte", pflicht=True, min_items=1, unter={
+    "buchung_id": S("int", pflicht=True), "paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=200, eindeutig=True)})}
 PAYPAL_EINLESEN = {"paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=100, eindeutig=True), "trocken": S("bool"),   # D-372
                    "konten": S("objekte", unter={"adresse": S("str", pflicht=True, strip=True, min_len=3, max_len=251), "konto_id": S("int"),
                                                  "name": S("str", strip=True, min_len=1, max_len=200)})}
@@ -965,13 +974,17 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     @endpunkt("GET", "/api/ausdruck/sprache")
     async def ausdruck_sprache(request: Request):
         q = Query(request.query_params)
-        kontext = q.auswahl("kontext", ausdruck.KONTEXTE) or "filter"
+        kontext = q.auswahl("kontext", (*ausdruck.KONTEXTE, "dokument")) or "filter"
         q.pruefen()
+        if kontext == "dokument":   # D-380
+            return belegregeln.sprache()
         return ausdruck.sprache(kontext)
 
     @endpunkt("POST", "/api/ausdruck/pruefen")
     async def ausdruck_pruefen(request: Request):
         d = await koerper(request, AUSDRUCK_PRUEFEN)
+        if d.get("kontext") == "dokument":   # D-380
+            return belegregeln.ausdruck_pruefen(d["ausdruck"])
         return await lesen(ausdruck.pruefen, d["ausdruck"], d.get("kontext") or "filter", _bezugstag(d),
                            bool(d.get("festschreiben")))
 
@@ -2122,6 +2135,38 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             return RedirectResponse(await lesen(paperless.dokument_adresse, d["paperless_id"]), 307)
         except paperless.PaperlessFehler as f:
             raise paperless_fehler(f) from None
+
+    # ------------------------------------------------- Buchungen mit Paperless abgleichen (D-380, paperless.md 9)
+    @endpunkt("GET", "/api/paperless/regelwerk")
+    async def paperless_regelwerk(request: Request):
+        return await lesen(belegregeln.regelwerk)
+
+    @endpunkt("PUT", "/api/paperless/regelwerk")
+    async def paperless_regelwerk_setzen(request: Request):
+        d = await koerper(request, BELEGREGELN)
+        fehler = [fehler_eintrag(["body", "regeln", i, k], "Ganze Zahl von 0 bis 3650 oder null erwartet.") for i, r in enumerate(d["regeln"])
+                  for k in ("tage_vor", "tage_nach") if r[k] is not None and not 0 <= r[k] <= 3650]
+        if len(d["regeln"]) > belegregeln.MAX_REGELN:
+            fehler.append(fehler_eintrag(["body", "regeln"], f"Höchstens {belegregeln.MAX_REGELN} Regeln."))
+        if fehler:
+            raise Validierungsfehler(fehler)
+        return await schreiben(belegregeln.speichern, d["regeln"])
+
+    @endpunkt("POST", "/api/paperless/zuordnung")
+    async def paperless_zuordnung(request: Request):
+        d = await koerper(request, PAPERLESS_ZUORDNUNG)
+        auftrag = await lesen(belegregeln.vorbereiten, d["buchung_ids"], sync.heute())
+        zeilen = await paperless_ruf(lambda c: belegregeln.vorschlagen(c, auftrag))
+        return await lesen(belegregeln.adressen_ergaenzen, zeilen)
+
+    @endpunkt("POST", "/api/paperless/zuordnen")
+    async def paperless_zuordnen(request: Request):
+        z = (await koerper(request, PAPERLESS_ZUORDNEN))["zuordnungen"]
+        if any(not 1 <= p < 2 ** 53 for x in z for p in x["paperless_ids"]):
+            raise Validierungsfehler([fehler_eintrag(["body", "zuordnungen"], "Nummern in Paperless sind ganze Zahlen ab 1.")])
+        neu = await lesen(belegregeln.zuordnung_pruefen, z)
+        angaben = await paperless_ruf(lambda c: belegregeln.angaben_holen(c, neu)) if neu else {}
+        return await aendern("paperless_abgleichen", mit_uhr(lambda con, t: belegregeln.zuordnen(con, z, angaben, t)))
 
     # ------------------------------------------------- PayPal-Konto (D-372, paypal.md)
     @endpunkt("GET", "/api/paypal")

@@ -15,6 +15,7 @@ import { kategorienBaum, langeBeruehrung, ziehbar } from "./baum.js";
 import { warumAbschnitt } from "./lernerklaerung.js";
 import { ablageEinrichten, betrachter, dateiWaehlen, detailsAbschnitt, mailDialog } from "./dokumente.js";
 import { paperlessDialog } from "./paperless.js";
+import { abgleichDialog } from "./belegregeln.js";
 import { AusdruckEingabe, markiert, sprache } from "./ausdruck.js";
 import { Baukasten, ausdruckFeld, baukastenAusBaum, regelEditor } from "./regeleditor.js";
 import { zweckZerlegen } from "./zweck.js";
@@ -253,6 +254,7 @@ const KUERZEL = [
   })), "eine"],
   ["", "m", "Dokument anhängen…", (s) => s.mitZielen((ids) => dateiWaehlen(ids))],
   ["", "l", "Aus Paperless wählen…", (s) => s.mitZielen((ids, el) => s.ausPaperless(ids, el))],   // D-370: l bis O
+  ["", "L", "Mit Paperless abgleichen…", (s) => s.mitZielen((ids, el) => abgleichDialog(ids, el))],   // D-380
   ["", "i", "Dokumente ansehen", (s) => s.mitZielen((ids, el) => s.einzeln(ids, (b) => {
     if (b.belege && b.belege.length) betrachter(b.belege, 0, el); else melde("hinweis", "Die Buchung hat keine Dokumente.");
   })), "eine"],
@@ -3288,6 +3290,7 @@ class Kontoansicht {
       oberflaeche.istMobil() ? { tid: "km-dokument-foto", text: "Foto aufnehmen…", tun: () => dateiWaehlen(ids, { kamera: true }) } : null,
       mitMail() ? { tid: "km-dokument-mail", kuerzel: "⇧M", text: "E-Mail anhängen…", tun: () => mailDialog(ids, ausloeser) } : null,
       { tid: "km-dokument-paperless", kuerzel: "l", text: "Aus Paperless wählen…", tun: () => this.ausPaperless(ids, ausloeser) },
+      { tid: "km-paperless-abgleich", kuerzel: "⇧L", text: "Mit Paperless abgleichen…", tun: () => abgleichDialog(ids, ausloeser) },   // D-380
       { tid: "km-dokumente-ansehen", kuerzel: "i", text: "Dokumente ansehen", aktiv: !!(b && b.belege && b.belege.length),
         tun: () => betrachter(b.belege, 0, ausloeser) },
       // Verschieben nur mit gehaltener Alt-Taste, auf dem Handy im Menü (D-160)

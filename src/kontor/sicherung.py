@@ -35,14 +35,14 @@ import zlib
 from collections.abc import Callable
 from typing import Any
 
-from . import __version__, buch, db, dokumente, erstattung, erwartung, kompression, kontonamen, kredite, mail, pflege, protokoll, regeln, vorlagen
+from . import __version__, belegregeln, buch, db, dokumente, erstattung, erwartung, kompression, kontonamen, kredite, mail, pflege, protokoll, regeln, vorlagen
 from .config import KontorConfig
 from .text import ekey
 from .validierung import ApiFehler, datum_gueltig
 
 FORMAT = "kontor-sicherung"
 FORMATVERSION = 1
-SCHEMAVERSION = 16
+SCHEMAVERSION = 17   # 17 (D-380): Einstellung ``paperless_regelwerk``
 OBJEKTE = protokoll.OBJEKTE
 # Objektarten aus M9 (immer in ``anzahl``) und ab M5 nur bei Vorhandensein (sicherung.md 2.5, E-109)
 OBJEKTE_IMMER = ("konto", "empfaenger", "tag", "buchung", "regel", "verdacht", "abstimmung", "vorlage")
@@ -53,7 +53,7 @@ MAX_MANIFEST = 1024 ** 2
 
 # Objektarten je Schemaversion der Sicherungsdatei (für spätere Meilensteine, sicherung.md 2.3, 3.4).
 OBJEKTE_JE_VERSION = {1: OBJEKTE_IMMER, 2: OBJEKTE_IMMER + ("kredit",), 3: OBJEKTE_IMMER + ("kredit", "postfach"),
-                      4: OBJEKTE_IMMER + ("kredit", "postfach", "dokument"), 5: OBJEKTE, 6: OBJEKTE, 7: OBJEKTE, 8: OBJEKTE, 9: OBJEKTE, 10: OBJEKTE, 11: OBJEKTE, 12: OBJEKTE, 13: OBJEKTE, 14: OBJEKTE, 15: OBJEKTE, 16: OBJEKTE}
+                      4: OBJEKTE_IMMER + ("kredit", "postfach", "dokument"), 5: OBJEKTE, 6: OBJEKTE, 7: OBJEKTE, 8: OBJEKTE, 9: OBJEKTE, 10: OBJEKTE, 11: OBJEKTE, 12: OBJEKTE, 13: OBJEKTE, 14: OBJEKTE, 15: OBJEKTE, 16: OBJEKTE, 17: OBJEKTE}
 # Tabellen, die erst ab einer Schemaversion der Sicherungsdatei existieren (ältere Sicherungen: leer, 3.4)
 TABELLEN_AB = {"kredit": 2, "kredit_zuordnung": 2, "kredit_abgleich": 2, "postfach": 3,
                "dokument_inhalt": 4, "dokument": 4, "dokument_buchung": 4, "erwartung": 5,
@@ -63,7 +63,7 @@ TABELLEN_AB = {"kredit": 2, "kredit_zuordnung": 2, "kredit_abgleich": 2, "postfa
                "buchung_kommentar": 13, "dokument_paperless": 14, "erwartung_erstattung": 15,
                "buchung_kette": 16}
 # Schemaversion 11 (D-302): Einstellungen der Instanz aus ``meta``, die zum fachlichen Zustand gehören
-EINSTELLUNGEN = ("lern_regeln_automatisch", "lern_schwelle_promille", "wk_filter_modus", "wk_filter_toleranz")
+EINSTELLUNGEN = ("lern_regeln_automatisch", "lern_schwelle_promille", "wk_filter_modus", "wk_filter_toleranz", belegregeln.META)
 
 # Tabellen der Sicherungsdatei (Schemaversion 1): Name → [(Spalte, Typ, nullbar)]. Die Namen entsprechen den
 # Tabellen der App-Datenbank; ``id_zaehler`` hält die höchste je vergebene ID je Objektart (auch Splits).
@@ -254,10 +254,12 @@ def einstellungen_lesen(con) -> list[tuple[str, str]]:
         f"SELECT schluessel, wert FROM meta WHERE schluessel IN ({ph}) ORDER BY schluessel", EINSTELLUNGEN)]
 
 
-def einstellungen_setzen(con, zeilen: list[tuple[str, str]]) -> None:
-    """D-302: Einstellungen aus einer Sicherung ab Schemaversion 11 übernehmen (fehlende entfallen)."""
-    ph = ", ".join("?" * len(EINSTELLUNGEN))
-    con.execute(f"DELETE FROM meta WHERE schluessel IN ({ph})", EINSTELLUNGEN)
+def einstellungen_setzen(con, zeilen: list[tuple[str, str]], schemaversion: int = SCHEMAVERSION) -> None:
+    """D-302: Einstellungen aus einer Sicherung ab Schemaversion 11 übernehmen (fehlende entfallen). Das Regelwerk für Paperless
+    kennen Sicherungen erst ab 17; ältere lassen es stehen (D-380)."""
+    bekannt = [k for k in EINSTELLUNGEN if k != belegregeln.META or schemaversion >= 17]
+    ph = ", ".join("?" * len(bekannt))
+    con.execute(f"DELETE FROM meta WHERE schluessel IN ({ph})", bekannt)
     con.executemany("INSERT INTO meta (schluessel, wert) VALUES (?, ?)", zeilen)
 
 
@@ -601,7 +603,7 @@ def _inhalt_pruefen(zeilen: dict[str, list[tuple]]) -> dict[str, dict[int, dict]
                 schlecht(f"{tabelle}.{name}")
             if art == "zeit" and not (isinstance(w, str) and _ZEIT.match(w)):
                 schlecht(f"{tabelle}.{name}")
-    if any(k not in EINSTELLUNGEN or not isinstance(w, str) or len(w) > 100 for k, w in zeilen["einstellung"]):
+    if any(k not in EINSTELLUNGEN or not isinstance(w, str) or (not belegregeln.wert_gueltig(w) if k == belegregeln.META else len(w) > 100) for k, w in zeilen["einstellung"]):
         schlecht("Einstellung")
     for r in zeilen["sync_konto_zustand"]:
         if r[4] not in (None, "wiederherstellen", "ignorieren") or r[5] not in (None, "alle", "nur_neue"):
@@ -900,7 +902,7 @@ def nacharbeiten(con, s: Sicherung) -> None:
     pflege.personentags_umbenennen(con, nur_namen=_vor_version(s.manifest.get("app_version"), (0, 35)))
     kontonamen.bereinigen(con)  # D-218: ältere Sicherungen können gleichnamige Konten enthalten
     if s.manifest["schemaversion"] >= 11:   # D-302: ältere Sicherungen lassen die Einstellungen stehen
-        einstellungen_setzen(con, s.zeilen["einstellung"])
+        einstellungen_setzen(con, s.zeilen["einstellung"], s.manifest["schemaversion"])
 
 
 def einspielen(con, s: Sicherung, zeitpunkt: str, vor_einspielen: Callable | None = None,
@@ -919,7 +921,7 @@ def einspielen(con, s: Sicherung, zeitpunkt: str, vor_einspielen: Callable | Non
         if _identisch(aktuell, s):
             erg["geaendert"] = False
             if s.manifest["schemaversion"] >= 11:
-                einstellungen_setzen(con, s.zeilen["einstellung"])
+                einstellungen_setzen(con, s.zeilen["einstellung"], s.manifest["schemaversion"])
         else:
             erg["geaendert"] = True
             con.execute("PRAGMA defer_foreign_keys = ON")

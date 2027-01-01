@@ -5,6 +5,7 @@
  * angezeigt. Alle Texte über h()/textContent. */
 import { BESTAND, aktion, api, betragEl, datumText, dokumentZiel, h, kontoNach, melde, oberflaeche, zeitText } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste, trefferPfeile } from "./ui.js";
+import { regelwerkDialog } from "./belegregeln.js";
 
 const dokumente = (n) => (n === 1 ? "1 Dokument" : `${n} Dokumente`);
 
@@ -196,6 +197,7 @@ export function paperlessAbschnitt(p) {
       knopfLeiste(knopf(neu.eingerichtet ? "Einstellungen …" : "Paperless einrichten …", { tid: "paperless-einrichten",
         onclick: (e) => einrichtenDialog(neu, e.currentTarget, async () => zeichnen(await api("GET", "/api/paperless"))) }),
       neu.eingerichtet ? jetzt : null,
+      neu.eingerichtet ? knopf("Regelwerk …", { tid: "paperless-regelwerk", onclick: (e) => regelwerkDialog(e.currentTarget) }) : null,   // D-380
       neu.eingerichtet ? h("a", { class: "knopf", href: `${neu.link_url || neu.url}/dashboard`, target: "_blank", rel: "noopener", tid: "paperless-oeffnen" }, "Paperless öffnen") : null)].filter(Boolean));
   };
   zeichnen(p);

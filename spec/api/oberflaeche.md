@@ -4180,6 +4180,7 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
 | Taste | Wirkung |
 | --- | --- |
 | `l` | Aus Paperless wählen (`km-dokument-paperless`) |
+| `L` | Mit Paperless abgleichen (`km-paperless-abgleich`, D-380) |
 | `i` | Dokumente ansehen (genau eine Buchung) |
 | `r` | Erstattung erwarten |
 | `z` | Teilen (genau eine Buchung) |
@@ -4241,3 +4242,14 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
   die markierten Buchungen heraus; bei zwei Buchungen ist die Kette damit aufgelöst. Beides wirkt sofort (D-289) und ist rücknehmbar.
 - **Einzelheiten** `dk-kette`: Partner mit Datum, Empfänger und Betrag (`kette-partner-<id>`, Klick springt hin) und `dk-kette-rest`.
 - **Filter „Ohne Partner“** (`filter-ohne-partner`, `f k`): `not verkettet`. Sichtbar im PayPal-Konto und in Blättern, die Ketten zeigen.
+
+## 80. Mit Paperless abgleichen (Feature `belegregeln`, D-380, `paperless.md` 9)
+
+- **Aufruf** für eine oder mehrere Buchungen: `L`, Kontextmenü `km-paperless-abgleich` (am Handy auch unter „Mehr“).
+- **Zuordnungsliste** `abgleich-dialog`: sucht in Gruppen zu zehn Buchungen und zeigt den Fortschritt (`abgleich-stand`, `abgleich-liste` mit `data-geladen`). Je Buchung
+  `abgleich-buchung-<id>` mit Regel, Suchtext und gegebenenfalls `abgleich-grund-<id>`; je Dokument `abgleich-wahl-<buchung>-<paperless>` und der Link
+  `abgleich-ansehen-…` nach Paperless. Vorgewählt ist, was die Regel auswählt; übrige Funde lassen sich ankreuzen, schon angehängte sind gesperrt. `abgleich-anhaengen` nennt die
+  Zahl und hängt alles in einer Änderung an.
+- **Regelwerk** `regelwerk-dialog`, erreichbar aus der Liste (`abgleich-regelwerk`, danach wird neu gesucht) und aus den Einstellungen (`paperless-regelwerk`): je Regel eine
+  aufklappbare Karte `regelwerk-regel`, Ausdrucksfelder mit Hervorhebung und Prüfung wie bei Regeln, `regelwerk-hoch`/`-runter`/`-loeschen`, `regelwerk-neu`,
+  `regelwerk-speichern`, `regelwerk-vorgabe`. Ein Fehler klappt die Regel auf und setzt den Cursor ins Feld.

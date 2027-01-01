@@ -25,6 +25,7 @@ from ..config import KontorConfig
 log = logging.getLogger("kontor.paperless")
 
 SEITE = 25
+BELEGE = 50   # so viele Dokumente je Suchtext und Filter prüft ein Regelwerk (D-380)
 ZEITLIMIT, ZEITLIMIT_DATEI = 20.0, 120.0
 _NEU = re.compile(r"New document id (\d+) created")
 _DUBLETTE = re.compile(r"duplicate of .*#(\d+)")
@@ -44,6 +45,8 @@ class PaperlessFehler(Exception):
         "paperless_feld": "Das Feld für den Link gibt es in Paperless schon mit einem anderen Datentyp (nötig: URL).",
         "geheimnisse_gesperrt": "Das Token ist gesperrt; bitte einmal anmelden bzw. entsperren.",
         "token_fehlt": "Das Token fehlt oder ist nicht lesbar.",
+        "paperless_rechte_namen": "Dem Paperless-Benutzer fehlt das Recht, Tags, Korrespondenten und Dokumenttypen anzusehen; ohne sie "
+                                  "lassen sich die Regeln nicht prüfen.",
         # je Dokument
         "paperless_unbekannt": "Das Dokument gibt es in Paperless nicht (mehr).",
         "paperless_rechte_dokument": "Der Paperless-Benutzer von Kontor darf dieses Dokument dort nicht ansehen und ändern. Gib "
@@ -115,6 +118,7 @@ class PaperlessHttp:
         self._token = token
         self._version = "; version=9"
         self._felder: dict[str, int] = {}   # Name → Nummer; ein Zugriff lebt nur für einen Lauf
+        self._namen: dict[tuple[str, int], str] = {}
 
     def __repr__(self) -> str:   # nie das Token
         return f"PaperlessHttp({self.basis!r})"
@@ -195,6 +199,41 @@ class PaperlessHttp:
         return {"gesamt": gesamt, "treffer": [
             {"paperless_id": z["id"], "titel": str(z.get("title") or ""), "datum": str(z.get("created") or "")[:10] or None,
              "korrespondent": namen.get(z.get("correspondent"))} for z in zeilen if isinstance(z.get("id"), int)]}
+
+    def belege_suchen(self, text: str, von: str | None, bis: str | None) -> tuple[list[dict], bool]:
+        """D-380: Dokumente, bei denen Titel, Inhalt oder Korrespondent *text* enthält, mit allem, was Regeln prüfen; dazu, ob es
+        mehr gibt als die geladenen."""
+        par: dict[str, Any] = {"page_size": BELEGE, "ordering": "-created",
+                               "fields": "id,title,created,correspondent,document_type,tags,original_file_name,content"}
+        par |= {"created__date__gte": von} if von else {}
+        par |= {"created__date__lte": bis} if bis else {}
+        gefunden: dict[int, dict] = {}
+        mehr = False
+        for filter_ in ("title_content", "correspondent__name__icontains"):
+            zeilen, gesamt = self._liste("documents/", {**par, filter_: text})
+            mehr |= gesamt > len(zeilen)
+            gefunden |= {z["id"]: z for z in zeilen if isinstance(z.get("id"), int)}
+        for art, feld in (("tags", "tags"), ("correspondents", "correspondent"), ("document_types", "document_type")):
+            self._namen_laden(art, {n for z in gefunden.values() for n in (z.get(feld) if feld == "tags" else [z.get(feld)]) or []})
+
+        def name(art: str, n: Any) -> str | None:
+            return self._namen.get((art, n)) if isinstance(n, int) else None
+        return [{"paperless_id": i, "titel": str(z.get("title") or ""), "datum": str(z.get("created") or "")[:10] or None,
+                 "korrespondent": name("correspondents", z.get("correspondent")), "typ": name("document_types", z.get("document_type")),
+                 "tags": sorted(x for n in z.get("tags") or [] if (x := name("tags", n))), "dateiname": str(z.get("original_file_name") or ""),
+                 "inhalt": str(z.get("content") or "")} for i, z in gefunden.items()], mehr
+
+    def _namen_laden(self, art: str, nummern: set) -> None:
+        """Namen zu Nummern; was der Benutzer nicht sehen darf, heißt nach seiner Nummer. Ohne Recht auf die Liste ein Fehler:
+        Sonst griffe „sonst alle“, obwohl das Tag vorhanden ist."""
+        neu = sorted(n for n in nummern if isinstance(n, int) and (art, n) not in self._namen)
+        for i in range(0, len(neu), 100):
+            teil = neu[i:i + 100]
+            try:
+                zeilen, _ = self._liste(f"{art}/", {"id__in": ",".join(map(str, teil)), "page_size": 100})
+            except PaperlessFehler as f:
+                raise PaperlessFehler("paperless_rechte_namen") if f.code == "paperless_rechte" else f from None
+            self._namen |= {(art, n): f"#{n}" for n in teil} | {(art, z["id"]): str(z.get("name") or "") for z in zeilen if "id" in z}
 
     def paypal_auszuege(self) -> list[dict]:
         """CSV-Dateien, bei denen Titel, Korrespondent oder ein Tag „PayPal“ nennt (D-372), mit Inhalt (``roh``)."""
@@ -316,6 +355,10 @@ class MockPaperless:
                 "CREATE TABLE IF NOT EXISTS schalter (name TEXT PRIMARY KEY, an INTEGER);")
             if "datum" not in {r[1] for r in con.execute("PRAGMA table_info(dokument)")}:   # Datei einer früheren Version
                 con.execute("ALTER TABLE dokument ADD COLUMN datum TEXT")
+            if "tags" not in {r[1] for r in con.execute("PRAGMA table_info(dokument)")}:   # D-380
+                for spalte in ("tags TEXT NOT NULL DEFAULT '[]'", "dokumenttyp TEXT", "text TEXT NOT NULL DEFAULT ''",
+                               "dateiname TEXT NOT NULL DEFAULT ''"):
+                    con.execute(f"ALTER TABLE dokument ADD COLUMN {spalte}")
 
     @classmethod
     def fuer(cls, config: KontorConfig) -> MockPaperless:
@@ -346,10 +389,13 @@ class MockPaperless:
 
     # nur für Tests und Vorführungen
     def anlegen(self, titel: str, roh: bytes, dateiname: str, korrespondent: str | None = None,
-                felder: dict | None = None, typ: str = "application/pdf", datum: str | None = None) -> int:
+                felder: dict | None = None, typ: str = "application/pdf", datum: str | None = None,
+                tags: list[str] | None = None, dokumenttyp: str | None = None, text: str = "") -> int:
         with self._con() as con:
-            return con.execute("INSERT INTO dokument (titel, typ, inhalt, korrespondent, felder, datum) VALUES (?, ?, ?, ?, ?, ?)",
-                               (titel, typ, roh, korrespondent, json.dumps(felder or {}), datum)).lastrowid or 0
+            return con.execute("INSERT INTO dokument (titel, typ, inhalt, korrespondent, felder, datum, tags, dokumenttyp, text,"
+                               " dateiname) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                               (titel, typ, roh, korrespondent, json.dumps(felder or {}), datum, json.dumps(tags or []), dokumenttyp, text,
+                                dateiname)).lastrowid or 0
 
     def anzahl(self) -> int:
         with self._con() as con:
@@ -373,6 +419,14 @@ class MockPaperless:
         return {"gesamt": len(zeilen), "treffer": [
             {"paperless_id": r[0], "titel": r[1], "datum": r[3], "korrespondent": r[2]}
             for r in zeilen[(seite - 1) * SEITE:seite * SEITE]]}
+
+    def belege_suchen(self, text: str, von: str | None, bis: str | None) -> tuple[list[dict], bool]:
+        with self._con() as con:
+            zeilen = con.execute("SELECT id, titel, datum, korrespondent, dokumenttyp, tags, dateiname, text FROM dokument ORDER BY id DESC").fetchall()
+        treffer = [r for r in zeilen if text.casefold() in f"{r[1]}\n{r[3] or ''}\n{r[7]}".casefold() and not self._an(f"gesperrt:{r[0]}")
+                   and (not r[2] or (von or "") <= r[2] <= (bis or "9"))]
+        return [{"paperless_id": r[0], "titel": r[1], "datum": r[2], "korrespondent": r[3], "typ": r[4], "tags": sorted(json.loads(r[5])),
+                 "dateiname": r[6], "inhalt": r[7]} for r in treffer[:BELEGE]], len(treffer) > BELEGE
 
     def paypal_auszuege(self) -> list[dict]:
         with self._con() as con:

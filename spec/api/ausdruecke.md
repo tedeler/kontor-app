@@ -15,6 +15,9 @@ Eine Ausdruckssprache für zwei Zwecke: Bedingungen von Regeln (Kontext
 ergibt für eine Buchung wahr oder falsch und hat keine Nebenwirkungen.
 Nicht im Umfang: Filter in der globalen Suche.
 
+Der Kontext `dokument` (D-380) prüft statt einer Buchung ein Dokument in Paperless. Er hat eigene Felder und eine kleinere
+Auswahl an Vergleichen (`paperless.md` 9.2).
+
 ## 2. Sprache
 
 ### 2.1 Grundsätze

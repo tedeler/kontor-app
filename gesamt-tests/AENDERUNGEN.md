@@ -145,3 +145,7 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | eigene `test_m6_eigen.py` (Schemaversion der Sicherung) | D-377: Tabelle `buchung_kette`, Schemaversion 16 | erwartet 16 |
 | eigene `test_kommentare_eigen.py`, `test_konto_typ_inhaber_eigen.py` (ältere Sicherung) | D-377: Sicherungen ab Schemaversion 16 enthalten `buchung_kette` | die nachgebaute ältere Sicherung entfernt auch diese Tabelle |
 | `hilfen/m30.py`, wirkt in `m30/test_m30_ausdruck.py::test_sprache_felder` | D-377: neues Filterfeld `verkettet` | Feldliste ergänzt |
+| `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-380: vier Operationen zum Abgleich mit Paperless (`openapi.yaml` 2.48.0) | Liste ergänzt |
+| eigene `test_m6_eigen.py` (Schemaversion der Sicherung) | D-380: Einstellung `paperless_regelwerk`, Schemaversion 17 | erwartet 17 |
+| `app/m18/test_m18_oberflaeche.py::test_kontextmenue_dokumente` | D-380: neuer Menüeintrag „Mit Paperless abgleichen“ | Reihenfolge ergänzt |
+| `hilfen/m28.py` (`KM_REIHENFOLGE`, abgewählter Test) | D-377 „Verketten“, „Aus der Kette lösen“ und D-380 „Mit Paperless abgleichen“ im Kontextmenü | Reihenfolge ergänzt |

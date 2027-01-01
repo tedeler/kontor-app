@@ -110,7 +110,7 @@ export class AusdruckEingabe {
       "aria-hidden": "true" });
     this.fehlerEl = h("p", { id: fehlerId, class: "ausdruck-fehler", tid: o.tid ? `${o.tid}-fehler` : null,
       role: "status", "aria-live": "polite" });
-    this.liste = h("ul", { class: "ausdruck-vorschlaege", role: "listbox", hidden: true, id: `${id}-liste` });
+    this.liste = h("ul", { class: "ausdruck-vorschlaege", role: "listbox", "aria-label": "Vorschläge", hidden: true, id: `${id}-liste` });
     this.eingabe.setAttribute("aria-controls", `${id}-liste`);
     this.el = h("div", { class: "ausdruck-eingabe" + ((o.zeilen || 1) > 1 ? " mehrzeilig" : "") },
       h("div", { class: "ausdruck-feld" }, this.schicht, this.eingabe, this.status), this.liste, this.fehlerEl);

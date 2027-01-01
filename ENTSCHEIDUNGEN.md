@@ -5901,3 +5901,13 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Anlass:** Zwei PayPal-Konten ziehen vom selben Girokonto ein. Geprüft: Über die Bankreferenz kommt jede Lastschrift zum richtigen Konto, auch
   bei gleichem Betrag, Händler und Tag und in jeder Reihenfolge des Einlesens. Lag sie schon auf dem anderen PayPal-Konto, blieb sie dort.
 - **Entscheidung:** Nur die Referenz verschiebt zwischen PayPal-Konten, nie der Betrag; gesperrte Buchungen bleiben.
+
+## D-380 Buchungen nach einem Regelwerk mit Paperless abgleichen (`belegregeln`, 2027-01-01, ergänzt D-357, D-368)
+
+- **Auftrag:** „Für eine oder mehrere Buchungen wird die Option ‚Mit Paperless abgleichen‘ angeboten.“ Regelwerk über Empfänger, Buchungstext und Amazon-Bestellnummer, mit
+  Auswahl der Dokumente („wenn das Tag ‚Rechnung‘, dann nur diese, sonst alle“), vorher eine Kontrollliste mit Links; Definition mit Regexp und wenn/dann (and, or, not).
+- **Entscheidung:** eine geordnete Liste von Regeln (`paperless.md` 9), die vorhandene Ausdruckssprache statt einer neuen; für Dokumente ein eigener Kontext mit eigenen
+  Feldern. Mehrstufiges „sonst“ entsteht durch die Reihenfolge: Die erste Regel, die etwas auswählt, gilt.
+- **Vorgabe statt leerem Regelwerk**, damit es sofort funktioniert; Rechnungsnummer und Händler verlangen den passenden Betrag, weil beide allein zu viel treffen.
+- **Nicht ausgewählte Funde bleiben sichtbar** und ankreuzbar. Kein Abgleich von selbst: Der Anwender bestätigt jede Zuordnung.
+- **Einstellung statt Buchbestand:** Das Regelwerk liegt in `meta` und in der Sicherung, aber nicht im Änderungsprotokoll.
