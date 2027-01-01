@@ -181,6 +181,20 @@ def kontoansicht(p, basis, heute):
     p.wait_for_timeout(800)
 
 
+def startseite(p, basis, heute):
+    """Finanzübersicht: Vermögen, laufender Monat, nächste Zahlungen, offene Buchungen."""
+    _oeffnen(p, basis, "/")
+
+
+def geldfluss(p, basis, heute):
+    """Geldfluss des ganzen Jahres, gescrollt bis zum Flussbild."""
+    _oeffnen(p, basis, "/berichte?art=geldfluss")
+    p.get_by_role("button", name="Jahr", exact=True).click()
+    _bereit(p)
+    p.get_by_role("heading", name="Vom Eingang zur Ausgabe").evaluate("e => e.parentElement.scrollIntoView({ block: 'start' })")
+    p.wait_for_timeout(500)
+
+
 def monatsbericht(p, basis, heute):
     _oeffnen(p, basis, "/berichte?art=monat")
 
@@ -274,6 +288,10 @@ def einstellungen(p, basis, heute):
     _oeffnen(p, basis, "/einstellungen?bereich=daten")
 
 
+def handy_start(p, basis, heute):
+    _oeffnen(p, basis, "/")
+
+
 def handy_konto(p, basis, heute):
     _oeffnen(p, basis, "/konten/1")
 
@@ -360,10 +378,13 @@ def handy_teilen(p, basis, heute):
 # Name, Funktion, Art (titel, galerie, handy), Designs
 ANSICHTEN = [
     ("kontoansicht", kontoansicht, "titel", ("dunkel", "hell")),
+    ("startseite", startseite, "galerie", ("dunkel",)),
+    ("geldfluss", geldfluss, "galerie", ("dunkel",)),
     ("monatsbericht", monatsbericht, "galerie", ("dunkel",)),
     ("regeleditor", regeleditor, "galerie", ("dunkel",)),
     ("lernmodell", lernmodell, "galerie", ("dunkel",)),
     ("einstellungen", einstellungen, "galerie", ("dunkel",)),
+    ("handy-start", handy_start, "handy", ("dunkel",)),
     ("handy-konto", handy_konto, "handy", ("dunkel",)),
     ("handy-bericht", handy_bericht, "handy", ("dunkel",)),
     ("handy-teilen", handy_teilen, "handy", ("dunkel",)),
