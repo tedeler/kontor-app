@@ -88,6 +88,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `src/kontor/kommentare.py` | Feature kommentare (D-354): Kommentare an Buchungen (Tabelle `buchung_kommentar`, Teil der Objektart `buchung`; Feld `kommentare` nur, wenn vorhanden); Oberfläche `kommentar…` in `app/konto.js` |
 | `src/kontor/ketten.py` | Feature verkettung (D-377): Ketten zusammengehöriger Buchungen (Tabelle `buchung_kette`, Teil der Objektart `buchung`; Feld `kette` nur, wenn vorhanden), `ergaenzen` für das Einlesen der PayPal-Auszüge; Oberfläche `app/ketten.js`, Reihenfolge `buch._ketten_zusammen` |
 | `src/kontor/paperless.py`, `plugins/paperless.py` | Feature paperless (D-357): Dokumente als Verweise auf Paperless-ngx; `PaperlessDienst` (Ausgang, Links, Hintergrundlauf), Zugriff über HTTP bzw. `MockPaperless`; Oberfläche `app/paperless.js` |
+| `src/kontor/belegregeln.py` | Feature belegregeln (D-380): Buchungen nach einem Regelwerk mit Paperless abgleichen – Ausdrücke über Dokumente (`uebersetzen`, Kontext `dokument`), Regelwerk als Einstellung (`meta`, `paperless_regelwerk`), `vorschlagen` (nur Paperless), `zuordnen`; Oberfläche `app/belegregeln.js` |
 | `src/kontor/paypal.py` | Feature paypal-konto (D-372): PayPal-Konten (`konto.extern_id` = `paypal:konto:<eigene Adressen>`) aus CSV-Auszügen in Paperless – `lesen`, `auszug_sicht`, `einlesen` (Zahlungen, Umbuchung der Lastschriften, Anfangsbestand); Seite `app/paypal.js` |
 | `src/kontor/sicherung.py` | M9: Datensicherung (eigenes Schema der Sicherungsdatei `SPALTEN`, Version `SCHEMAVERSION`), Prüfung nach sicherung.md 5.1, Inhaltsprüfung in einer App-Datenbank im Arbeitsspeicher, Probelauf, Einspielen |
 | `src/kontor/anbieter/` | D-230: Anbieter-Beschreibungen für den Mail-Abgleich (`amazon.toml`, `paypal.toml`, Zusatzdateien aus `anbieter_verzeichnis`); `__init__.py` liest, prüft und wertet sie aus; Format in `ANBIETER.md`. Änderungen an den mitgelieferten Dateien gegen `tests/test_anbieter_eigen.py` prüfen (Vergleich mit `tests/referenz_mailerkennung.py`) |
@@ -290,6 +291,12 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 - D-368: 403 an `documents/<id>/…` ist ein Fehler je Dokument, nie der Verbindung. Liegt eine Datei schon in Paperless, die Nummer im
   Ausgang merken (`IM_PAPERLESS`), sonst entstehen Doppel. Die Attrappe in `tests/test_paperless_eigen.py` verhält sich wie 3.6.3.
 - Ohne Postfach (`mitMail()` in `kern.js`, D-369) zeigt die Oberfläche nichts, was von abgerufenen Mails lebt; neue Einstiege ebenso.
+
+## Hinweise zum Regelwerk für Paperless (Feature `belegregeln`, D-380)
+
+- Der Kontext `dokument` hat einen eigenen Übersetzer (`belegregeln.uebersetzen`): neue Felder in `FELDER` und `Dokument`, nicht in `ausdruck.py`.
+- Neue Einstellung in `sicherung.EINSTELLUNGEN`: Ältere Sicherungsdateien kennen sie nicht. `einstellungen_setzen` lässt sie dann stehen, und
+  `sicherungspunkte.nach_einspielen_pruefen` nimmt sie vom Sollwert aus; beides zusammen ergänzen.
 
 ## Hinweise zum PayPal-Konto (Feature `paypal-konto`, D-372)
 

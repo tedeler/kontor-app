@@ -855,8 +855,11 @@ def soll_pruefwert(s: sicherung.Sicherung) -> str:
         mem.close()
 
 
-def nach_einspielen_pruefen(con, soll: str) -> None:
-    if soll and pruefwert(hashes(zustand_lesen(con))) != soll:
+def nach_einspielen_pruefen(con, soll: str, schemaversion: int = sicherung.SCHEMAVERSION) -> None:
+    ist = zustand_lesen(con)
+    if schemaversion < 17:   # D-380: Das Regelwerk der Instanz blieb stehen; die Sicherung und damit der Sollwert kennen es nicht
+        ist["einstellung"].pop(_schluessel("einstellung", (sicherung.belegregeln.META, "")), None)
+    if soll and pruefwert(hashes(ist)) != soll:
         raise ApiFehler(500, "interner_fehler",
                         "Der eingespielte Stand stimmt nicht mit der Sicherung überein; nichts wurde geändert.")
 
@@ -894,7 +897,7 @@ def einspielen(config: KontorConfig, s: sicherung.Sicherung, jetzt: dt.datetime,
         con = db.verbinde(config.aktive_datenbank)
         try:
             erg = sicherung.einspielen(con, s, zeitpunkt, vor_einspielen=sichern,
-                                       nach_einspielen=lambda c: nach_einspielen_pruefen(c, soll))
+                                       nach_einspielen=lambda c: nach_einspielen_pruefen(c, soll, s.manifest["schemaversion"]))
             if ziel is not None:
                 ab.stand["bezug"] = ziel
                 ab.stand["zuletzt_geprueft"] = zeit_text(jetzt)

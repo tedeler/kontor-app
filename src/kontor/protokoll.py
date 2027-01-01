@@ -114,6 +114,7 @@ BESCHREIBUNG = {
     "dokument_anhaengen": "Dokument angehängt", "dokument_aus_mail": "E-Mail als Dokument angehängt",
     "dokument_verknuepfen": "Dokument mit Buchung verknüpft", "dokument_loesen": "Dokument von Buchung gelöst",
     "dokument_archivieren": "Dokumente nach Paperless übertragen", "dokument_aus_paperless": "Dokument aus Paperless verknüpft",
+    "paperless_abgleichen": "Dokumente aus Paperless zugeordnet",
     "dokument_umbenennen": "Dokument umbenannt", "dokument_loeschen": "Dokument gelöscht",
     "erwartung_erkennen": "Bestell- und Zahlungsmails erkannt", "erwartung_zuordnen": "Erwartete Zahlung zugeordnet",
     "erwartung_loesen": "Zuordnung einer erwarteten Zahlung gelöst", "erwartung_anlegen": "Erwartete Zahlung angelegt",

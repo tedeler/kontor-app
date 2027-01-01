@@ -731,3 +731,7 @@ Inhalt noch vorhanden ist, sonst 409 `rueckgaengig_konflikt`.
 Die Zugehörigkeit gehört zur Objektart `buchung`; die Protokollform enthält `kette` (Kennung) nur an verketteten Buchungen. Aktionen (Quelle
 `manuell`): `kette_bilden`, `kette_loesen`, je eine Änderung aller betroffenen Buchungen. Löschen einer Buchung ändert die letzte übrige
 Buchung ihrer Kette mit; Rückgängig stellt beide her.
+
+## 31. Abgleich mit Paperless (D-380, `paperless.md` 9)
+
+Aktion `paperless_abgleichen` (Quelle `manuell`): alle bestätigten Dokumente aller Buchungen in einer Änderung, wie `dokument_aus_paperless` rücknehmbar.

@@ -117,3 +117,45 @@ Besitzer und den Benutzern oder der Gruppe für Ansicht und Bearbeiten, darunter
 
 Fehlen ihm die Rechte an einem Dokument (`paperless_rechte_dokument`, bei `…/inhalt` 502), betrifft das nur dieses: Alle übrigen
 laufen weiter, die Datei wird nicht noch einmal hochgeladen, und nach dem Ergänzen der Rechte geht es von selbst weiter.
+
+## 9. Buchungen abgleichen (`belegregeln`, D-380)
+
+Zu einer oder mehreren Buchungen sucht Kontor nach einem **Regelwerk** Dokumente in Paperless und zeigt sie als Liste. Angehängt wird erst, was der
+Anwender dort bestätigt. Core-Tests: `tests/core/test_belegregeln.py`.
+
+### 9.1 Regelwerk
+Geordnete Liste von höchstens 50 Regeln. Ohne eigene gilt die mitgelieferte Vorgabe (`vorgabe: true`); `PUT` mit leerer Liste stellt sie wieder her.
+
+| Feld | Bedeutung |
+| --- | --- |
+| `name`, `aktiv` | Bezeichnung; abgeschaltete Regeln werden übergangen |
+| `wenn` | Ausdruck über die Buchung, wie bei Regeln (`ausdruecke.md`, Kontext `regel`); `True` = immer |
+| `muster` | regulärer Ausdruck (RE2, ohne Groß/Klein) über Empfänger, Verwendungszweck und Notiz. Die erste Gruppe, sonst der ganze Fund ist `{treffer}`; höchstens fünf verschiedene. Ohne Fund wird der Text ohne Leerraum durchsucht (Banken brechen Nummern um) |
+| `suche` | Suchtext mit `{treffer}`, `{empfänger}`, `{stichwort}` (erstes Wort des Empfängers ab vier Buchstaben) und `{betrag}` (`1234,56`) |
+| `tage_vor`, `tage_nach` | Datum des Dokuments höchstens so viele Tage vor bzw. nach der Buchung; `null` = egal |
+| `dokumente` | Ausdruck über das gefundene Dokument (9.2); leer = alle |
+| `sonst` | passt keins: `alle` gefundenen oder `keine` |
+
+Gesucht wird in Titel, Inhalt und Korrespondent, je Suchtext höchstens 50 Dokumente (sonst `gekuerzt`). Die Regeln gelten von oben nach unten: **Die erste, die
+Dokumente auswählt, entscheidet.** Wählt keine etwas aus, steht das Ergebnis der Regel da, die am weitesten kam, mit `grund`.
+
+Vorgabe: „Amazon-Bestellung“ (Bestellnummer; Dokumente mit dem Tag „Rechnung“, sonst alle), „Rechnungsnummer“ (Nummer hinter „Rechnung“, „Re-Nr.“; nur mit passendem
+Betrag), „Händler und Betrag“ (erstes Wort des Empfängers, 90 Tage vor bis 30 nach; nur mit passendem Betrag).
+
+### 9.2 Ausdrücke über Dokumente (Kontext `dokument`)
+`and`, `or`, `not`, Klammern, `"x" in feld`, `==`, `!=`, `feld in ("A", "B")`, `.startswith()`, `.endswith()`, `.search(r"…")`; immer ohne Groß/Klein. Felder: `titel`, `inhalt`,
+`dateiname`, `korrespondent`, `typ` (Dokumenttyp), `tags`, `betrag_passt` (der Betrag der Buchung steht als eigene Zahl im Inhalt). `"Rechnung" in tags` verlangt das Tag
+mit genau diesem Namen, `tags.search(r"^rech")` irgendein passendes. `GET /api/ausdruck/sprache` und `POST /api/ausdruck/pruefen` kennen den Kontext ebenfalls.
+
+### 9.3 Endpunkte
+| Endpunkt | Wirkung |
+| --- | --- |
+| `GET`/`PUT /api/paperless/regelwerk` | lesen, ganz ersetzen; 422 `regelwerk_ungueltig` mit `details: {regel, feld, meldung, fehler}` (`regel` ab 0) |
+| `POST /api/paperless/zuordnung` | bis 50 Buchungen; je Buchung Regel, Suchtexte, Dokumente mit `gewaehlt` und `schon` (hängt schon daran). Ändert nichts |
+| `POST /api/paperless/zuordnen` | hängt an; eine Änderung `paperless_abgleichen`, ganz oder gar nicht |
+
+`grund`: `keine_regel`, `kein_begriff` (Regex ohne Fund oder Platzhalter leer), `nichts_gefunden`, `nichts_passt`, `schon_alle`, sonst `null`.
+Darf der Benutzer in Paperless Tags, Korrespondenten oder Dokumenttypen nicht auflisten, bricht die Suche mit 502 `paperless_rechte_namen` ab: Sonst griffe
+„sonst alle“, obwohl das Tag vorhanden ist. Ein einzelnes verborgenes Tag erscheint als `#<Nummer>`.
+
+Das Regelwerk ist eine Einstellung: in der Sicherung enthalten (`sicherung.md` 21), nicht im Änderungsprotokoll.

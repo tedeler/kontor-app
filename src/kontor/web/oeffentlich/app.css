@@ -2365,6 +2365,22 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 }
 [data-testid="paperless-umzug"] { border-left: 3px solid var(--akzent); padding: .2rem .8rem .6rem; margin: .6rem 0; background: var(--hg-3); overflow-wrap: anywhere; }
 
+/* Mit Paperless abgleichen und Regelwerk (D-380) */
+.abgleich-buchung { border-top: 1px solid var(--rand); padding: .6rem 0 .2rem; }
+.abgleich-buchung h3 { display: flex; justify-content: space-between; gap: 1rem; margin: 0; font-size: var(--t-text); }
+.abgleich-buchung h3 > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.abgleich-buchung h3 > :last-child { white-space: nowrap; }
+.abgleich-buchung p { margin: .15rem 0; overflow-wrap: anywhere; }
+.abgleich-dokument { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; }
+.abgleich-dokument input { flex: none; }
+.abgleich-dokument label { flex: 1 1 auto; cursor: pointer; }
+.regelwerk-regel { border: 1px solid var(--rand); border-radius: var(--radius); margin: .5rem 0; padding: 0 .8rem; }
+.regelwerk-regel[open] { padding-bottom: .6rem; }
+.regelwerk-regel summary { padding: .6rem 0; cursor: pointer; }
+.regelwerk-titel { font-weight: 600; }
+.regelwerk-regel .ausdruck-eingabe.mehrzeilig .ausdruck-text { min-height: 3.2rem; }
+.regelwerk-tage input { width: 5rem; }
+
 /* PayPal-Auszüge (D-372) */
 .paypal-titel { display: inline; }
 .paypal-werte { grid-template-columns: minmax(0, 1fr) auto; max-width: 32rem; }

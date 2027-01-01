@@ -47,7 +47,7 @@ const VERZEICHNIS = [
   ["sicherheit", "schutz", "Schutz der Geheimnisse", "verschluesselung sperren entsperren gemerkte pin login-passwort"],
   ["daten", "sicherungspunkte", "Sicherungspunkte (stündlich, zurück und vorwärts)", "backup wiederherstellen rollback restore stündlich zeitpunkt"],
   ["daten", "share", "Sicherung auf einem Share (SMB, NAS)", "smb nas netzlaufwerk freigabe netzwerk samba fritzbox kopie extern zweites geraet"],
-  ["daten", "paperless", "Dokumente in Paperless", "paperless-ngx belege rechnungen anhänge dms archiv token verknüpfung"],
+  ["daten", "paperless", "Dokumente in Paperless", "paperless-ngx belege rechnungen anhänge dms archiv token verknüpfung regelwerk abgleich zuordnung regeln"],
   ["daten", "sicherung", "Sicherung herunterladen", "backup datensicherung export download"],
   ["daten", "einspielen", "Sicherung einspielen", "backup wiederherstellen restore zuruecksichern datensicherung"],
 ];

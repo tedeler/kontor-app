@@ -517,3 +517,8 @@ Nummer kommt doppelt vor. Ältere Sicherungen enthalten nur Dokumente mit Inhalt
 
 Schemaversion 16: Tabelle `buchung_kette` (`buchung_id`, `kette_id`), Teil der Objektart `buchung`. Ohne Ketten bleiben `anzahl` und
 Inhaltsprüfsumme gleich. Ältere Sicherungen werden ohne Ketten gelesen: Einspielen entfernt vorhandene.
+
+## 21. Feature `belegregeln` (D-380, `paperless.md` 9)
+
+Schemaversion 17: Die Tabelle `einstellung` kann `paperless_regelwerk` enthalten (JSON-Liste der Regeln; die Form wird beim Einspielen geprüft). Ältere
+Sicherungsdateien lassen ein vorhandenes Regelwerk stehen. Ein Sicherungspunkt ohne eigenes Regelwerk stellt die Vorgabe her.

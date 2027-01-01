@@ -178,6 +178,9 @@ OPERATIONEN_D354 = {("post", "/api/buchungen/{buchung_id}/kommentare"), ("post",
                     ("patch", "/api/kommentare/{kommentar_id}"), ("delete", "/api/kommentare/{kommentar_id}")}
 # Feature verkettung (D-377)
 OPERATIONEN_D377 = {("post", "/api/buchungen/mehrfach/verketten"), ("post", "/api/buchungen/mehrfach/kette-loesen")}
+# Feature belegregeln (D-380)
+OPERATIONEN_D380 = {("get", "/api/paperless/regelwerk"), ("put", "/api/paperless/regelwerk"), ("post", "/api/paperless/zuordnung"),
+                    ("post", "/api/paperless/zuordnen")}
 # D-357 (paperless.md 5)
 OPERATIONEN_D357 = {("get", "/api/paperless"), ("put", "/api/paperless"), ("delete", "/api/paperless"),
                     ("post", "/api/paperless/pruefen"), ("post", "/api/paperless/abgleich"),
@@ -192,7 +195,7 @@ OPERATIONEN_D361 = {("get", "/api/bestand/stand"), ("get", "/api/update"), ("pos
                     ("get", "/api/export/nachweis.pdf"), ("get", "/api/export/nachweis/angaben"),
                     ("get", "/api/mail/abruf/stand"), ("get", "/api/buchungen/{buchung_id}/gegenbuchungen"),
                     ("post", "/api/mail/nachrichten/{nachricht_id}/inhalt")}
-ERWARTETE_OPERATIONEN = (OPERATIONEN_D377 | OPERATIONEN_D372 | OPERATIONEN_D361 | OPERATIONEN_D360 | OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
+ERWARTETE_OPERATIONEN = (OPERATIONEN_D380 | OPERATIONEN_D377 | OPERATIONEN_D372 | OPERATIONEN_D361 | OPERATIONEN_D360 | OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
                          | OPERATIONEN_M5 | OPERATIONEN_M6 | OPERATIONEN_M7 | OPERATIONEN_M8 | OPERATIONEN_M12
                          | OPERATIONEN_M13 | OPERATIONEN_M15 | OPERATIONEN_M16 | OPERATIONEN_M18
                          | OPERATIONEN_M19 | OPERATIONEN_M20 | OPERATIONEN_M23 | OPERATIONEN_M25 | OPERATIONEN_M27

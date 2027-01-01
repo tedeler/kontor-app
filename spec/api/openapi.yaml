@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.47.0
+  version: 2.48.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -5282,6 +5282,103 @@ paths:
               schema: {$ref: "#/components/schemas/PaperlessBuchungen"}
         "404": {$ref: "#/components/responses/NichtGefunden"}
 
+  /api/paperless/regelwerk:
+    get:
+      tags: [dokumente]
+      operationId: paperlessRegelwerk
+      summary: "D-380: Regeln für den Abgleich mit Paperless"
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaperlessRegelwerk"}
+    put:
+      tags: [dokumente]
+      operationId: paperlessRegelwerkSetzen
+      summary: "D-380: Regelwerk ersetzen; eine leere Liste stellt die Vorgabe wieder her"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PaperlessRegelwerkEingabe"}
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaperlessRegelwerk"}
+        "422":
+          description: "`validierung`, `regelwerk_ungueltig`, `referenz_unbekannt` (paperless.md 9)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/paperless/zuordnung:
+    post:
+      tags: [dokumente]
+      operationId: paperlessZuordnung
+      summary: "D-380: Dokumente zu Buchungen nach dem Regelwerk vorschlagen (ändert nichts)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PaperlessZuordnungAnfrage"}
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaperlessZuordnung"}
+        "409":
+          description: "`paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422":
+          description: "`validierung`, `regelwerk_ungueltig`, `referenz_unbekannt` (paperless.md 9)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "502":
+          description: "Paperless nicht erreichbar oder abgelehnt (paperless.md 5)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/paperless/zuordnen:
+    post:
+      tags: [dokumente]
+      operationId: paperlessZuordnen
+      summary: "D-380: gewählte Dokumente anhängen, alles in einer Änderung"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/PaperlessZuordnen"}
+      responses:
+        "200":
+          description: Antwort
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaperlessZugeordnet"}
+        "404": {$ref: "#/components/responses/NichtGefunden"}
+        "409":
+          description: "`paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422":
+          description: "`validierung`, `regelwerk_ungueltig`, `referenz_unbekannt` (paperless.md 9)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "502":
+          description: "Paperless nicht erreichbar oder abgelehnt (paperless.md 5)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
   /api/dokumente/aus-paperless:
     post:
       tags: [dokumente]
@@ -7614,7 +7711,7 @@ components:
 
     AusdruckKontext:
       type: string
-      enum: [regel, filter]
+      enum: [regel, filter, dokument]
 
     AusdruckSprache:
       description: "ausdruecke.md 4.1; der Aufbau von werte, schluesselwoerter, aliase, methoden und kwargs ist nicht festgelegt (E-272)"
@@ -10336,6 +10433,106 @@ components:
                 type: array
                 minItems: 1
                 items: {type: string, enum: [betrag, empfaenger]}
+
+    PaperlessRegel:
+      type: object
+      additionalProperties: false
+      required: [name, aktiv, wenn, muster, suche, tage_vor, tage_nach, dokumente, sonst]
+      properties:
+        name: {type: string, minLength: 1, maxLength: 100}
+        aktiv: {type: boolean}
+        wenn: {type: string, maxLength: 4000, description: Ausdruck über die Buchung (Kontext regel)}
+        muster: {type: [string, "null"], maxLength: 500, description: "regulärer Ausdruck für {treffer}"}
+        suche: {type: string, minLength: 1, maxLength: 200}
+        tage_vor: {type: [integer, "null"], minimum: 0, maximum: 3650}
+        tage_nach: {type: [integer, "null"], minimum: 0, maximum: 3650}
+        dokumente: {type: string, maxLength: 4000, description: Ausdruck über das Dokument (Kontext dokument); leer = alle}
+        sonst: {type: string, enum: [alle, keine]}
+
+    PaperlessRegelwerk:
+      type: object
+      additionalProperties: false
+      required: [vorgabe, regeln]
+      properties:
+        vorgabe: {type: boolean, description: Es gelten die mitgelieferten Regeln}
+        regeln: {type: array, items: {$ref: "#/components/schemas/PaperlessRegel"}}
+
+    PaperlessRegelwerkEingabe:
+      type: object
+      additionalProperties: false
+      required: [regeln]
+      properties:
+        regeln: {type: array, maxItems: 50, items: {$ref: "#/components/schemas/PaperlessRegel"}}
+
+    PaperlessZuordnungAnfrage:
+      type: object
+      additionalProperties: false
+      required: [buchung_ids]
+      properties:
+        buchung_ids: {type: array, minItems: 1, maxItems: 50, uniqueItems: true, items: {type: integer}}
+
+    PaperlessZuordnung:
+      type: object
+      additionalProperties: false
+      required: [buchungen]
+      properties:
+        buchungen:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [buchung_id, datum, empfaenger, verwendungszweck, betrag, regel, begriffe, grund, gekuerzt, dokumente]
+            properties:
+              buchung_id: {type: integer}
+              datum: {type: string, format: date}
+              empfaenger: {type: [string, "null"]}
+              verwendungszweck: {type: string}
+              betrag: {type: integer}
+              regel: {type: [string, "null"]}
+              begriffe: {type: array, items: {type: string}}
+              grund: {enum: [keine_regel, kein_begriff, nichts_gefunden, nichts_passt, schon_alle, null]}
+              gekuerzt: {type: boolean}
+              dokumente:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [paperless_id, titel, datum, korrespondent, typ, tags, schon, gewaehlt, adresse, buchungen]
+                  properties:
+                    paperless_id: {type: integer, minimum: 1}
+                    titel: {type: string}
+                    datum: {type: [string, "null"]}
+                    korrespondent: {type: [string, "null"]}
+                    typ: {type: [string, "null"]}
+                    tags: {type: array, items: {type: string}}
+                    schon: {type: boolean}
+                    gewaehlt: {type: boolean}
+                    adresse: {type: string}
+                    buchungen: {type: integer, minimum: 0}
+
+    PaperlessZuordnen:
+      type: object
+      additionalProperties: false
+      required: [zuordnungen]
+      properties:
+        zuordnungen:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [buchung_id, paperless_ids]
+            properties:
+              buchung_id: {type: integer}
+              paperless_ids: {type: array, minItems: 1, maxItems: 200, uniqueItems: true, items: {type: integer, minimum: 1}}
+
+    PaperlessZugeordnet:
+      type: object
+      additionalProperties: false
+      required: [buchungen, dokumente]
+      properties:
+        buchungen: {type: integer, minimum: 1}
+        dokumente: {type: integer, minimum: 1}
 
     PaperlessBuchungen:
       type: object

@@ -35,6 +35,7 @@ class Attrappe:
         self.anfragen: list[tuple[str, str]] = []
         self.status: int | None = None
         self.gesperrt: set[int] = set()   # Dokumente, die dem Benutzer von Kontor nicht freigegeben sind
+        self.ohne_tags = False
         attrappe = self
 
         class H(http.server.BaseHTTPRequestHandler):
@@ -107,6 +108,10 @@ class Attrappe:
                 self.felder.append({"id": 11, **json.loads(koerper)})
                 return 201, self.felder[-1]
             return seite(self.felder)
+        if pfad == "/api/tags/":   # Tag 8 gehört einem anderen Benutzer und fehlt deshalb in der Liste
+            return (403, {"detail": "no"}) if self.ohne_tags else seite([{"id": 7, "name": "Rechnung"}])
+        if pfad == "/api/document_types/":
+            return seite([{"id": 3, "name": "Beleg"}])
         if pfad == "/api/correspondents/":
             return seite([{"id": 9, "name": "Stadtwerke"}])
         if pfad == "/api/documents/":
@@ -117,7 +122,10 @@ class Attrappe:
                 z = [d for d in z if self.summe(d["roh"]) == q["checksum__iexact"]]
             if "title_content" in q:
                 z = [d for d in z if q["title_content"].lower() in d["title"].lower()]
-            return seite([{k: d[k] for k in ("id", "title", "created", "correspondent")} for d in z])
+            if "correspondent__name__icontains" in q:
+                z = [d for d in z if q["correspondent__name__icontains"].lower() in "stadtwerke"]
+            z = [d for d in z if q.get("created__date__gte", "") <= d["created"] <= q.get("created__date__lte", "9")]
+            return seite([{k: d.get(k) for k in q["fields"].split(",")} for d in z])
         m = re.fullmatch(r"/api/documents/(\d+)/(?:(\w+)/)?", pfad)
         d = self.dokumente.get(int(m.group(1))) if m else None
         if d is None:
@@ -317,3 +325,21 @@ def test_adresswechsel_fragt_feldliste_nur_einmal(c, attrappe):
     assert [a for a in attrappe.anfragen if "custom_fields" in a[1]] == [("GET", "/api/custom_fields/")] * (1 if attrappe.neu else 2)
     assert {d["custom_fields"][0]["value"] for d in attrappe.dokumente.values()} == {
         f"https://neu.example.invalid/paperless/{i}" for i in (1, 2)}
+
+
+def test_regelwerk_gegen_echte_schnittstelle(c, attrappe):
+    """D-380: Namen zu Tags und Typ, Zeitraum, Korrespondent; ohne Recht auf Tags ein Fehler statt falscher Auswahl."""
+    a, b = attrappe.ablegen(PDF, "Strom Mai"), attrappe.ablegen(PDF + b"2", "Strom Juni")
+    attrappe.dokumente[a] |= {"tags": [7, 8], "document_type": 3, "content": "Summe 1,00 EUR", "original_file_name": "s.pdf"}
+    attrappe.dokumente[b] |= {"tags": None, "content": "nichts"}
+    regel = {"name": "Strom", "aktiv": True, "wenn": "True", "muster": None, "suche": "strom", "tage_vor": 5, "tage_nach": 0, "sonst": "keine",
+             "dokumente": 'betrag_passt and "rechnung" in tags and typ == "Beleg" and korrespondent == "Stadtwerke" and dateiname.endswith(".pdf")'}
+    assert c.put("/api/paperless/regelwerk", json={"regeln": [regel]}).status_code == 200
+    frage = lambda: c.post("/api/paperless/zuordnung", json={"buchung_ids": c.b})   # noqa: E731
+    z = frage().json()["buchungen"]
+    assert [[(d["paperless_id"], d["tags"], d["typ"], d["gewaehlt"]) for d in x["dokumente"]] for x in z] == [
+        [(a, ["#8", "Rechnung"], "Beleg", True), (b, [], None, False)]] * 2
+    r = c.post("/api/paperless/zuordnen", json={"zuordnungen": [{"buchung_id": i, "paperless_ids": [a]} for i in c.b]})
+    assert r.json() == {"buchungen": 2, "dokumente": 1}
+    attrappe.ohne_tags = True
+    assert (frage().status_code, frage().json()["fehler"]["code"]) == (502, "paperless_rechte_namen")
