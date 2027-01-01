@@ -37,7 +37,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, belegregeln, datenschutz, geraetesperre, paperless, paypal, sicherung_share, sicherungspunkte, ketten, kommentare, sonderposten, umbuchung
+from . import analysen, belegregeln, datenschutz, geraetesperre, paperless, paypal, sicherung_share, sicherungspunkte, ketten, kommentare, kontoumsaetze, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -59,7 +59,7 @@ WEB = pathlib.Path(__file__).parent / "web"
 SPA_ROUTEN = ["/", "/konten", "/konten/{konto_id:int}", "/kategorien", "/tags", "/konfiguration", "/erwartet", "/mail", "/kredite",
               "/kredite/{kredit_id:int}", "/berichte", "/berichte/monat", "/import", "/einstellungen", "/protokoll", "/sicherung", "/empfaenger", "/regeln", "/lernmodell",
               "/vorlagen", "/dubletten", "/sync", "/sync/konten", "/benachrichtigungen", "/suche", "/tan/{tan_id:int}",
-              "/mail/postfaecher/{postfach_id:int}", "/buchungen/{buchung_id:int}", "/paperless/{paperless_id:int}", "/paypal"]
+              "/mail/postfaecher/{postfach_id:int}", "/buchungen/{buchung_id:int}", "/paperless/{paperless_id:int}", "/paypal", "/kontoumsaetze"]
 MOCK_HINWEIS = "Mock-Modus: Es werden ausschließlich synthetische Testdaten verwendet (eigene Mock-Datenbank)."
 
 
@@ -302,6 +302,8 @@ PAPERLESS_ZUORDNEN = {"zuordnungen": S("objekte", pflicht=True, min_items=1, unt
 PAYPAL_EINLESEN = {"paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=100, eindeutig=True), "trocken": S("bool"),   # D-372
                    "konten": S("objekte", unter={"adresse": S("str", pflicht=True, strip=True, min_len=3, max_len=251), "konto_id": S("int"),
                                                  "name": S("str", strip=True, min_len=1, max_len=200)})}
+KONTOUMSAETZE_EINLESEN = {**PAYPAL_EINLESEN, "konten": S("objekte", unter={   # D-381
+    "iban": S("str", pflicht=True, strip=True, min_len=15, max_len=34), "konto_id": S("int"), "name": S("str", strip=True, min_len=1, max_len=200)})}
 PUNKT_KENNUNG = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$")
 LERN_EINSTELLUNGEN = {"schwelle_promille": S("int"), "regeln_automatisch": S("bool")}
 DUBLETTE_AUFLOESEN = {
@@ -2180,7 +2182,27 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
 
     @endpunkt("POST", "/api/paypal/einlesen")
     async def paypal_einlesen(request: Request):
-        d = await koerper(request, PAYPAL_EINLESEN)
+        d, wahl, dateien = await auszuege_holen(request, PAYPAL_EINLESEN)
+        return await lesen(lambda con: paypal.einlesen(con, dateien, wahl, d.get("trocken", False), sync.jetzt_text(), config.benutzer))
+
+    # ------------------------------------------------- Kontoumsätze (D-381, kontoumsaetze.md)
+    @endpunkt("GET", "/api/kontoumsaetze")
+    async def kontoumsaetze_lesen(request: Request):
+        return await lesen(lambda con: kontoumsaetze.sicht(con, paperless.einstellungen(con) is not None))
+
+    @endpunkt("GET", "/api/kontoumsaetze/auszuege")
+    async def kontoumsaetze_auszuege(request: Request):
+        dateien = await paperless_ruf(lambda c: c.kontoumsaetze())
+        return {"auszuege": await lesen(lambda con: kontoumsaetze.auszuege_sicht(con, dateien))}
+
+    @endpunkt("POST", "/api/kontoumsaetze/einlesen")
+    async def kontoumsaetze_einlesen(request: Request):
+        d, wahl, dateien = await auszuege_holen(request, KONTOUMSAETZE_EINLESEN)
+        return await lesen(lambda con: kontoumsaetze.einlesen(con, dateien, wahl, d.get("trocken", False), sync.jetzt_text()))
+
+    async def auszuege_holen(request: Request, schema: dict) -> tuple[dict, list[dict], list[dict]]:
+        """Auftrag zum Einlesen prüfen und die gewählten Dateien frisch aus Paperless laden."""
+        d = await koerper(request, schema)
         wahl = d.get("konten") or []
         for i, w in enumerate(wahl):
             if ("name" in w) == ("konto_id" in w):
@@ -2188,9 +2210,8 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
 
         def laden(c) -> list[dict]:
             infos = [(i, c.dokument(i)) for i in d["paperless_ids"]]
-            return [c.paypal_auszug(i, m["titel"], m["datum"]) for i, m in infos]
-        dateien = await paperless_ruf(laden)
-        return await lesen(lambda con: paypal.einlesen(con, dateien, wahl, d.get("trocken", False), sync.jetzt_text(), config.benutzer))
+            return [c.auszug(i, m["titel"], m["datum"]) for i, m in infos]
+        return d, wahl, await paperless_ruf(laden)
 
     def dokument_ziel(d: dict) -> int | None:
         """D-360: ``erwartung_id`` statt ``buchung_ids`` hängt das Dokument an eine geplante Zahlung."""
