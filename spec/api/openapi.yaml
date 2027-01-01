@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.45.0
+  version: 2.46.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -8607,6 +8607,7 @@ components:
         stichtag: {$ref: "#/components/schemas/Datum"}
         saldo: {$ref: "#/components/schemas/Betrag"}
         trocken: {type: boolean, default: false}
+        ausgleichen: {type: boolean, default: false, description: "D-376: eine Differenz gegen „Korrekturen“ ausbuchen und dann abstimmen"}
 
     AbstimmungErgebnis:
       type: object
@@ -8625,6 +8626,7 @@ components:
           oneOf:
             - {$ref: "#/components/schemas/Abstimmung"}
             - {type: "null"}
+        ausgleich_buchung_id: {type: [integer, "null"], description: nur vorhanden, wenn ausgleichen angegeben war}
 
     Suchergebnis:
       type: object

@@ -187,7 +187,7 @@ UMBUCHUNGEN_ERKENNEN = {"trocken": S("bool")}
 UMBUCHUNG_ZUSAMMEN = {"buchung_ids": S("int_liste", pflicht=True, min_items=2, max_items=2, eindeutig=True)}
 AUSGLEICH_PAAR = {"buchung_ids": S("int_liste", pflicht=True, min_items=2, max_items=2, eindeutig=True)}
 ABSTIMMUNG_EINGABE = {"konto_id": S("int", pflicht=True), "stichtag": S("datum", pflicht=True),
-                      "saldo": S("betrag", pflicht=True), "trocken": S("bool")}
+                      "saldo": S("betrag", pflicht=True), "trocken": S("bool"), "ausgleichen": S("bool")}
 KONTO_LOESCHEN = {
     "buchungen": S("enum", pflicht=True, werte=("loeschen", "elternkonto", "unkategorisiert")),
     "konflikte": S("enum", pflicht=True, werte=("loeschen", "behalten")),

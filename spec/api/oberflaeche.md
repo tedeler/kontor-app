@@ -765,7 +765,9 @@ Baum der Bestandskonten `kontenbaum` mit `kontenbaum-konto-<id>`
 `abstimmen` je Konto (`kontenbaum-abstimmen-<id>`) öffnet
 `abstimmung-dialog` mit `abstimmung-stichtag`, `abstimmung-saldo`,
 `abstimmung-pruefen` (Probelauf) und `abstimmung-speichern`
-(`POST /api/abstimmungen`).
+(`POST /api/abstimmungen`). Bei einer Differenz erscheint
+`abstimmung-ausgleich` mit dem Knopf `abstimmung-ausgleichen` („Differenz
+ausbuchen und abstimmen“, D-376); geänderte Angaben blenden ihn wieder aus.
 
 ### 13.4 Kredite (`/kredite`, `/kredite/<id>`) und Kreditabgleich
 

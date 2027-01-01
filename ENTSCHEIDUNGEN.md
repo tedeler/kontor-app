@@ -5863,3 +5863,12 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Keine Kategorien beim Einlesen:** weder Regeln noch Lernmodell; der Anwender kann beide selbst anwenden.
 - **Nicht pauschal jede Bankbuchung mit „PayPal“:** nur solche mit einer Bewegung im Auszug, sonst verfälschte ein PayPal-Konto ohne Auszug
   den Stand. Die übrigen nennt das Ergebnis (`bank_uebrig`).
+
+## D-376 Abstimmung bucht eine Differenz auf Wunsch aus (`abstimmung-ausgleich`, 2027-01-01, ergänzt E-055)
+
+- **Anlass:** Der Anwender wollte ein PayPal-Konto abstimmen und erwartete eine Ausgleichsbuchung. Die gab es nur beim Bankabruf (D-102);
+  Konten ohne Bankabruf hatten keinen Weg.
+- **Entscheidung:** Bei einer Differenz bietet der Dialog „Differenz ausbuchen und abstimmen“ an: Buchung zum Stichtag gegen „Korrekturen“
+  und Abstimmung in einer Änderung. „Abstimmen“ allein ändert bei einer Differenz weiter nichts, denn sie ist oft der Hinweis auf fehlende
+  oder doppelte Buchungen; der Dialog sagt das vor dem Ausbuchen.
+- **Berichte:** „Korrekturen“ ist weder Einnahme noch Ausgabe.

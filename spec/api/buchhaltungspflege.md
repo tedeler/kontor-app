@@ -309,7 +309,7 @@ gemerkt.
 ### 5.2 Abstimmen
 
 `POST /api/abstimmungen` mit `{konto_id, stichtag, saldo, trocken: bool =
-false}`:
+false, ausgleichen: bool = false}`:
 
 1. 422 `validierung` (Schema); 422 `referenz_unbekannt` (Konto unbekannt);
    422 `konto_ungueltig` (kein Bestandskonto).
@@ -323,6 +323,9 @@ false}`:
    Splits in `M` erhalten `abstimmung_id` = ihre ID. Eine Änderung
    `abstimmung_anlegen` (Abstimmung angelegt, betroffene Buchungen
    geändert). Auch mit leerem `M` entsteht die Abstimmung.
+   Mit `ausgleichen` (D-376) gilt das auch bei einer Differenz: Vorher entsteht
+   in derselben Änderung eine bestätigte Buchung „Ausgleich zur Abstimmung“ zum
+   Stichtag über `differenz` gegen „Korrekturen“; sie gehört zu `M`.
 5. Sonst wird nichts geändert (T 13: „Bei Differenz wird die Differenz
    angezeigt und nichts markiert“).
 
@@ -330,7 +333,9 @@ Antwort immer 200 `AbstimmungErgebnis = {konto_id, stichtag, saldo,
 berechneter_saldo, differenz, stimmt, abgestimmt, anzahl_splits,
 abstimmung}` mit `stimmt = (differenz = 0)`, `abgestimmt` = ob in Schritt 4
 markiert wurde, `anzahl_splits = |M|`, `abstimmung` = die neue Abstimmung
-oder null.
+oder null. `berechneter_saldo` und `differenz` sind die Werte vor dem
+Ausgleich. `ausgleich_buchung_id` (int oder null) erscheint nur, wenn
+`ausgleichen` angegeben war.
 
 Ein Stichtag vor einer früheren Abstimmung desselben Kontos ist erlaubt
 (dann ist `M` meist leer).
