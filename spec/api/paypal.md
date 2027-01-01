@@ -49,6 +49,7 @@ dem Gegenbetrag, 3 Tage vor bis 10 Tage nach der Bewegung, ohne Kreditraten. Rei
 
 1. Bankreferenz steht im Text (± 30 Tage). Nennt der Text erkennbar eine andere (`<Ziffern>/PP.nnnn.PP`), gehört die Bankbuchung nie zu dieser
    Bewegung, auch nicht nach Betrag und Zeit (D-378). Das gilt ebenso für von Hand umgebuchte; früher anders gemerkte ordnet das nächste Einlesen neu zu.
+   Liegt eine solche Umbuchung auf dem falschen von mehreren PayPal-Konten, kommt sie auf das richtige, sofern sie nicht gesperrt ist (D-379).
 2. Händler der Zahlung steht in Teilen im Text (wie D-232), auf beiden Seiten genau eine Möglichkeit.
 3. Betrag und Zeitfenster, auf beiden Seiten genau eine Möglichkeit. Bei mehreren PayPal-Konten nur für Bewegungen ohne Händler: Eine
    Bankbuchung, die den Händler nicht nennt, kann zum anderen Konto gehören (Grund `haendler`).

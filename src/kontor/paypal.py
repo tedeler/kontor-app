@@ -355,23 +355,28 @@ def _falsche_loesen(con, lauf: _Lauf) -> None:
 
 
 def _von_hand_umgebucht(con, bank: list[Bewegung], konto_von: dict[str, int]) -> dict[str, int]:
-    """Bankbuchungen, die der Anwender schon auf das PayPal-Konto gebucht hat (D-242): Code → Buchung. Sie brauchen nur die Kennung."""
-    je: dict[tuple[int, int], list[sqlite3.Row]] = defaultdict(list)
+    """Bankbuchungen, die der Anwender schon auf das PayPal-Konto gebucht hat (D-242): Code → Buchung. Sie brauchen nur die Kennung.
+    Liegt eine nach ihrer Bankreferenz auf dem falschen PayPal-Konto, kommt sie auf das richtige (D-379); gesperrte bleiben."""
+    je: dict[int, list[sqlite3.Row]] = defaultdict(list)
     for r in con.execute(
-            "SELECT b.id, b.datum, s.konto_id, s.betrag FROM buchung b JOIN split s ON s.buchung_id = b.id JOIN konto k ON k.id = s.konto_id"
+            "SELECT b.id, b.datum, s.id AS split_id, s.konto_id, s.betrag, b.status = 'abgeglichen' OR EXISTS (SELECT 1 FROM split g"
+            " WHERE g.buchung_id = b.id AND g.abstimmung_id IS NOT NULL) AS gesperrt FROM buchung b JOIN split s ON s.buchung_id = b.id JOIN konto k ON k.id = s.konto_id"
             " WHERE k.extern_id LIKE 'paypal:konto:%' AND b.id NOT IN (SELECT buchung_id FROM buchung_extern WHERE extern_id LIKE 'paypal:%')"
             " AND EXISTS (SELECT 1 FROM split t JOIN konto l ON l.id = t.konto_id WHERE t.buchung_id = b.id AND t.konto_id <> s.konto_id"
             f" AND l.art IN ({buch._platzhalter(len(BESTAND))})) ORDER BY b.datum, b.id", tuple(BESTAND)):
-        je[r["konto_id"], r["betrag"]].append(r)
+        je[r["betrag"]].append(r)
     texte = _texte(con, [r["id"] for liste in je.values() for r in liste])
     paare: dict[str, int] = {}
     for passt in (True, None):   # erst über die Bankreferenz, dann nach Betrag und Zeit
         for b in bank:
-            liste = je[konto_von[b.code], b.betrag]
+            liste, konto = je[b.betrag], konto_von[b.code]
             tag = dt.date.fromisoformat(b.datum)
             r = next((r for r in liste if b.code not in paare and _passt_referenz(b, texte[r["id"]]) is passt
+                      and (r["konto_id"] == konto or passt and not r["gesperrt"])
                       and -TAGE_VOR <= (dt.date.fromisoformat(r["datum"]) - tag).days <= TAGE_REFERENZ), None)
             if r is not None:
+                if r["konto_id"] != konto:
+                    con.execute("UPDATE split SET konto_id = ? WHERE id = ?", (konto, r["split_id"]))
                 paare[b.code] = r["id"]
                 liste.remove(r)
     return paare
