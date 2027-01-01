@@ -144,3 +144,4 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `spec/test_openapi.py::test_alle_operationen_vorhanden`, `test_m5_schemas` | D-377: zwei Operationen zum Verketten, Parameter `ketten` nur an der Liste, nicht am Export (`openapi.yaml` 2.47.0) | Listen ergänzt |
 | eigene `test_m6_eigen.py` (Schemaversion der Sicherung) | D-377: Tabelle `buchung_kette`, Schemaversion 16 | erwartet 16 |
 | eigene `test_kommentare_eigen.py`, `test_konto_typ_inhaber_eigen.py` (ältere Sicherung) | D-377: Sicherungen ab Schemaversion 16 enthalten `buchung_kette` | die nachgebaute ältere Sicherung entfernt auch diese Tabelle |
+| `hilfen/m30.py`, wirkt in `m30/test_m30_ausdruck.py::test_sprache_felder` | D-377: neues Filterfeld `verkettet` | Feldliste ergänzt |
