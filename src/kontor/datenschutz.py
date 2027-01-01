@@ -20,7 +20,7 @@ from .validierung import ApiFehler
 VERDECKT = "verdeckt"
 _BETRAG_IM_TEXT = re.compile(r"[-+−]?\d[\d.]*(?:,\d{2}(?!\d)|(?:,\d{1,2})?(?=\s*(?:€|EUR\b|Euro\b)))", re.IGNORECASE)
 # Aktionen, die der Modus zulässt und deshalb auch zurücknehmen darf (``rueckgaengig`` = Wiederholen)
-_ZURUECKNEHMBAR = {"kategorie_setzen", "mehrfach_kategorie", "mehrfach_tags", "kommentar_anlegen", "mehrfach_kommentar",
+_ZURUECKNEHMBAR = {"kategorie_setzen", "mehrfach_kategorie", "mehrfach_tags", "kommentar_anlegen", "mehrfach_kommentar", "kette_bilden", "kette_loesen",
                    "kommentar_aendern", "mehrfach_aendern", "buchung_aendern", "vorschlag_entscheiden",
                    "mehrfach_vorschlag", "tag_anlegen", "regel_automatisch", "rueckgaengig"}
 
@@ -96,6 +96,9 @@ def _buchungen(con, x: Any) -> Any:
         if not isinstance(v, dict):
             return v
         if isinstance(v.get("splits"), list):
+            if "rest" in (v.get("kette") or {}):   # D-377: kann aus einer verdeckten Buchung stammen
+                v = {**v, "kette": dict(v["kette"])}
+                _verdecken(v["kette"], "rest")
             if not ist_verdeckt(v, arten):
                 return v
             v = text_schwaerzen(v)
@@ -295,6 +298,8 @@ FREIGABEN: dict[tuple[str, str], Freigabe] = {
     ("POST", _B + "/kommentare"): Freigabe(_buchungen),
     ("POST", "/api/buchungen/mehrfach/kommentar"): Freigabe(_buchungen),
     ("PATCH", "/api/kommentare/{kommentar_id:int}"): Freigabe(_buchungen),
+    ("POST", "/api/buchungen/mehrfach/verketten"): _FREI,   # D-377: nur IDs
+    ("POST", "/api/buchungen/mehrfach/kette-loesen"): _FREI,
     ("POST", "/api/aenderungen/rueckgaengig"): Freigabe(_aenderungen, _ruecknahme_pruefen),
     ("POST", "/api/aenderungen/{aenderung_id:int}/rueckgaengig"): Freigabe(_aenderungen, _ruecknahme_pruefen),
 }

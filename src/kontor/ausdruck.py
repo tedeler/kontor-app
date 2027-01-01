@@ -71,6 +71,7 @@ FELDER: dict[str, Feld] = {f.name: f for f in (
     Feld("verdächtig", None, "bool", "Verdächtig", nur_filter=True),   # D-263: berechnet (verdacht.py), nie gespeichert
     # D-297: die rot und gelb getönten Buchungen des Kontoblatts (importiert oder vorläufig, nicht abgestimmt)
     Feld("unbestätigt", None, "bool", "Unbestätigt", nur_filter=True),
+    Feld("verkettet", None, "bool", "Verkettet", nur_filter=True),   # D-377: gehört mit anderen Buchungen zusammen
 )}
 
 SCHLUESSELWOERTER = {"and", "or", "not", "in", "is", "none", "null", "true", "false"}
@@ -1428,6 +1429,7 @@ class Sicht:
     umbuchung: bool = False
     verdacht: bool = False   # D-263: nur gefüllt, wenn der Filter das Feld „verdächtig“ nutzt
     abgestimmt: bool = False
+    verkettet: bool = False
 
     @property
     def unbestaetigt(self) -> bool:
@@ -1534,6 +1536,8 @@ class Auswerter:
             return s.verdacht
         if name == "unbestätigt":
             return s.unbestaetigt
+        if name == "verkettet":
+            return s.verkettet
         d = s.datum_d()
         if d is None:
             return None
@@ -1782,7 +1786,7 @@ def sicht_aus_buchung(b: dict, art_von: dict[int, str], konten: set[int] | None 
         kategorie_id=b["kategorie_id"], status=b["status"],
         tag_ids=frozenset(t["id"] for t in b["tags"]), tag_namen=tuple(t["name"] for t in b["tags"]),
         umbuchung=bool(b.get("ist_umbuchung")), verdacht=bool(b.get("verdacht")),
-        abgestimmt=bool(b.get("abgestimmt")))
+        abgestimmt=bool(b.get("abgestimmt")), verkettet="kette" in b)
 
 
 def filtern(con, baum: dict, ids: Iterable[int], konten: set[int] | None, heute: dt.date,

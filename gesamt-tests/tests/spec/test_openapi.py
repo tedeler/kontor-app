@@ -176,6 +176,8 @@ OPERATIONEN_D340 = {("get", f"/api/berichte/{n}") for n in ("trends", "prognose"
 # Feature kommentare (D-354): Kommentare an Buchungen
 OPERATIONEN_D354 = {("post", "/api/buchungen/{buchung_id}/kommentare"), ("post", "/api/buchungen/mehrfach/kommentar"),
                     ("patch", "/api/kommentare/{kommentar_id}"), ("delete", "/api/kommentare/{kommentar_id}")}
+# Feature verkettung (D-377)
+OPERATIONEN_D377 = {("post", "/api/buchungen/mehrfach/verketten"), ("post", "/api/buchungen/mehrfach/kette-loesen")}
 # D-357 (paperless.md 5)
 OPERATIONEN_D357 = {("get", "/api/paperless"), ("put", "/api/paperless"), ("delete", "/api/paperless"),
                     ("post", "/api/paperless/pruefen"), ("post", "/api/paperless/abgleich"),
@@ -190,7 +192,7 @@ OPERATIONEN_D361 = {("get", "/api/bestand/stand"), ("get", "/api/update"), ("pos
                     ("get", "/api/export/nachweis.pdf"), ("get", "/api/export/nachweis/angaben"),
                     ("get", "/api/mail/abruf/stand"), ("get", "/api/buchungen/{buchung_id}/gegenbuchungen"),
                     ("post", "/api/mail/nachrichten/{nachricht_id}/inhalt")}
-ERWARTETE_OPERATIONEN = (OPERATIONEN_D372 | OPERATIONEN_D361 | OPERATIONEN_D360 | OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
+ERWARTETE_OPERATIONEN = (OPERATIONEN_D377 | OPERATIONEN_D372 | OPERATIONEN_D361 | OPERATIONEN_D360 | OPERATIONEN_D357 | OPERATIONEN_D324 | OPERATIONEN_D354 | OPERATIONEN_D329 | OPERATIONEN_D340 | OPERATIONEN_M1 | OPERATIONEN_M2 | OPERATIONEN_M3 | OPERATIONEN_M4 | OPERATIONEN_M9
                          | OPERATIONEN_M5 | OPERATIONEN_M6 | OPERATIONEN_M7 | OPERATIONEN_M8 | OPERATIONEN_M12
                          | OPERATIONEN_M13 | OPERATIONEN_M15 | OPERATIONEN_M16 | OPERATIONEN_M18
                          | OPERATIONEN_M19 | OPERATIONEN_M20 | OPERATIONEN_M23 | OPERATIONEN_M25 | OPERATIONEN_M27
@@ -435,7 +437,7 @@ def test_m5_schemas(dok):
     for endung, art in (("csv", "text/csv"), ("pdf", "application/pdf")):
         op = dok["paths"][f"/api/export/buchungen.{endung}"]["get"]
         # E-251: „verdacht“ (M27) ist kein Filter und gehört nur zur Buchungsliste
-        assert {p["name"] for p in op["parameters"]} == liste - {"seite", "pro_seite", "verdacht", "position_id"}   # D-271
+        assert {p["name"] for p in op["parameters"]} == liste - {"seite", "pro_seite", "verdacht", "position_id", "ketten"}   # D-271, D-377
         assert set(op["responses"]["200"]["content"]) == {art}
 
 

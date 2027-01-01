@@ -1357,6 +1357,11 @@ export function abstimmungDialog(konto, ausloeser) {
     const ergebnis = h("div", { class: "abstimmung-ergebnis", "aria-live": "polite" });
     const pruefenK = knopf("Prüfen", { tid: "abstimmung-pruefen" });
     const speichern = knopf("Abstimmen", { tid: "abstimmung-speichern", class: "knopf knopf-haupt" });
+    const ausgleichK = knopf("Differenz ausbuchen und abstimmen", { tid: "abstimmung-ausgleichen", class: "knopf" });
+    const ausgleich = h("div", { tid: "abstimmung-ausgleich", hidden: true },
+      h("p", { class: "klein" }, "Fehlt eine Buchung, oder ist eine doppelt oder falsch zugeordnet? Dann besser zuerst das klären. Sonst bucht Kontor die "
+        + "Differenz zum Stichtag gegen „Korrekturen“. Einnahmen und Ausgaben in den Berichten ändern sich dadurch nicht."), ausgleichK);
+    for (const el of [stichtag, saldo]) el.addEventListener("input", () => { ausgleich.hidden = true; });
     const koerper = (trocken) => {
       const c = betragLesen(saldo.value);
       saldo.setAttribute("aria-invalid", typeof c === "number" ? "false" : "true");
@@ -1367,15 +1372,21 @@ export function abstimmungDialog(konto, ausloeser) {
       const r = await api("POST", "/api/abstimmungen", koerper(true));
       ergebnis.replaceChildren(h("p", null, "Berechneter Saldo: ", betragEl("span", r.berechneter_saldo * vz),
         " · Differenz: ", betragEl("span", r.differenz * vz), r.stimmt ? " · stimmt" : " · stimmt nicht"));
+      ausgleich.hidden = r.stimmt;
     }));
-    speichern.addEventListener("click", () => imDialog(d, speichern, async () => {
-      const body = koerper(false);
+    const abstimmen = (k, mehr) => imDialog(d, k, async () => {
+      const body = { ...koerper(false), ...mehr };
       const r = await aktion(() => api("POST", "/api/abstimmungen", body), { stillBeiFehler: true,
         danach: (e) => { if (e && e.abgestimmt) d.schliessen(true); } });
-      if (r && r.abgestimmt) melde("erfolg", "Konto abgestimmt.", { rueckgaengig: true });
-      else if (r) d.fehler(`Der Saldo stimmt nicht (Differenz ${betragText(r.differenz * vz)}).`);
-    }));
-    inhalt.append(feld("Stichtag", stichtag), feld("Saldo laut Kontoauszug (€)", saldo), ergebnis,
+      if (r && r.abgestimmt) melde("erfolg", r.ausgleich_buchung_id ? "Differenz ausgebucht, Konto abgestimmt." : "Konto abgestimmt.", { rueckgaengig: true });
+      else if (r) {
+        d.fehler(`Der Saldo stimmt nicht (Differenz ${betragText(r.differenz * vz)}).`);
+        ausgleich.hidden = false;
+      }
+    });
+    speichern.addEventListener("click", () => abstimmen(speichern));
+    ausgleichK.addEventListener("click", () => abstimmen(ausgleichK, { ausgleichen: true }));
+    inhalt.append(feld("Stichtag", stichtag), feld("Saldo laut Kontoauszug (€)", saldo), ergebnis, ausgleich,
       knopfLeiste(pruefenK, speichern, knopf("Abbrechen", { onclick: () => d.schliessen(null) })));
   }, { ausloeser });
 }

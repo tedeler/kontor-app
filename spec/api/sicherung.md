@@ -512,3 +512,8 @@ Objektart.
 Schemaversion 14: Tabelle `dokument_paperless` (`dokument_id`, `paperless_id`), Teil der Objektart `dokument`; `dokument.sha256`
 ist bei Verweisen `null`. Prüfung beim Einspielen: Jedes Dokument hat genau eins von beidem, Inhalt oder Verweis; keine
 Nummer kommt doppelt vor. Ältere Sicherungen enthalten nur Dokumente mit Inhalt; sie liegen nach dem Einspielen im Ausgang.
+
+## 20. Feature `verkettung` (D-377, `datenmodell.md` 25)
+
+Schemaversion 16: Tabelle `buchung_kette` (`buchung_id`, `kette_id`), Teil der Objektart `buchung`. Ohne Ketten bleiben `anzahl` und
+Inhaltsprüfsumme gleich. Ältere Sicherungen werden ohne Ketten gelesen: Einspielen entfernt vorhandene.

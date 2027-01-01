@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.45.0
+  version: 2.47.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -464,6 +464,10 @@ paths:
           in: query
           description: "M27 (sammel.md 1.1): ja = Feld `verdacht` an den Buchungen bilden; Vorgabe nein (Antwort unverändert)"
           schema: {type: string, enum: [ja, nein], default: nein}
+        - name: ketten
+          in: query
+          description: "D-377: ja = bei Sortierung nach Datum stehen die Buchungen einer Kette direkt untereinander, an der Stelle der ersten von ihnen; andere Sortierungen bleiben. `salden` nennt weiter den Stand am Tag der Buchung."
+          schema: {type: string, enum: [ja, nein], default: nein}
         - name: position_id
           in: query
           description: "D-271: Buchungs-ID; die Antwort trägt dann zusätzlich `position` (Stelle ab 0 in der gefilterten, sortierten Liste oder null). Ohne den Parameter fehlt das Feld."
@@ -751,6 +755,58 @@ paths:
               schema: {$ref: "#/components/schemas/Fehler"}
         "422":
           description: "`validierung`, `person_ungueltig`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/buchungen/mehrfach/verketten:
+    post:
+      tags: [buchungen]
+      operationId: ketteBilden
+      summary: "D-377: Buchungen als zusammengehörig markieren (datenmodell.md 25)"
+      description: |
+        Atomar, eine Änderung `kette_bilden`. Ketten, zu denen die Buchungen schon
+        gehören, gehen in der neuen auf. `geaendert` nennt die Buchungen, deren Kette
+        sich ändert; gehören schon alle zusammen, ist die Liste leer. Auch gesperrte
+        Buchungen lassen sich verketten.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Verketten"}
+      responses:
+        "200":
+          description: Verkettet
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MehrfachErgebnis"}
+        "422":
+          description: "`validierung`, `referenz_unbekannt`, `kette_zu_gross` (mehr als 50 Buchungen)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/buchungen/mehrfach/kette-loesen:
+    post:
+      tags: [buchungen]
+      operationId: ketteLoesen
+      summary: "D-377: Buchungen aus ihren Ketten nehmen (datenmodell.md 25)"
+      description: |
+        Atomar, eine Änderung `kette_loesen`. Bleibt von einer Kette nur eine Buchung
+        übrig, entfällt sie und steht mit in `geaendert`. Buchungen ohne Kette bleiben.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/MehrfachLoeschen"}
+      responses:
+        "200":
+          description: Gelöst
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/MehrfachErgebnis"}
+        "422":
+          description: "`validierung`, `referenz_unbekannt`"
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Fehler"}
@@ -6536,6 +6592,36 @@ components:
           type: array
           minItems: 1
           items: {$ref: "#/components/schemas/Kommentar"}
+        kette:
+          description: "D-377: Buchungen, die zusammengehören; fehlt, wenn die Buchung zu keiner Kette gehört"
+          $ref: "#/components/schemas/Kette"
+
+    Kette:
+      type: object
+      additionalProperties: false
+      required: [id, buchung_ids]
+      properties:
+        id: {type: string, minLength: 1}
+        buchung_ids:
+          description: alle Buchungen der Kette, auch diese, aufsteigend
+          type: array
+          minItems: 2
+          maxItems: 50
+          items: {$ref: "#/components/schemas/Id"}
+        rest:
+          description: "nur in der Buchungsliste eines Kontos und nur, wenn mindestens zwei Buchungen der Kette es berühren: Summe ihrer Splits dort (Cent)"
+          type: integer
+
+    Verketten:
+      type: object
+      additionalProperties: false
+      required: [buchung_ids]
+      properties:
+        buchung_ids:
+          type: array
+          minItems: 2
+          uniqueItems: true
+          items: {$ref: "#/components/schemas/Id"}
 
     Kommentar:
       type: object
@@ -8607,6 +8693,7 @@ components:
         stichtag: {$ref: "#/components/schemas/Datum"}
         saldo: {$ref: "#/components/schemas/Betrag"}
         trocken: {type: boolean, default: false}
+        ausgleichen: {type: boolean, default: false, description: "D-376: eine Differenz gegen „Korrekturen“ ausbuchen und dann abstimmen"}
 
     AbstimmungErgebnis:
       type: object
@@ -8625,6 +8712,7 @@ components:
           oneOf:
             - {$ref: "#/components/schemas/Abstimmung"}
             - {type: "null"}
+        ausgleich_buchung_id: {type: [integer, "null"], description: nur vorhanden, wenn ausgleichen angegeben war}
 
     Suchergebnis:
       type: object

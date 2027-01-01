@@ -417,19 +417,24 @@ def abstimmen(con, d: dict, jetzt: str) -> dict:
     kid, stichtag = k["id"], d["stichtag"]
     berechnet = con.execute("SELECT COALESCE(SUM(s.betrag), 0) AS s FROM split s JOIN buchung b ON b.id = s.buchung_id"
                             " WHERE s.konto_id = ? AND b.datum <= ?", (kid, stichtag)).fetchone()["s"]
+    differenz = d["saldo"] - berechnet
+    trocken, ausgleich_bid = d.get("trocken", False), None
+    if differenz and d.get("ausgleichen") and not trocken:   # D-376
+        ausgleich_bid = buch.buchung_einfuegen(con, stichtag, None, "Ausgleich zur Abstimmung", "bestaetigt", [
+            {"konto_id": kid, "betrag": differenz}, {"konto_id": korrektur_id(con), "betrag": -differenz}], (), [])
     m = [r["id"] for r in con.execute("SELECT s.id FROM split s JOIN buchung b ON b.id = s.buchung_id"
                                       " WHERE s.konto_id = ? AND s.abstimmung_id IS NULL AND b.datum <= ?",
                                       (kid, stichtag))]
-    differenz = d["saldo"] - berechnet
     abstimmung = None
-    if differenz == 0 and not d.get("trocken", False):
+    if (differenz == 0 or ausgleich_bid is not None) and not trocken:
         aid = con.execute("INSERT INTO abstimmung (konto_id, stichtag, saldo, erstellt_am) VALUES (?, ?, ?, ?)",
                           (kid, stichtag, d["saldo"], jetzt)).lastrowid
         con.executemany("UPDATE split SET abstimmung_id = ? WHERE id = ?", [(aid, s) for s in m])
         abstimmung = abstimmung_lesen(con, aid)
     return {"konto_id": kid, "stichtag": stichtag, "saldo": d["saldo"], "berechneter_saldo": berechnet,
             "differenz": differenz, "stimmt": differenz == 0, "abgestimmt": abstimmung is not None,
-            "anzahl_splits": len(m), "abstimmung": abstimmung}
+            "anzahl_splits": len(m), "abstimmung": abstimmung,
+            **({"ausgleich_buchung_id": ausgleich_bid} if "ausgleichen" in d else {})}
 
 
 def abstimmungen_liste(con, konto_id: int | None) -> list[dict]:

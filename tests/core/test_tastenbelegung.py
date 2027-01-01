@@ -13,7 +13,7 @@ import re
 # Soll der Kürzeltabelle des Kontoblatts: (Vortaste, Taste)
 SOLL = {
     ("", "k"), ("", "t"), ("", "s"), ("", "b"), ("", "a"), ("", "A"), ("", "e"), ("", "x"), ("", "X"),
-    ("", "g"), ("", "m"), ("", "M"), ("", "n"), ("", "p"), ("", "c"),   # p: Sonderposten (D-300), c: Kommentar (D-354)
+    ("", "g"), ("", "m"), ("", "M"), ("", "n"), ("", "p"), ("", "c"), ("", "y"), ("", "Y"), ("f", "k"),   # p: Sonderposten (D-300), c: Kommentar (D-354), y: Kette (D-377)
     # D-370: Paperless, Dokumente ansehen, Erstattung, Teilen, Verschieben, Vorzeichen, Kontextmenü
     ("", "l"), ("", "i"), ("", "r"), ("", "z"), ("", "K"), ("", "V"), ("", "o"), ("", "O"), ("f", "p"), ("f", "r"), ("v", "a"), ("v", "b"),
     ("f", "a"), ("f", "f"), ("f", "0"), ("f", "u"), ("f", "U"),

@@ -860,3 +860,19 @@ sie sind.
   Löschen der Buchung löscht ihre Kommentare mit.
 - **Protokoll und Sicherung:** `protokoll.md` 28, `sicherung.md` 18. **Filter:** Feld `kommentar`
   (`ausdruecke.md` 2.2).
+
+## 25. Ketten zusammengehöriger Buchungen (Feature `verkettung`, D-377)
+
+- Eine **Kette** verbindet 2 bis 50 Buchungen, die zusammengehören: eine PayPal-Zahlung und ihr Einzug vom Bankkonto, ein Kauf und
+  seine Rückzahlung. Eine Buchung gehört zu höchstens einer Kette. Eine Kette ist nur eine Markierung: Splits, Kategorien, Status,
+  Salden und Berichte bleiben gleich, und auch gesperrte Buchungen lassen sich verketten. Es gibt sie in allen Konten und über Konten hinweg.
+- **REST:** `POST /api/buchungen/mehrfach/verketten` (ab zwei `buchung_ids`; bestehende Ketten der Buchungen gehen auf; 422 `kette_zu_gross`
+  über 50), `POST /api/buchungen/mehrfach/kette-loesen` (nimmt die Buchungen heraus). Unbekannte Buchungen → 422 `referenz_unbekannt`.
+- **Eine Buchung allein ist keine Kette:** Wird der letzte Partner herausgenommen oder gelöscht, entfällt die Kette in derselben Änderung.
+- **Buchung:** Feld `kette` mit `id` und `buchung_ids`, nur wenn vorhanden. In der Liste eines Kontos kommt `rest` dazu: die Summe der Kette auf
+  diesem Konto über alle ihre Buchungen, auch ausgefilterte; 0 heißt ausgeglichen. Berührt nur eine ihrer Buchungen das Konto, fehlt `rest`.
+- **Reihenfolge:** `ketten=ja` stellt bei Sortierung nach Datum die Buchungen einer Kette untereinander, dort, wo die erste von ihnen steht. Es zählen
+  nur Buchungen der gefilterten Liste; Seiten und `position` folgen dieser Reihenfolge. Die laufende Summe (`salden`) bleibt der Stand am Tag der
+  Buchung und springt an einer vorgezogenen Zeile deshalb nicht um deren Betrag.
+- **Kennung:** zufällig und nie wiederverwendet, damit Rückgängig keine fremden Ketten vermischt.
+- **Protokoll und Sicherung:** `protokoll.md` 30, `sicherung.md` 20. **Filter:** Feld `verkettet` (`ausdruecke.md` 2.2).

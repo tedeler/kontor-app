@@ -37,7 +37,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, datenschutz, geraetesperre, paperless, paypal, sicherung_share, sicherungspunkte, kommentare, sonderposten, umbuchung
+from . import analysen, datenschutz, geraetesperre, paperless, paypal, sicherung_share, sicherungspunkte, ketten, kommentare, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -187,7 +187,7 @@ UMBUCHUNGEN_ERKENNEN = {"trocken": S("bool")}
 UMBUCHUNG_ZUSAMMEN = {"buchung_ids": S("int_liste", pflicht=True, min_items=2, max_items=2, eindeutig=True)}
 AUSGLEICH_PAAR = {"buchung_ids": S("int_liste", pflicht=True, min_items=2, max_items=2, eindeutig=True)}
 ABSTIMMUNG_EINGABE = {"konto_id": S("int", pflicht=True), "stichtag": S("datum", pflicht=True),
-                      "saldo": S("betrag", pflicht=True), "trocken": S("bool")}
+                      "saldo": S("betrag", pflicht=True), "trocken": S("bool"), "ausgleichen": S("bool")}
 KONTO_LOESCHEN = {
     "buchungen": S("enum", pflicht=True, werte=("loeschen", "elternkonto", "unkategorisiert")),
     "konflikte": S("enum", pflicht=True, werte=("loeschen", "behalten")),
@@ -213,6 +213,7 @@ MEHRFACH_SPLITS = {   # D-329
     "unterkonten": S("bool"),
 }
 MEHRFACH_VORZEICHEN = MEHRFACH_LOESCHEN   # D-330
+VERKETTEN = {"buchung_ids": S("int_liste", pflicht=True, min_items=2, eindeutig=True)}   # D-377
 MEHRFACH_VERSCHIEBEN = {
     "von_konto_id": S("int", pflicht=True),
     "nach_konto_id": S("int", pflicht=True),
@@ -782,6 +783,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         f["heute"] = dt.date.fromisoformat(stichtag) if stichtag else sync.heute()
         if seiten:
             f["seite"] = q.ganzzahl("seite", minimum=1)
+            f["ketten"] = q.auswahl("ketten", ("ja", "nein")) == "ja"     # D-377: Ketten stehen beieinander
             f["position_id"] = q.ganzzahl("position_id", minimum=1)   # D-271: Stelle einer Buchung in der Liste
             f["pro_seite"] = q.ganzzahl("pro_seite", minimum=1, maximum=500)
         if f["von"] and f["bis"] and f["von"] > f["bis"]:
@@ -814,6 +816,17 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
         d = await koerper(request, MEHRFACH_TAGS)
         return await aendern("mehrfach_tags", buch.mehrfach_tags, d["buchung_ids"], d.get("hinzufuegen") or [],
                                d.get("entfernen") or [])
+
+    # ------------------------------------------------------------ Ketten (D-377)
+    @endpunkt("POST", "/api/buchungen/mehrfach/verketten")
+    async def kette_bilden(request: Request):
+        d = await koerper(request, VERKETTEN)
+        return await aendern("kette_bilden", ketten.verketten, d["buchung_ids"])
+
+    @endpunkt("POST", "/api/buchungen/mehrfach/kette-loesen")
+    async def kette_loesen(request: Request):
+        d = await koerper(request, MEHRFACH_LOESCHEN)
+        return await aendern("kette_loesen", ketten.loesen, d["buchung_ids"])
 
     # ------------------------------------------------------------ Kommentare (D-354)
     @endpunkt("POST", "/api/buchungen/{buchung_id:int}/kommentare", 201)

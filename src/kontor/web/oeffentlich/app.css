@@ -645,6 +645,26 @@ html[data-datenschutz="ja"][data-thema="dunkel"] #datenschutz-knopf { color: #15
 .erstattung-marke[data-stand="ueberfaellig"] { border-color: currentColor; color: var(--gefahr); font-weight: 700; }
 .erstattung-marke[data-stand="erstattet"] { opacity: .65; }
 [data-layout="mobil"] .erstattung-marke { min-height: 0; min-width: 0; }
+/* Ketten (D-377): Klammer am linken Rand über zusammengehörige Zeilen, Rest der Kette bzw. Symbol in der ersten */
+.zeile:has(> .kette-klammer) { position: relative; }
+.kette-klammer { position: absolute; left: 5px; width: 5px; top: 0; bottom: -1px; z-index: 1; pointer-events: none;
+  border: 0 solid var(--akzent); border-left-width: 2px; box-sizing: border-box; }
+.kette-anfang { top: 50%; border-top-width: 2px; border-top-left-radius: 5px; }
+.kette-ende { bottom: 50%; border-bottom-width: 2px; border-bottom-left-radius: 5px; }
+.buchungsliste[data-kompakt="nein"] .zeile:has(> .kette-klammer) > .zelle-datum { padding-left: 12px; padding-right: 0; }
+[data-layout="mobil"] .kette-klammer { left: 3px; }
+.kette-marke { flex: none; border: 0; background: none; cursor: pointer; padding: 0 .25rem; margin-left: .3rem; font-size: .85em; line-height: 1.3;
+  color: var(--akzent); border-radius: var(--radius-klein); }
+.kette-marke:hover, .kette-marke:focus-visible { background: var(--hg-3); }
+.kette-rest { flex: 0 1 auto; min-width: min-content; display: flex; flex-wrap: wrap; column-gap: .25em; height: 1.3em; overflow: hidden; white-space: nowrap; color: var(--text-2); font-weight: 400; }
+.kette-rest > * { flex: none; line-height: 1.3; }
+[data-layout="mobil"] .kette-marke { min-height: 0; min-width: 0; }
+.buchungsliste .zeile[data-kette-partner]:not([aria-selected="true"]) { --schleier: color-mix(in srgb, var(--akzent) 16%, transparent); }
+.kette-liste { list-style: none; padding: 0; margin: .3rem 0 .5rem; }
+.kette-partner { display: flex; gap: .6rem; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  padding: .3rem .2rem; border-radius: var(--radius-klein); }
+.kette-partner:hover, .kette-partner:focus-visible { background: var(--hg-3); }
+.kette-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Kommentare (D-354): Marke links vor dem Verwendungszweck */
 .kommentar-marke { flex: none; border: 0; background: none; cursor: pointer; padding: 0 .2rem; margin-right: .3rem;
   font-size: .85em; color: var(--text); border-radius: var(--radius-klein); line-height: 1.2; }
@@ -939,7 +959,7 @@ html[data-thema="dunkel"] { --wahl-schleier: color-mix(in srgb, var(--text) 16%,
 .auswahl-kopf [data-testid="auswahl-alle"] { font-size: var(--t-text); border: 0; background: none; padding: 0 .8rem; }
 /* untere Aktionsleiste: wenige große Knöpfe, der Rest unter „Mehr“ */
 [data-layout="mobil"] .mehrfach-leiste { flex-wrap: nowrap; gap: 0; padding: .2rem .2rem calc(.2rem + env(safe-area-inset-bottom, 0px)); background: var(--hg); }
-[data-layout="mobil"] .mehrfach-leiste > :is([data-testid="mehrfach-status"], [data-testid="mehrfach-bearbeiten"],
+[data-layout="mobil"] .mehrfach-leiste > :is([data-testid="mehrfach-status"], [data-testid="mehrfach-verketten"], [data-testid="mehrfach-bearbeiten"],
   [data-testid="mehrfach-vorschlag-annehmen"], [data-testid="mehrfach-vorschlag-ablehnen"], [data-testid="mehrfach-verschieben"],
   [data-testid="auswahl-aufheben"]) { display: none; }
 [data-layout="mobil"] .mehrfach-leiste .knopf { flex: 1 1 0; border: 0; background: none; min-height: 52px; font-size: var(--t-klein); border-radius: var(--radius); }

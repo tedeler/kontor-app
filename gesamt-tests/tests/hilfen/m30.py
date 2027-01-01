@@ -25,6 +25,7 @@ FELDER = {"empfänger": ("empf", True), "verwendungszweck": ("vwz", True), "betr
           "kw": (None, False), "wochentag": (None, True), "letzter_tag": (None, True),
           "verdächtig": (None, False),   # D-263
           "unbestätigt": (None, False),   # D-297
+          "verkettet": (None, False),   # D-377
           "kommentar": (None, False)}   # D-354
 WIRKUNGEN = ["neu", "abweichend", "bereits_so", "verdeckt", "uebersprungen", "treffer"]
 

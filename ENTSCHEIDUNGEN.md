@@ -5863,3 +5863,35 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Keine Kategorien beim Einlesen:** weder Regeln noch Lernmodell; der Anwender kann beide selbst anwenden.
 - **Nicht pauschal jede Bankbuchung mit „PayPal“:** nur solche mit einer Bewegung im Auszug, sonst verfälschte ein PayPal-Konto ohne Auszug
   den Stand. Die übrigen nennt das Ergebnis (`bank_uebrig`).
+
+## D-376 Abstimmung bucht eine Differenz auf Wunsch aus (`abstimmung-ausgleich`, 2027-01-01, ergänzt E-055)
+
+- **Anlass:** Der Anwender wollte ein PayPal-Konto abstimmen und erwartete eine Ausgleichsbuchung. Die gab es nur beim Bankabruf (D-102);
+  Konten ohne Bankabruf hatten keinen Weg.
+- **Entscheidung:** Bei einer Differenz bietet der Dialog „Differenz ausbuchen und abstimmen“ an: Buchung zum Stichtag gegen „Korrekturen“
+  und Abstimmung in einer Änderung. „Abstimmen“ allein ändert bei einer Differenz weiter nichts, denn sie ist oft der Hinweis auf fehlende
+  oder doppelte Buchungen; der Dialog sagt das vor dem Ausbuchen.
+- **Berichte:** „Korrekturen“ ist weder Einnahme noch Ausgabe.
+
+## D-377 Zusammengehörige Buchungen werden verkettet (`verkettung`, 2027-01-01)
+
+- **Anlass:** Der Anwender möchte im PayPal-Konto sehen, welche Zahlung zu welcher Bankbuchung gehört.
+- **Entscheidung:** Kette als reine Markierung (Tabelle `buchung_kette`, Teil der Objektart `buchung`), für alle Konten. Keine Zusammenfassung zu
+  einer Zeile: Beträge, Datum und Kategorien jeder Buchung bleiben sichtbar und einzeln bearbeitbar.
+- **Darstellung:** Partner stehen nach Datum sortiert direkt untereinander und tragen eine Klammer am Rand; wo das nicht geht, ein Symbol zum
+  Hinspringen. Die Reihenfolge bestimmt der Server, damit Seiten und Sprünge stimmen; gruppiert bleibt jede Buchung in ihrem Zeitraum, sonst
+  stimmten dessen Summen nicht.
+- **Laufende Summe** bleibt der Stand am Tag der Buchung. Ein Stand in Anzeigereihenfolge hätte nie bestanden.
+- **Automatisch** aus dem PayPal-Auszug, denn er nennt zu jedem Einzug die Zahlung. Kein Merker für von Hand gelöste Ketten (das PayPal-Konto hat
+  keinen eigenen Zustand, D-372).
+- **Kennung zufällig:** Eine wiederverwendete Nummer würde beim Rückgängigmachen fremde Ketten verschmelzen.
+- **Taste `y`:** `v` ist Vortaste, `k`, `l` und `z` sind belegt.
+
+## D-378 PayPal: Die Bankreferenz entscheidet (`verkettung`, 2027-01-01, ergänzt D-375)
+
+- **Anlass:** Hinweis des Anwenders: Die Spalte „Bankreferenz“ steht wörtlich im Verwendungszweck der Lastschrift. Sie war schon das erste Merkmal,
+  danach galt aber nur noch Betrag und Zeit, selbst wenn im Text eine andere Referenz stand; von Hand umgebuchte Buchungen wurden nur nach
+  Betrag gemerkt.
+- **Entscheidung:** Steht eine andere Referenz im Text, passt die Buchung nicht. Ohne Referenz auf einer der beiden Seiten bleibt es bei Betrag,
+  Zeit und Händler. Widersprechende frühere Zuordnungen löst das nächste Einlesen und ordnet sie neu zu, samt Kette.
+- **Grenze:** Kategorien, die bei einer früheren Fehlzuordnung auf die falsche Zahlung gingen, bleiben dort.

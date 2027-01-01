@@ -47,7 +47,8 @@ zählt damit in den Berichten einmal, auch wenn sie aus Guthaben bezahlt wurde.
 In Frage kommen Buchungen mit genau einem Bestandskonto (kein PayPal-Konto), deren Empfänger oder Text „PayPal“ oder „PP.1234.PP“ nennt, mit
 dem Gegenbetrag, 3 Tage vor bis 10 Tage nach der Bewegung, ohne Kreditraten. Reihenfolge:
 
-1. Bankreferenz steht im Text (± 30 Tage).
+1. Bankreferenz steht im Text (± 30 Tage). Nennt der Text erkennbar eine andere (`<Ziffern>/PP.nnnn.PP`), gehört die Bankbuchung nie zu dieser
+   Bewegung, auch nicht nach Betrag und Zeit (D-378). Das gilt ebenso für von Hand umgebuchte; früher anders gemerkte ordnet das nächste Einlesen neu zu.
 2. Händler der Zahlung steht in Teilen im Text (wie D-232), auf beiden Seiten genau eine Möglichkeit.
 3. Betrag und Zeitfenster, auf beiden Seiten genau eine Möglichkeit. Bei mehreren PayPal-Konten nur für Bewegungen ohne Händler: Eine
    Bankbuchung, die den Händler nicht nennt, kann zum anderen Konto gehören (Grund `haendler`).
@@ -78,6 +79,12 @@ bleiben unverändert.
   Bankbuchung. Die Summe je Kategorie ändert sich nicht.
 - Ist die Zahlung schon bestätigt und kategorisiert, bleibt ihre Kategorie.
 - Gibt es keinen Ort für Angaben der Bankbuchung, wird sie nicht umgebucht (`angaben`).
+
+### Ketten (D-377)
+
+Am Ende des Einlesens verkettet Kontor jede Zahlung mit den Bankbuchungen, die der Auszug ihr zuordnet, auch früher eingelesene (`datenmodell.md` 25).
+Gehören Zahlung und Bankbuchung schon zu verschiedenen Ketten, bleibt das so. Eine von Hand gelöste Kette dieser Art entsteht beim nächsten
+Einlesen desselben Auszugs wieder. Rückzahlungen verkettet der Anwender bei Bedarf selbst.
 
 ## 5. Änderung, Probelauf, Kontostand
 
