@@ -9,7 +9,7 @@ D-253; das frühere Repository kontor-tests ist aufgegeben). Ein Thread schreibt
   Muss ein Core-Test in der Schleife angepasst werden, steht das in `tests/core/AENDERUNGEN.md`.
 - Ändert ein Feature bestehendes Verhalten, werden die betroffenen Tests in `tests/` und `gesamt-tests/` angepasst
   und in `gesamt-tests/AENDERUNGEN.md` vermerkt.
-- Zeitbudgets: Core-Tests unter 30 Sekunden; die Gesamttests laufen in parallelen CI-Jobs, jeder unter 5 Minuten.
+- Zeitbudgets: Core-Tests unter 30 Sekunden (darüber Warnung, ab 45 Sekunden Fehler, D-373); die Gesamttests laufen in parallelen CI-Jobs, jeder unter 5 Minuten.
 - Die Gesamttests laufen in der CI bei jedem Push auf main, vor dem Release; veröffentlicht wird nur bei Grün.
 
 ## Aufbau

@@ -15,7 +15,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   1. Branch `feature/<kurzname>`.
   2. **Core-Tests zuerst:** `tests/core/test_<feature>.py`, als eigener Commit vor dem Feature-Code. Regeln in
      `tests/core/README.md`: Verhalten an der Schnittstelle, kein Browser, kein Netz, keine Wartezeiten; der ganze
-     Ordner bleibt unter 30 Sekunden (sonst schlägt der Lauf fehl).
+     Ordner bleibt unter 30 Sekunden. Darüber warnt der Lauf nur, ab 45 Sekunden schlägt er fehl (D-373). Wer die Warnung
+     sieht (auch am grünen CI-Lauf), bringt die Zeit gleich wieder unter 30 Sekunden.
   3. Entwickeln gegen `python -m pytest tests/core` (bei Bedarf zusätzlich einzelne Dateien aus `tests/`).
   4. **Core-Test in der Schleife geändert** (Test war falsch oder die Anforderung hat sich geändert): Eintrag in
      `tests/core/AENDERUNGEN.md`. Nie einen Test abschwächen, nur damit er grün wird.

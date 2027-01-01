@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import gzip
 import tempfile
 import zlib
@@ -130,6 +131,7 @@ def mock_client(tmp_path: Path) -> TestClient:
 # Marker und Zeitbudget (tests/README.md): tests/core = ``core`` (Entwicklungsschleife, zusammen höchstens
 # CORE_BUDGET_SEKUNDEN), tests/test_browser*.py = ``browser`` (eigener CI-Job).
 CORE_BUDGET_SEKUNDEN = 30.0
+CORE_GRENZE_SEKUNDEN = CORE_BUDGET_SEKUNDEN * 1.5   # D-373: dazwischen nur eine Warnung, ab hier schlägt der Lauf fehl
 _core_dauer: dict[str, float] = {}
 
 
@@ -169,13 +171,24 @@ def pytest_runtest_logreport(report):
         _core_dauer[report.nodeid] = _core_dauer.get(report.nodeid, 0.0) + report.duration
 
 
+def core_zeit(summe: float) -> str:
+    """Urteil zur Laufzeit der Core-Tests: ``ok``, ``warnung`` (über dem Limit, höchstens um die Hälfte) oder ``fehler`` (D-373)."""
+    if summe <= CORE_BUDGET_SEKUNDEN:
+        return "ok"
+    return "warnung" if summe < CORE_GRENZE_SEKUNDEN else "fehler"
+
+
 def pytest_sessionfinish(session, exitstatus):
     summe = sum(_core_dauer.values())
-    if summe > CORE_BUDGET_SEKUNDEN and getattr(session.config, "workerinput", None) is None:
+    urteil = core_zeit(summe)
+    if urteil != "ok" and getattr(session.config, "workerinput", None) is None:
         langsam = sorted(_core_dauer.items(), key=lambda x: -x[1])[:5]
-        print(f"\nCore-Tests über dem Zeitbudget: {summe:.1f} s statt höchstens {CORE_BUDGET_SEKUNDEN:.0f} s. "
-              "Langsamste: " + ", ".join(f"{n.split('::')[-1]} {d:.1f} s" for n, d in langsam))
-        if session.exitstatus == 0:
+        text = (f"Core-Tests über dem Zeitbudget: {summe:.1f} s statt höchstens {CORE_BUDGET_SEKUNDEN:.0f} s "
+                f"(Fehler ab {CORE_GRENZE_SEKUNDEN:.0f} s). Jetzt kürzen oder verschieben. "
+                "Langsamste: " + ", ".join(f"{n.split('::')[-1]} {d:.1f} s" for n, d in langsam))
+        # In der CI als Hinweis am Lauf, sonst ginge die Warnung in einem grünen Lauf unter
+        print("\n" + (f"::warning title=Zeitbudget der Core-Tests::{text}" if os.environ.get("GITHUB_ACTIONS") == "true" else text))
+        if urteil == "fehler" and session.exitstatus == 0:
             session.exitstatus = 1
     _pflicht_pruefen(session)
 
