@@ -5895,3 +5895,9 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Entscheidung:** Steht eine andere Referenz im Text, passt die Buchung nicht. Ohne Referenz auf einer der beiden Seiten bleibt es bei Betrag,
   Zeit und Händler. Widersprechende frühere Zuordnungen löst das nächste Einlesen und ordnet sie neu zu, samt Kette.
 - **Grenze:** Kategorien, die bei einer früheren Fehlzuordnung auf die falsche Zahlung gingen, bleiben dort.
+
+## D-379 PayPal: Umbuchung auf dem falschen PayPal-Konto (`paypal-konto`, 2027-01-01, ergänzt D-378)
+
+- **Anlass:** Zwei PayPal-Konten ziehen vom selben Girokonto ein. Geprüft: Über die Bankreferenz kommt jede Lastschrift zum richtigen Konto, auch
+  bei gleichem Betrag, Händler und Tag und in jeder Reihenfolge des Einlesens. Lag sie schon auf dem anderen PayPal-Konto, blieb sie dort.
+- **Entscheidung:** Nur die Referenz verschiebt zwischen PayPal-Konten, nie der Betrag; gesperrte Buchungen bleiben.
