@@ -298,7 +298,8 @@ BELEGREGELN = {"regeln": S("objekte", pflicht=True, unter={   # D-380, fachlich 
     "dokumente": S("str", pflicht=True, max_len=ausdruck.MAX_AUSDRUCK), "sonst": S("enum", pflicht=True, werte=("alle", "keine"))})}
 PAPERLESS_ZUORDNUNG = {"buchung_ids": S("int_liste", pflicht=True, min_items=1, max_items=50, eindeutig=True)}
 PAPERLESS_ZUORDNEN = {"zuordnungen": S("objekte", pflicht=True, min_items=1, unter={
-    "buchung_id": S("int", pflicht=True), "paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=200, eindeutig=True)})}
+    "buchung_id": S("int", pflicht=True), "paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=200, eindeutig=True),
+    "entfernen": S("int_liste", max_items=1000, eindeutig=True)})}   # D-382: andere Anhänge, die dabei wegfallen
 PAYPAL_EINLESEN = {"paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=100, eindeutig=True), "trocken": S("bool"),   # D-372
                    "konten": S("objekte", unter={"adresse": S("str", pflicht=True, strip=True, min_len=3, max_len=251), "konto_id": S("int"),
                                                  "name": S("str", strip=True, min_len=1, max_len=200)})}

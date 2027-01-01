@@ -2371,6 +2371,9 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .abgleich-buchung h3 > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .abgleich-buchung h3 > :last-child { white-space: nowrap; }
 .abgleich-buchung p { margin: .15rem 0; overflow-wrap: anywhere; }
+.abgleich-buchung .abgleich-weg { color: var(--gefahr); }
+.abgleich-werkzeug { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; }
+.abgleich-werkzeug input { flex: 1 1 auto; min-width: 0; }
 .abgleich-dokument { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; }
 .abgleich-dokument input { flex: none; }
 .abgleich-dokument label { flex: 1 1 auto; cursor: pointer; }

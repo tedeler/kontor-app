@@ -5911,3 +5911,22 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Vorgabe statt leerem Regelwerk**, damit es sofort funktioniert; Rechnungsnummer und Händler verlangen den passenden Betrag, weil beide allein zu viel treffen.
 - **Nicht ausgewählte Funde bleiben sichtbar** und ankreuzbar. Kein Abgleich von selbst: Der Anwender bestätigt jede Zuordnung.
 - **Einstellung statt Buchbestand:** Das Regelwerk liegt in `meta` und in der Sicherung, aber nicht im Änderungsprotokoll.
+
+## D-381 Verrechnungskonto von Smartbroker+ aus CSV in Paperless (`kontoumsaetze-csv`, 2027-01-01, ergänzt D-039, D-242, D-372)
+
+- **Auftrag:** Kontoumsätze, die ein Browser-Plugin als CSV in Paperless ablegt, auf Knopfdruck erst als Probelauf zeigen, dann buchen (`kontoumsaetze.md`).
+- **Nachweis über die IBAN bleibt Pflicht** (D-039), obwohl der Auftrag „passende IBAN, falls bekannt“ nannte: Ohne sie würde ein zufällig gleicher Betrag zur Umbuchung. Solche
+  Fälle sind normal gebucht und werden als mögliche Umbuchung genannt. Vom Anwender bestätigt.
+- **Automatisch vergebene Kategorien der Gegenbuchung hindern nicht**, von Hand gesetzte schon. Vom Anwender bestätigt. Die allgemeine Erkennung (M3) ändert sich nicht.
+- **Fünf Tage nur hier:** Überweisungen an das Verrechnungskonto über Feiertage brauchen länger als die allgemeinen drei Tage.
+- **Schon von Hand Umgebuchtes** bekommt nur die Kennung, auch gesperrt: Sonst entstünde der Umsatz doppelt, und an Betrag, Datum und Konten ändert sich nichts.
+- **Kein eigener Zustand:** Kennungen sagen, was eingelesen ist; das Konto folgt aus der IBAN. Gemeinsames mit PayPal in `auszug.py` und `app/auszuege.js`, ohne Änderung dort.
+
+## D-382 Abgleich mit Paperless ersetzt die übrigen Anhänge (`belegregeln`, 2027-01-01, ergänzt D-380)
+
+- **Auftrag:** „Standardmäßig werden alle anderen Anhänge gelöscht. Es gibt eine Ankreuzbox, um das zu verhindern. Zudem kann man die dokumente filtern und es gibt ‚alle‘ ‚keine‘ für
+  die massenauswahl.“
+- **Nur wo etwas gewählt ist:** Buchungen ohne gewähltes Dokument behalten alles, sonst verlöre eine Buchung ohne Treffer ihre Belege.
+- **Gelöst wird von der Buchung,** nicht in Paperless und nicht an anderen Buchungen. Hängt ein Dokument danach nirgends mehr, entfällt es in Kontor wie bisher; Rückgängig holt es zurück.
+- **Die Anfrage nennt die Dokumente einzeln** (`entfernen`): Es verschwindet nur, was die Liste gezeigt hat, nicht, was inzwischen dazukam.
+- **`gewaehlt` gilt auch für schon Angehängtes:** Was die Regel nicht auswählt, hat keinen Haken und fiele weg.

@@ -1,7 +1,7 @@
 /* Kontor – Buchungen mit Paperless abgleichen (Feature „belegregeln“, D-380, oberflaeche.md 80).
  *
  * `abgleichDialog` zeigt zu den gewählten Buchungen, was das Regelwerk in Paperless findet, mit Häkchen und Link je Dokument; erst der Knopf
- * hängt an (eine Änderung). `regelwerkDialog` bearbeitet das Regelwerk. Alle Texte über h()/textContent. */
+ * hängt an und entfernt, sofern nicht abgewählt, die übrigen Anhänge dieser Buchungen (eine Änderung, D-382). `regelwerkDialog` bearbeitet das Regelwerk. Alle Texte über h()/textContent. */
 import { aktion, api, betragEl, datumText, fehlerText, h, melde, neueId } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
 import { AusdruckEingabe } from "./ausdruck.js";
@@ -13,14 +13,23 @@ const GRUND = { keine_regel: "Keine Regel passt zu dieser Buchung.", kein_begrif
 
 // ---------------------------------------------------------------- Zuordnungsliste
 
+/** Je Buchung: gewählte neue Dokumente, alle gewählten (auch die schon angehängten) und was ohne „behalten“ wegfällt. Ohne Wahl bleibt alles. */
+function wirkung(teil, behalten) {
+  const haken = [...teil.querySelectorAll('input[type="checkbox"]')];
+  const gewaehlt = haken.filter((x) => x.checked).map((x) => x.dokument);
+  const ids = new Set(gewaehlt.map((t) => t.paperless_id));
+  return { buchung_id: teil.zuordnung.buchung_id, ids: [...ids], neu: gewaehlt.filter((t) => !t.schon),
+    weg: behalten || !ids.size ? [] : teil.zuordnung.anhaenge.filter((d) => !ids.has(d.paperless_id)) };
+}
+
 function dokumentZeile(z, t, geaendert) {
   const name = `${z.buchung_id}-${t.paperless_id}`;
   const haken = h("input", { type: "checkbox", id: neueId("abgleich"), tid: `abgleich-wahl-${name}`, onchange: geaendert });
-  haken.checked = t.gewaehlt || t.schon;
-  haken.disabled = t.schon;
-  haken.zuordnung = [z.buchung_id, t.paperless_id];
+  haken.checked = t.gewaehlt;
+  haken.dokument = t;
   const angaben = [t.korrespondent, t.typ, t.datum ? datumText(t.datum) : null, t.schon ? "hängt schon an der Buchung" : null].filter(Boolean).join(" · ");
-  return h("li", { class: "abgleich-dokument", tid: `abgleich-dokument-${name}` }, haken,
+  const suchtext = [t.titel, angaben, ...t.tags].join(" ").toLocaleLowerCase("de");
+  return h("li", { class: "abgleich-dokument", tid: `abgleich-dokument-${name}`, "data-suchtext": suchtext }, haken,
     h("label", { for: haken.id, class: "paperless-angaben" }, h("span", null, t.titel || "(ohne Titel)"), h("span", { class: "klein" }, angaben),
       t.tags.length ? h("span", { class: "paperless-gruende" }, t.tags.map((x) => h("span", { class: "paperless-grund" }, x))) : null),
     h("a", { class: "knopf knopf-klein", href: t.adresse, target: "_blank", rel: "noopener", tid: `abgleich-ansehen-${name}`,
@@ -29,25 +38,63 @@ function dokumentZeile(z, t, geaendert) {
 
 function buchungTeil(z, geaendert) {
   const suche = z.begriffe.length ? `, gesucht: ${z.begriffe.map((x) => `„${x}“`).join(", ")}` : "";
-  return h("section", { class: "abgleich-buchung", tid: `abgleich-buchung-${z.buchung_id}`, "data-grund": z.grund || "" },
+  const teil = h("section", { class: "abgleich-buchung", tid: `abgleich-buchung-${z.buchung_id}`, "data-grund": z.grund || "" },
     h("h3", null, h("span", null, `${datumText(z.datum)} · ${z.empfaenger || z.verwendungszweck || "ohne Empfänger"}`), betragEl("span", z.betrag)),
     z.regel ? h("p", { class: "klein" }, `Regel „${z.regel}“${suche}`) : null,
     z.grund ? h("p", { class: "klein", tid: `abgleich-grund-${z.buchung_id}` }, GRUND[z.grund]) : null,
     z.gekuerzt ? h("p", { class: "klein" }, "Es gibt mehr Treffer, als Kontor prüft. Grenze die Suche in der Regel enger ein.") : null,
-    z.dokumente.length ? h("ul", { class: "paperless-auswahl" }, z.dokumente.map((t) => dokumentZeile(z, t, geaendert))) : null);
+    z.dokumente.length ? h("ul", { class: "paperless-auswahl" }, z.dokumente.map((t) => dokumentZeile(z, t, geaendert))) : null,
+    h("p", { class: "klein abgleich-weg", tid: `abgleich-weg-${z.buchung_id}`, hidden: true }));
+  teil.zuordnung = z;
+  return teil;
 }
+
+const wegName = (d) => `„${d.dateiname}“${d.paperless_id === null ? " (noch nicht in Paperless)" : ""}`;
 
 export function abgleichDialog(ids, ausloeser) {
   return dialog("abgleich-dialog", "Mit Paperless abgleichen", (inhalt, d) => {
     const stand = h("p", { role: "status", tid: "abgleich-stand" });
     const liste = h("div", { class: "abgleich-liste", tid: "abgleich-liste", "data-geladen": "nein" });
     let lauf = 0;
-    const gewaehlt = () => [...liste.querySelectorAll("input:checked:not(:disabled)")].map((x) => x.zuordnung);
+    const behalten = h("input", { type: "checkbox", tid: "abgleich-behalten", onchange: () => zeigen() });
+    const filter = h("input", { type: "search", tid: "abgleich-filter", "aria-label": "Dokumente filtern", placeholder: "Dokumente filtern: Titel, Tag, Korrespondent …",
+      autocomplete: "off", oninput: () => filtern() });
+    const filterStand = h("p", { class: "klein", role: "status", tid: "abgleich-filter-stand", hidden: true });
+    const sichtbare = () => [...liste.querySelectorAll('li:not([hidden]) > input[type="checkbox"]:not(:disabled)')];
+    const alle = (an) => { for (const x of sichtbare()) x.checked = an; zeigen(); };
+    const wirkungen = () => [...liste.children].filter((x) => x.zuordnung).map((x) => wirkung(x, behalten.checked));
     const anhaengen = knopf("Anhängen", { tid: "abgleich-anhaengen", class: "knopf knopf-haupt", disabled: true });
     const zeigen = () => {
-      const n = gewaehlt().length;
-      anhaengen.textContent = n ? `${zahl(n, "Dokument", "Dokumente")} anhängen` : "Anhängen";
-      anhaengen.disabled = !n || liste.dataset.geladen !== "ja";
+      for (const x of liste.querySelectorAll('li > input[type="checkbox"]')) {   // Beim Behalten bleibt, was schon daran hängt
+        const fest = behalten.checked && x.dokument.schon;
+        if (fest === x.disabled) continue;
+        if (fest) x.vorher = x.checked;
+        x.checked = fest || x.vorher;
+        x.disabled = fest;
+      }
+      let n = 0, weg = 0;
+      for (const w of wirkungen()) {
+        n += w.neu.length;
+        weg += w.weg.length;
+        const el = liste.querySelector(`[data-testid="abgleich-weg-${w.buchung_id}"]`);
+        el.hidden = !w.weg.length;
+        el.textContent = `Wird entfernt: ${w.weg.map(wegName).join(", ")}`;
+      }
+      const verborgen = liste.querySelectorAll('li[hidden] > input:checked').length;
+      filterStand.hidden = !verborgen;
+      filterStand.textContent = `${zahl(verborgen, "gewähltes Dokument ist", "gewählte Dokumente sind")} gerade ausgefiltert und ${verborgen === 1 ? "bleibt" : "bleiben"} gewählt.`;
+      anhaengen.textContent = n && weg ? `${n} anhängen, ${weg} entfernen` : weg ? `${zahl(weg, "Anhang", "Anhänge")} entfernen`
+        : n ? `${zahl(n, "Dokument", "Dokumente")} anhängen` : "Anhängen";
+      anhaengen.disabled = !(n || weg) || liste.dataset.geladen !== "ja";
+    };
+    const filtern = () => {
+      const worte = filter.value.toLocaleLowerCase("de").split(/\s+/).filter(Boolean);
+      for (const teil of liste.querySelectorAll(".abgleich-buchung")) {
+        const zeilen = [...teil.querySelectorAll("li")];
+        for (const li of zeilen) li.hidden = !worte.every((w) => li.dataset.suchtext.includes(w));
+        teil.hidden = worte.length > 0 && zeilen.every((li) => li.hidden);
+      }
+      zeigen();
     };
     const laden = async () => {
       const meiner = ++lauf;
@@ -64,8 +111,9 @@ export function abgleichDialog(ids, ausloeser) {
           if (!gilt()) return;
           mit += r.buchungen.filter((z) => !z.grund).length;
           liste.append(...r.buchungen.map((z) => buchungTeil(z, zeigen)));
+          filtern();
         }
-        stand.textContent = `Neue Dokumente für ${mit} von ${zahl(ids.length, "Buchung", "Buchungen")}. Angehängt wird erst mit dem Knopf unten.`;
+        stand.textContent = `Neue Dokumente für ${mit} von ${zahl(ids.length, "Buchung", "Buchungen")}. Geändert wird erst mit dem Knopf unten.`;
       } catch (e) {
         if (!gilt()) return;
         stand.textContent = "Die Suche wurde abgebrochen.";
@@ -78,20 +126,25 @@ export function abgleichDialog(ids, ausloeser) {
       zeigen();
     };
     anhaengen.addEventListener("click", async () => {
-      const je = new Map();
-      for (const [b, p] of gewaehlt()) je.set(b, [...(je.get(b) || []), p]);
-      const zuordnungen = [...je].map(([buchung_id, paperless_ids]) => ({ buchung_id, paperless_ids }));
+      const betroffen = wirkungen().filter((w) => w.neu.length || w.weg.length);
+      const neu = betroffen.reduce((s, w) => s + w.neu.length, 0);
+      const zuordnungen = betroffen.map((w) => ({ buchung_id: w.buchung_id, paperless_ids: w.ids, entfernen: w.weg.map((d) => d.id) }));
       d.sperren(true);
       try {
         await aktion(() => api("POST", "/api/paperless/zuordnen", { zuordnungen }), {
-          erfolg: (r) => `${zahl(r.dokumente, "Dokument", "Dokumente")} an ${zahl(r.buchungen, "Buchung", "Buchungen")} gehängt.`,
+          erfolg: (r) => [neu ? `${zahl(neu, "Dokument", "Dokumente")} angehängt` : null, r.entfernt ? `${zahl(r.entfernt, "Anhang", "Anhänge")} entfernt` : null]
+            .filter(Boolean).join(", ") + ` (${zahl(r.buchungen, "Buchung", "Buchungen")}).`,
           danach: () => d.schliessen(true) });
       } catch (e) {
         d.sperren(false);
         if (d.offen) d.fehler(fehlerText(e));
       }
     });
-    inhalt.append(stand, liste, knopfLeiste(anhaengen,
+    inhalt.append(stand, h("div", { class: "abgleich-werkzeug" }, filter,
+      knopf("Alle", { tid: "abgleich-alle", class: "knopf knopf-klein", title: "Alle angezeigten Dokumente wählen", onclick: () => alle(true) }),
+      knopf("Keine", { tid: "abgleich-keine", class: "knopf knopf-klein", title: "Kein angezeigtes Dokument wählen", onclick: () => alle(false) })),
+    filterStand, liste, h("label", { class: "haken" }, behalten, " Andere Anhänge behalten"),
+    h("p", { class: "klein" }, "Ohne Haken fallen alle anderen Anhänge der Buchungen weg, für die etwas gewählt ist. Aus Paperless löscht Kontor nichts."), knopfLeiste(anhaengen,
       knopf("Regelwerk …", { tid: "abgleich-regelwerk", onclick: (e) => regelwerkDialog(e.currentTarget, laden) }),
       knopf("Abbrechen", { tid: "abgleich-abbrechen", onclick: () => d.schliessen(null) })));
     laden();

@@ -211,6 +211,9 @@ Eine Buchung ist ein **Umbuchungskandidat**, wenn
 Typisch ist das eine Seite eines Transfers, die die Synchronisation ohne
 Regeltreffer übernommen hat.
 
+Das Einlesen von Kontoumsätzen (D-381, `kontoumsaetze.md` 3.1) benutzt dieselbe Zusammenführung mit einem Fenster von fünf Tagen und nimmt auch
+Gegenbuchungen mit automatisch vergebener Kategorie.
+
 ### 4.2 Passendes Paar
 
 Zwei verschiedene Kandidaten `X` (Konto `k_X`, Betrag `x`, IBAN `i_X` =

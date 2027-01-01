@@ -4248,8 +4248,21 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
 - **Aufruf** für eine oder mehrere Buchungen: `L`, Kontextmenü `km-paperless-abgleich` (am Handy auch unter „Mehr“).
 - **Zuordnungsliste** `abgleich-dialog`: sucht in Gruppen zu zehn Buchungen und zeigt den Fortschritt (`abgleich-stand`, `abgleich-liste` mit `data-geladen`). Je Buchung
   `abgleich-buchung-<id>` mit Regel, Suchtext und gegebenenfalls `abgleich-grund-<id>`; je Dokument `abgleich-wahl-<buchung>-<paperless>` und der Link
-  `abgleich-ansehen-…` nach Paperless. Vorgewählt ist, was die Regel auswählt; übrige Funde lassen sich ankreuzen, schon angehängte sind gesperrt. `abgleich-anhaengen` nennt die
-  Zahl und hängt alles in einer Änderung an.
+  `abgleich-ansehen-…` nach Paperless. Vorgewählt ist, was die Regel auswählt; übrige Funde lassen sich ankreuzen.
+- **Andere Anhänge** (D-382) fallen weg, für Buchungen, zu denen etwas gewählt ist: `abgleich-weg-<buchung>` nennt sie vorher, auch schon angehängte Funde ohne Haken. Mit
+  `abgleich-behalten` (anfangs aus) bleiben sie, und schon angehängte Funde sind gesperrt. Ohne Wahl bleibt die Buchung, wie sie ist. `abgleich-anhaengen` nennt beide Zahlen
+  und erledigt alles in einer Änderung.
+- **Filter** `abgleich-filter` über Titel, Tags, Korrespondent, Dokumenttyp und Datum (alle Wörter müssen vorkommen); `abgleich-alle` und `abgleich-keine` wirken auf die angezeigten
+  Dokumente. Ausgefilterte behalten ihre Wahl; `abgleich-filter-stand` nennt, wie viele gewählte gerade nicht zu sehen sind.
 - **Regelwerk** `regelwerk-dialog`, erreichbar aus der Liste (`abgleich-regelwerk`, danach wird neu gesucht) und aus den Einstellungen (`paperless-regelwerk`): je Regel eine
   aufklappbare Karte `regelwerk-regel`, Ausdrucksfelder mit Hervorhebung und Prüfung wie bei Regeln, `regelwerk-hoch`/`-runter`/`-loeschen`, `regelwerk-neu`,
   `regelwerk-speichern`, `regelwerk-vorgabe`. Ein Fehler klappt die Regel auf und setzt den Cursor ins Feld.
+
+## 81. Kontoumsätze einlesen (Feature `kontoumsaetze-csv`, D-381, `kontoumsaetze.md`)
+
+- Seite `/kontoumsaetze` (`seite-kontoumsaetze`), erreichbar über Import (`import-kontoumsaetze`), die Befehlspalette und im Konto über `kontoumsaetze-oeffnen`, sobald geladene
+  Buchungen aus einem Auszug stammen.
+- Aufbau und Bedienung wie die PayPal-Seite (78), beide aus `app/auszuege.js`; `data-testid` mit der Vorsilbe `kontoumsaetze-` statt `paypal-`. Ein Auszug für ein Konto mit Bankabruf lässt
+  sich nicht ankreuzen.
+- Ergebnis: Zahlen, Anfangsbestand (`kontoumsaetze-anfang`), Saldolücken (`-luecken`), Vergleich des Kontostands (`-kontostand`, `data-gleich`) und die möglichen
+  Umbuchungen (`-pruefen`) mit Grund und Link zur Gegenbuchung.
