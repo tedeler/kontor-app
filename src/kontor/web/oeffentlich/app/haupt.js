@@ -3,6 +3,7 @@
  * 15.4, 16–19). */
 import { paperlessSeite } from "./paperless.js";
 import { paypalSeite } from "./paypal.js";
+import { kontoumsaetzeSeite } from "./kontoumsaetze.js";
 import {
   ApiFehler, BESTAND, aktion, anmeldung, anmeldungLaden, api, beiOffline, betragEl, datumText, dialogOffen, ebeneOeffnen, ebeneSchliessen, ebenen,
   fehlerMelden, geschuetzteFlaeche, h, istDatenschutz, istTexteingabe, kontoNach, melde, nachName, neueId, oberflaeche, obersteEbene, passt, PERSONEN, personFarbe, personenLaden,
@@ -285,6 +286,7 @@ const ROUTEN = [
   [/^\/buchungen\/(\d+)$/, "buchung", null, S.buchung],
   [/^\/paperless\/(\d+)$/, "paperless", null, paperlessSeite],   // D-357: Link aus Paperless
   [/^\/paypal$/, "paypal", "import", paypalSeite],   // D-372
+  [/^\/kontoumsaetze$/, "kontoumsaetze", "import", kontoumsaetzeSeite],   // D-381
 ];
 const NAV_ZIELE = ["uebersicht", "konten", "kategorien", "kredite", "berichte", "import", "einstellungen"];
 
@@ -944,6 +946,7 @@ const BEFEHLE = [
   ["ueber", "Über Kontor (Version, nach Updates suchen)", () => ueberOeffnen()],
   ["gehe-lernmodell", "Gehe zu: Lernmodell", () => gehe("/lernmodell")],
   ["gehe-paypal", "Gehe zu: PayPal-Auszüge einlesen", () => gehe("/paypal")],
+  ["gehe-kontoumsaetze", "Gehe zu: Kontoumsätze einlesen (Smartbroker+)", () => gehe("/kontoumsaetze")],
   ...BERICHTSARTEN.map(([art, titel]) => [`bericht-${art}`, `Gehe zu Bericht: ${titel}`, () => gehe(`/berichte?art=${art}`)]),
 ];
 

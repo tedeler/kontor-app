@@ -2382,7 +2382,7 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .regelwerk-tage input { width: 5rem; }
 
 /* PayPal-Auszüge (D-372) */
-.paypal-titel { display: inline; }
-.paypal-werte { grid-template-columns: minmax(0, 1fr) auto; max-width: 32rem; }
-.paypal-werte dd { text-align: right; font-variant-numeric: tabular-nums; }
-.paypal-adresse { border: 1px solid var(--rand); border-radius: var(--radius); margin: .6rem 0; max-width: 32rem; }
+.auszug-titel { display: inline; }
+.auszug-werte { grid-template-columns: minmax(0, 1fr) auto; max-width: 32rem; }
+.auszug-werte dd { text-align: right; font-variant-numeric: tabular-nums; }
+.auszug-adresse { border: 1px solid var(--rand); border-radius: var(--radius); margin: .6rem 0; max-width: 32rem; }

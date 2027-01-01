@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import datetime as dt
 
-from . import buch
+from . import buch, kontoumsaetze
 from .buch import BESTAND, KATEGORIEARTEN, ApiFehler
 
 AUTOMATISCH = "auto"   # Gegenbuchung nicht angegeben: genau eine passende wird genommen, mehrere sind ein Fehler
@@ -26,7 +26,13 @@ def _mit_bankumsatz(con, b: dict, konto_id: int) -> bool:
     if r is None or r["iban"] is None:
         return False
     praefix = f"bank:{r['iban']}:"
-    return any(x.startswith(praefix) for x in b["extern_ids"])
+    if any(x.startswith(praefix) for x in b["extern_ids"]):
+        return True
+    if not any(x.startswith(kontoumsaetze.PRAEFIX) for x in b["extern_ids"]):
+        return False
+    # D-381: Die Kennung nennt ihr Konto nicht. Ist keines als Konto mit Auszügen bekannt, gelten beide Seiten als belegt
+    mit_auszug = {k["konto_id"] for k in kontoumsaetze.konten(con)} & {s["konto_id"] for s in b["splits"]}
+    return not mit_auszug or konto_id in mit_auszug
 
 
 def ziel_split(con, b: dict, art_von: dict[int, str], sicht_konto: int | None = None) -> dict | None:
