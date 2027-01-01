@@ -189,16 +189,38 @@ def test_anhaengen_ist_eine_aenderung_und_rueckgaengig(c):
     vorher = _ok(c.get("/api/aenderungen"))["gesamt"]
     assert _vorschlag(c, a) and _ok(c.get("/api/aenderungen"))["gesamt"] == vorher   # der Vorschlag ändert nichts
     r = _ok(c.post("/api/paperless/zuordnen", json={"zuordnungen": [{"buchung_id": a, "paperless_ids": [x, y]}, {"buchung_id": b, "paperless_ids": [x]}]}))
-    assert r == {"buchungen": 2, "dokumente": 2}
+    assert r == {"buchungen": 2, "dokumente": 2, "entfernt": 0}
     belege = lambda i: sorted(d["paperless_id"] for d in _ok(c.get(f"/api/buchungen/{i}"))["belege"])   # noqa: E731
     assert (belege(a), belege(b)) == ([x, y], [x])
     p = _ok(c.get("/api/aenderungen"))
     assert p["gesamt"] == vorher + 1 and p["eintraege"][0]["aktion"] == "paperless_abgleichen"
     _regeln(c, {})
     z = _vorschlag(c, a)[0]
-    assert all(d["schon"] and not d["gewaehlt"] for d in z["dokumente"]) and z["grund"] == "schon_alle"
+    assert all(d["schon"] and d["gewaehlt"] for d in z["dokumente"]) and z["grund"] == "schon_alle"
     _ok(c.post(f"/api/aenderungen/{p['eintraege'][0]['id']}/rueckgaengig"))
     assert "belege" not in _ok(c.get(f"/api/buchungen/{a}")) or belege(a) == []
+
+
+def test_andere_anhaenge_entfernen(c):
+    """D-382: Genannte andere Anhänge lösen sich von dieser Buchung, in derselben Änderung; an anderen Buchungen und in Paperless bleiben sie."""
+    a, b = _buchung(c, "Laden"), _buchung(c, "Laden Zwei")
+    alt, neu = _beleg(c, "Alt"), _beleg(c, "Laden 1", tags=["Rechnung"])
+    _ok(c.post("/api/paperless/zuordnen", json={"zuordnungen": [{"buchung_id": i, "paperless_ids": [alt]} for i in (a, b)]}))
+    datei = _ok(c.post("/api/dokumente", params={"buchung_id": a}, files={"datei": ("x.pdf", b"%PDF-1.4\n%%EOF", "application/pdf")}), 201)["id"]
+    _regeln(c, {})
+    (z,) = _vorschlag(c, a)
+    assert [(d["id"], d["dateiname"], d["paperless_id"]) for d in z["anhaenge"]][1:] == [(datei, "x.pdf", None)] and z["anhaenge"][0]["paperless_id"] == alt
+    weg = [d["id"] for d in z["anhaenge"]]
+    belege = lambda i: [d.get("paperless_id") for d in _ok(c.get(f"/api/buchungen/{i}")).get("belege", [])]   # noqa: E731
+    r = _ok(c.post("/api/paperless/zuordnen", json={"zuordnungen": [{"buchung_id": a, "paperless_ids": [neu], "entfernen": [*weg, 999]}]}))
+    assert (r["entfernt"], belege(a), belege(b)) == (2, [neu], [alt])   # was schon fort ist, stört nicht
+    assert c.get(f"/api/dokumente/{datei}").status_code == 404 and c.papier.dokument(alt)
+    (p, *_) = _ok(c.get("/api/aenderungen"))["eintraege"]
+    _ok(c.post(f"/api/aenderungen/{p['id']}/rueckgaengig"))
+    assert belege(a) == [alt, None] and c.get(f"/api/dokumente/{datei}").status_code == 200
+    # Was zugleich angehängt werden soll, bleibt
+    _ok(c.post("/api/paperless/zuordnen", json={"zuordnungen": [{"buchung_id": a, "paperless_ids": [alt], "entfernen": weg}]}))
+    assert belege(a) == [alt]
 
 
 def test_anhaengen_ganz_oder_gar_nicht(c):

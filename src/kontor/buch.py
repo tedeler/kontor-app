@@ -458,7 +458,7 @@ def _platzhalter(n: int) -> str:
     return ",".join("?" * n)
 
 
-def _stueckweise(ids: list[int], groesse: int = 500) -> Iterable[list[int]]:
+def _stueckweise(ids: list, groesse: int = 500) -> Iterable[list]:
     for i in range(0, len(ids), groesse):
         yield ids[i:i + groesse]
 

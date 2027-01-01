@@ -20,7 +20,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
-from . import ausdruck, buch, paperless
+from . import ausdruck, buch, dokumente, paperless
 from .ausdruck import AusdruckFehler
 from .validierung import ApiFehler
 
@@ -379,7 +379,7 @@ def _anwenden(r: _Regel, b: _Buchung, suchen: Callable) -> dict:
         return t["paperless_id"] not in gewaehlt, abs((dt.date.fromisoformat(t["datum"]) - tag).days) if t["datum"] else 10_000, -t["paperless_id"]
     return {"regel": r.d["name"], "begriffe": begriffe, "grund": grund, "gekuerzt": gekuerzt, "dokumente": [
         {**{k: t[k] for k in ("paperless_id", "titel", "datum", "korrespondent", "typ", "tags")}, "schon": t["paperless_id"] in b.schon,
-         "gewaehlt": t["paperless_id"] in gewaehlt - b.schon} for t in sorted(gefunden.values(), key=rang)]}
+         "gewaehlt": t["paperless_id"] in gewaehlt} for t in sorted(gefunden.values(), key=rang)]}
 
 
 _RANG = ("schon_alle", "nichts_passt", "nichts_gefunden", "kein_begriff")
@@ -412,7 +412,10 @@ def vorschlagen(client, a: Auftrag) -> list[dict]:
 
 
 def adressen_ergaenzen(con, zeilen: list[dict]) -> dict:
-    return {"buchungen": [{**z, "dokumente": paperless.treffer_ergaenzen(con, z["dokumente"])} for z in zeilen]}
+    """Adressen der Dokumente und was schon an den Buchungen hängt (D-382)."""
+    belege = dokumente.belege_je_buchung(con, [z["buchung_id"] for z in zeilen])
+    return {"buchungen": [{**z, "dokumente": paperless.treffer_ergaenzen(con, z["dokumente"]), "anhaenge": [
+        {"id": d["id"], "dateiname": d["dateiname"], "paperless_id": d.get("paperless_id")} for d in belege.get(z["buchung_id"], [])]} for z in zeilen]}
 
 
 # ====================================================================================== Anhängen
@@ -433,7 +436,8 @@ def angaben_holen(client, pids: Iterable[int]) -> dict[int, dict]:
 
 
 def zuordnen(con, zuordnungen: list[dict], angaben: dict[int, dict], zeitpunkt: str) -> dict:
-    """Alles in einer Änderung (in ``protokolliert``)."""
+    """Alles in einer Änderung (in ``protokolliert``). ``entfernen`` löst andere Anhänge nur von dieser Buchung (D-382); in Paperless bleibt
+    jedes Dokument."""
     je: dict[int, set[int]] = {}
     for z in zuordnungen:
         for p in z["paperless_ids"]:
@@ -441,4 +445,10 @@ def zuordnen(con, zuordnungen: list[dict], angaben: dict[int, dict], zeitpunkt: 
     leer = {"titel": "", "mime_typ": "application/octet-stream", "groesse": 0}   # Verweis besteht schon, die Angaben zählen nicht
     for p, ids in sorted(je.items()):
         paperless.verweis_anlegen(con, p, angaben.get(p, leer), sorted(ids), zeitpunkt)
-    return {"buchungen": len({z["buchung_id"] for z in zuordnungen}), "dokumente": len(je)}
+    entfernt = 0
+    for z in zuordnungen:
+        bleibt = {r[0] for r in con.execute("SELECT dokument_id FROM dokument_paperless WHERE paperless_id IN (SELECT value FROM json_each(?))",
+                                            (json.dumps(z["paperless_ids"]),))}
+        for d in set(z.get("entfernen") or ()) - bleibt:
+            entfernt += con.execute("DELETE FROM dokument_buchung WHERE dokument_id = ? AND buchung_id = ?", (buch.sichere_id(d), z["buchung_id"])).rowcount
+    return {"buchungen": len({z["buchung_id"] for z in zuordnungen}), "dokumente": len(je), "entfernt": entfernt}

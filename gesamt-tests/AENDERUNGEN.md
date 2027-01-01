@@ -149,3 +149,7 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | eigene `test_m6_eigen.py` (Schemaversion der Sicherung) | D-380: Einstellung `paperless_regelwerk`, Schemaversion 17 | erwartet 17 |
 | `app/m18/test_m18_oberflaeche.py::test_kontextmenue_dokumente` | D-380: neuer Menüeintrag „Mit Paperless abgleichen“ | Reihenfolge ergänzt |
 | `hilfen/m28.py` (`KM_REIHENFOLGE`, abgewählter Test) | D-377 „Verketten“, „Aus der Kette lösen“ und D-380 „Mit Paperless abgleichen“ im Kontextmenü | Reihenfolge ergänzt |
+| `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-381: drei Operationen zu Kontoumsätzen (`openapi.yaml` 2.49.0) | Liste ergänzt |
+| eigene `test_oberflaeche.py`, `test_browser_befund_korrekturen.py` | D-381: neue Seite und Endpunkte | Listen ergänzt |
+| eigene `test_browser_belegregeln.py::test_liste_pruefen_und_anhaengen` | D-382: Beim zweiten Aufruf fiele das nicht von der Regel Gewählte weg | erwartet „1 Anhang entfernen“; gesperrt und nichts zu tun mit „Andere Anhänge behalten“ |
+| eigene `test_paperless_eigen.py::test_regelwerk_gegen_echte_schnittstelle` | D-382: Die Antwort nennt auch die gelösten Anhänge | erwartet zusätzlich `entfernt: 0` |

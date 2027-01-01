@@ -1,6 +1,7 @@
 /* Kontor – Kontoansicht (oberflaeche.md 7): Filter, Buchungsliste, Auswahl und Fokus, Mehrfachbearbeitung,
  * Inline-Bearbeitung, Kontextmenü, Drag and Drop auf Kategorien, Panels (15) und Gesten (16.4). */
 import { PAYPAL_KONTO, zuPaypal } from "./paypal.js";
+import { UMSATZ_KENNUNG, zuKontoumsaetzen } from "./kontoumsaetze.js";
 import { sym,
   BESTAND, STATUS_TEXT, abfrage, aktion, anhaengen, api, baumFolge, betragEingabe, betragEl, betragLesen, betragText, datumEl,
   datumText, fehlerMelden, h, istDatenschutz, istVerdeckt, kategorien, klasse,
@@ -938,9 +939,11 @@ class Kontoansicht {
     this.unterKnopf = knopf(this.unterkontenText(), { tid: "unterkonten-schalter", class: "knopf knopf-umschalter",
       "aria-pressed": String(this.mitUnterkonten), hidden: !this.hatUnterkonten() && !this.mitUnterkonten,
       title: "Buchungen aller Unterkonten mit einblenden (f u)", onclick: () => this.unterkontenUmschalten() });
+    // D-381: erscheint, sobald geladene Buchungen aus einem Auszug des Verrechnungskontos stammen
+    this.umsatzKnopf = knopf("Auszüge einlesen…", { tid: "kontoumsaetze-oeffnen", hidden: true, onclick: zuKontoumsaetzen });
     s.append(h("div", { class: "seiten-kopf", tid: "konto-kopf" }, h("h1", null, this.konto.name),
       h("div", { class: "werkzeuge" }, this.unterKnopf, erfassen,
-        (this.konto.extern_id || "").startsWith(PAYPAL_KONTO) ? knopf("Auszüge einlesen…", { tid: "paypal-oeffnen", onclick: zuPaypal }) : null,
+        (this.konto.extern_id || "").startsWith(PAYPAL_KONTO) ? knopf("Auszüge einlesen…", { tid: "paypal-oeffnen", onclick: zuPaypal }) : null, this.umsatzKnopf,
         knopf("Einstellungen…", { tid: "konto-einstellungen-oeffnen", onclick: (e) => kontoEinstellungen(this.konto, e.currentTarget) }))),
     h("div", { class: "listen-info" }, this.anzahlEl, " · Summe ", this.summeEl, h("span", { class: "auswahl-trenner" }, " · "),
       this.auswahlEl, this.auswahlSummenEl));
@@ -2170,6 +2173,7 @@ class Kontoansicht {
     this.breitenAnwenden();
     if (editor && this.editorOffen === editor) editor.umziehen(editorFokus);
     this.anzahlEl.dataset.anzahl = String(this.gesamt);
+    if (this.konto.iban && this.eintraege.some((b) => !b.ist_umbuchung && b.extern_ids.some((x) => x.startsWith(UMSATZ_KENNUNG)))) this.umsatzKnopf.hidden = false;
     this.anzahlEl.textContent = this.gesamt === 1 ? "1 Buchung" : `${this.gesamt} Buchungen`;
     this.summeEl.dataset.betrag = String(this.summe);
     if (istVerdeckt(this.summe)) this.summeEl.replaceChildren(betragEl("span", this.summe));

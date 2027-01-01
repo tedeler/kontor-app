@@ -151,8 +151,8 @@ mit genau diesem Namen, `tags.search(r"^rech")` irgendein passendes. `GET /api/a
 | Endpunkt | Wirkung |
 | --- | --- |
 | `GET`/`PUT /api/paperless/regelwerk` | lesen, ganz ersetzen; 422 `regelwerk_ungueltig` mit `details: {regel, feld, meldung, fehler}` (`regel` ab 0) |
-| `POST /api/paperless/zuordnung` | bis 50 Buchungen; je Buchung Regel, Suchtexte, Dokumente mit `gewaehlt` und `schon` (hängt schon daran). Ändert nichts |
-| `POST /api/paperless/zuordnen` | hängt an; eine Änderung `paperless_abgleichen`, ganz oder gar nicht |
+| `POST /api/paperless/zuordnung` | bis 50 Buchungen; je Buchung Regel, Suchtexte, Dokumente mit `gewaehlt` (von der Regel) und `schon` (hängt schon daran), dazu alle `anhaenge`. Ändert nichts |
+| `POST /api/paperless/zuordnen` | hängt `paperless_ids` an und löst die in `entfernen` genannten Dokumente von dieser Buchung (D-382; an anderen Buchungen und in Paperless bleiben sie); eine Änderung `paperless_abgleichen`, ganz oder gar nicht |
 
 `grund`: `keine_regel`, `kein_begriff` (Regex ohne Fund oder Platzhalter leer), `nichts_gefunden`, `nichts_passt`, `schon_alle`, sonst `null`.
 Darf der Benutzer in Paperless Tags, Korrespondenten oder Dokumenttypen nicht auflisten, bricht die Suche mit 502 `paperless_rechte_namen` ab: Sonst griffe

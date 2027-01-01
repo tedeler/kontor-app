@@ -836,7 +836,9 @@ export async function importSeite(seite) {
   seite.append(abschnitt("Datei importieren", feld("Format", format), kontoFeld, hinweis, feld("Datei", datei), starten,
     h("p", { class: "klein" }, "Der Import ist wie jede Änderung rückgängig zu machen (Strg+Z).")), ausgabe,
   abschnitt("PayPal", h("p", null, "Ein eigenes PayPal-Konto, gefüllt aus den CSV-Auszügen in Paperless."),
-    h("a", { class: "knopf", href: "/paypal", tid: "import-paypal" }, "PayPal-Auszüge einlesen")));
+    h("a", { class: "knopf", href: "/paypal", tid: "import-paypal" }, "PayPal-Auszüge einlesen")),
+  abschnitt("Smartbroker+", h("p", null, "Das Verrechnungskonto, gefüllt aus den CSV „Kontoumsätze“ in Paperless."),
+    h("a", { class: "knopf", href: "/kontoumsaetze", tid: "import-kontoumsaetze" }, "Kontoumsätze einlesen")));
   if (document.querySelector(".mock-hinweis")) {
     // D-184: Lerndaten des Mock-Modus (3000 synthetische Buchungen mit Kategorien)
     const laden = knopf("Lerndaten laden (3.000 Buchungen)", { tid: "mock-lerndaten-laden" });

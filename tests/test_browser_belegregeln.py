@@ -62,11 +62,63 @@ def test_liste_pruefen_und_anhaengen(umgebung, tmp_path):  # noqa: F811
     tid(page, "abgleich-anhaengen").click()
     expect(tid(page, "abgleich-dialog")).to_have_count(0)
     expect(tid(page, f"beleg-marke-{b3}")).to_be_visible()
-    # Noch einmal: hängt schon, nichts zu tun
+    # Noch einmal: Die Regel wählt nur die Rechnung, der Lieferschein fiele weg (D-382); mit „behalten“ ist nichts zu tun
     page.keyboard.press("L")
     expect(tid(page, "abgleich-liste")).to_have_attribute("data-geladen", "ja")
+    expect(tid(page, "abgleich-anhaengen")).to_have_text("1 Anhang entfernen")
+    tid(page, "abgleich-behalten").check()
     expect(tid(page, f"abgleich-wahl-{b3}-{rechnung}")).to_be_disabled()
     expect(tid(page, "abgleich-anhaengen")).to_be_disabled()
+    tid(page, "abgleich-behalten").uncheck()
+    expect(tid(page, f"abgleich-wahl-{b3}-{liefer}")).not_to_be_checked()
+
+
+def test_andere_anhaenge_filter_und_massenauswahl(umgebung, tmp_path):  # noqa: F811
+    """D-382: Andere Anhänge fallen weg, wenn man sie nicht behält; Filter sowie „Alle“ und „Keine“ für das Angezeigte."""
+    url, page, konten, zweck = umgebung
+    b3, b5 = zweck["Einkauf 3"], zweck["Einkauf 5"]
+    rechnung, liefer = _einrichten(url, tmp_path, zweck)
+    with httpx.Client(trust_env=False) as c:
+        c.patch(f"{url}/api/buchungen/{b5}", json={"verwendungszweck": f"AMAZON {NR}"}).raise_for_status()
+        for b, name in ((b3, "alt.pdf"), (b5, "bleibt.pdf")):
+            c.post(f"{url}/api/dokumente", params={"buchung_id": b}, files={"datei": (name, PDF + name.encode(), "application/pdf")}).raise_for_status()
+        belege = lambda b: [d["dateiname"] for d in c.get(f"{url}/api/buchungen/{b}").json().get("belege", [])]   # noqa: E731
+        _oeffnen(page, url, konten["Giro"], b3)
+        tid(page, f"buchung-{b5}").click(modifiers=["Control"])
+        page.keyboard.press("L")
+        expect(tid(page, "abgleich-liste")).to_have_attribute("data-geladen", "ja")
+        knopf = tid(page, "abgleich-anhaengen")
+        expect(knopf).to_have_text("2 anhängen, 2 entfernen")
+        expect(tid(page, f"abgleich-weg-{b3}")).to_have_text("Wird entfernt: „alt.pdf“ (noch nicht in Paperless)")
+        _bild(page, "abgleich-entfernen-desktop")
+        _axe(page)
+        tid(page, "abgleich-keine").click()
+        expect(knopf).to_be_disabled()
+        expect(tid(page, f"abgleich-weg-{b3}")).to_be_hidden()
+        tid(page, "abgleich-filter").fill("amazon rechn")   # Korrespondent und Tag
+        expect(tid(page, f"abgleich-dokument-{b3}-{liefer}")).to_be_hidden()
+        tid(page, "abgleich-alle").click()
+        expect(knopf).to_have_text("2 anhängen, 2 entfernen")
+        tid(page, "abgleich-filter").fill("liefer")
+        expect(tid(page, "abgleich-filter-stand")).to_contain_text("2 gewählte Dokumente sind gerade ausgefiltert")
+        tid(page, "abgleich-filter").fill("gibt es nicht")
+        expect(tid(page, f"abgleich-buchung-{b3}")).to_be_hidden()
+        tid(page, "abgleich-filter").fill("")
+        tid(page, f"abgleich-wahl-{b5}-{rechnung}").uncheck()   # ohne Wahl bleibt die Buchung, wie sie ist
+        tid(page, "abgleich-behalten").check()
+        expect(knopf).to_have_text("1 Dokument anhängen")
+        tid(page, "abgleich-behalten").uncheck()
+        expect(knopf).to_have_text("1 anhängen, 1 entfernen")
+        knopf.click()
+        expect(tid(page, "abgleich-dialog")).to_have_count(0)
+        assert (belege(b3), belege(b5)) == (["Rechnung <b>"], ["bleibt.pdf"])
+        page.keyboard.press("Control+z")
+        expect(tid(page, "seite-konto")).to_have_attribute("data-ausstehend", "0")
+        for _ in range(50):
+            if belege(b3) == ["alt.pdf"]:
+                break
+            page.wait_for_timeout(100)
+        assert belege(b3) == ["alt.pdf"]
 
 
 def test_regelwerk_bearbeiten(umgebung, tmp_path):  # noqa: F811

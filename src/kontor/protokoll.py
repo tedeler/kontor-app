@@ -98,6 +98,7 @@ BESCHREIBUNG = {
     "abstimmung_anlegen": "Konto abgestimmt", "abstimmung_aufheben": "Abstimmung aufgehoben",
     "umbuchung_zusammenfuehren": "Umbuchung zusammengeführt", "umbuchung_erkennen": "Umbuchungen erkannt",
     "import_kmymoney": "KMyMoney-Import", "import_gnucash": "GnuCash-Import", "import_alfbanco": "ALF-BanCo-Import", "import_paypal": "PayPal-Auszüge eingelesen",
+    "import_kontoumsaetze": "Kontoumsätze eingelesen",
     "kategorien_zusammenfuehren": "Kategorien zusammengeführt",
     "kategorien_verschieben": "Kategorien verschoben", "sync_kontozuordnung": "Synchronisation: Konten zugeordnet",
     "sync_konto": "Synchronisation: Umsätze eines Kontos übernommen",

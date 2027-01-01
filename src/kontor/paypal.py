@@ -22,13 +22,13 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from . import anbieter, buch, ketten, kontonamen, pflege, protokoll
+from . import anbieter, auszug, buch, ketten, kontonamen, pflege
+from .auszug import AuszugFehler
 from .buch import BESTAND
 from .validierung import ApiFehler
 
 KONTO = "paypal:konto:"     # dahinter die eigenen Adressen, mit Leerzeichen getrennt
 ANFANG = "paypal:anfang:"
-ANFANGSSALDEN = "alf:anfangssalden"   # dasselbe technische Konto wie beim ALF-BanCo-Import
 PRAEFIX = "paypal:"
 PFLICHT = ("Datum", "Name", "Währung", "Netto", "Transaktionscode", "Zugehöriger Transaktionscode", "Guthaben",
            "Transaktionsereigniscode", "Auswirkung auf Guthaben", "Absender E-Mail-Adresse", "Empfänger E-Mail-Adresse")
@@ -40,10 +40,6 @@ _DATUM = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
 _ADRESSE = re.compile(r"[^\s@]{1,100}@[^\s@]{1,150}")
 _BANKTEXT = re.compile(r"paypal|pp\.\d{4}\.pp")
 _REFERENZ = re.compile(r"\d{10,}/pp\.\d{4}\.pp", re.IGNORECASE)   # so beginnt der Verwendungszweck einer Lastschrift von PayPal
-
-
-class AuszugFehler(Exception):
-    """Die Datei ist kein lesbarer Auszug; der Text ist für die Oberfläche bestimmt."""
 
 
 @dataclass
@@ -225,13 +221,7 @@ def _planen(bewegungen: Iterable[Bewegung], gebucht: Callable[[str], bool]) -> _
 
 
 def _gebuchte(con, codes: Iterable[str]) -> dict[str, int]:
-    aus: dict[str, int] = {}
-    kennungen = sorted({PRAEFIX + c for c in codes})
-    for i in range(0, len(kennungen), 500):
-        teil = kennungen[i:i + 500]
-        for r in con.execute(f"SELECT extern_id, buchung_id FROM buchung_extern WHERE extern_id IN ({buch._platzhalter(len(teil))})", teil):
-            aus[r["extern_id"][len(PRAEFIX):]] = r["buchung_id"]
-    return aus
+    return {k[len(PRAEFIX):]: i for k, i in auszug.gebuchte(con, [PRAEFIX + c for c in codes]).items()}
 
 
 def konten(con) -> list[dict]:
@@ -277,7 +267,7 @@ def auszug_sicht(con, datei: dict) -> dict:
     wartend = _wartende(con, gebucht, plan.bank)
     codes = list(plan.zahlungen or plan.bank)   # ob eine Bankbuchung fehlt, sagt „offen“
     fehlen = sum(c not in gebucht for c in codes)
-    stand = "eingelesen" if not fehlen else "neu" if fehlen == len(codes) else "teilweise"
+    stand = auszug.stand(fehlen, len(codes))
     return {**aus, "von": a.von, "bis": a.bis, "zahlungen": len(plan.zahlungen), "neu": sum(c not in gebucht for c in plan.zahlungen),
             "offen": 0 if stand == "neu" else sum(c not in gebucht or c in wartend for c in plan.bank), "stand": stand,
             "hinweis": _luecken_text(a.luecken), "adresse": a.adresse, "konto_id": _je_adresse(con).get(a.adresse)}
@@ -489,10 +479,6 @@ def _gleiche(hin: dict[str, list[int]], her: dict[int, list[str]], namen: dict[s
 # ================================================================ Einlesen
 
 
-class _Probe(Exception):
-    """Beendet einen Probelauf; die Transaktion wird zurückgerollt."""
-
-
 class _Lauf:
     """Die Auszüge eines PayPal-Kontos."""
 
@@ -701,11 +687,7 @@ def _anfang_setzen(con, pp: int, erster: Auszug, bisher: str | None) -> None:
                     " AND buchung_id IN (SELECT buchung_id FROM split WHERE konto_id = ?)", (pp,)).fetchone()
     if r is not None:
         buch.buchung_entfernen(con, r["buchung_id"])
-    if erster.vorher:
-        gegen = buch.technisches_konto(con, "Anfangssalden", ANFANGSSALDEN)
-        buch.buchung_einfuegen(con, erster.von, None, "Anfangsbestand PayPal", "bestaetigt", [
-            {"konto_id": pp, "betrag": erster.vorher}, {"konto_id": gegen, "betrag": -erster.vorher}], (),
-            [ANFANG + erster.adresse])
+    auszug.anfang_buchen(con, pp, erster.von, erster.vorher, "Anfangsbestand PayPal", ANFANG + erster.adresse)
 
 
 def _kontostand(con, pp: int, letzter: Auszug, gebucht: dict[str, int], einbehalten: int) -> dict | None:
@@ -744,27 +726,8 @@ def _ausfuehren(con, auszuege: list[Auszug], wahl: list[dict], personen: tuple[s
 
 def einlesen(con, dateien: list[dict], wahl: list[dict], trocken: bool, zeitpunkt: str, personen: tuple[str, ...] = ()) -> dict:
     """Auszüge einlesen: eine Transaktion, eine Änderung. ``trocken`` rechnet alles durch und rollt es zurück."""
-    auszuege = []
-    for d in dateien:
-        try:
-            if d["roh"] is None:
-                raise AuszugFehler(d["fehler"])
-            auszuege.append(lesen(d["roh"]))
-        except AuszugFehler as f:
-            raise ApiFehler(422, "paypal_csv_ungueltig", f"„{d['titel']}“: {f}", {"paperless_id": d["paperless_id"]}) from None
-    auszuege.sort(key=lambda a: (a.von, a.bis))
-    ergebnis: dict = {}
-    k = None
-    try:
-        with protokoll.protokolliert(con, "import", "import_paypal", zeitpunkt) as k:
-            ergebnis = _ausfuehren(con, auszuege, wahl, personen)
-            if trocken:
-                raise _Probe
-    except _Probe:   # IDs des Probelaufs gibt es nicht mehr
-        gibt_es = {k["konto_id"] for k in konten(con)}
-        for z in (*ergebnis["offen"], *ergebnis["konten"]):
-            z["konto_id"] = z["konto_id"] if z["konto_id"] in gibt_es else None
-    return {"trocken": trocken, "aenderung_id": None if k is None else k.aenderung_id, **ergebnis}
+    auszuege = auszug.alle_lesen(dateien, lesen, "paypal_csv_ungueltig")
+    return auszug.ausfuehren(con, "import_paypal", zeitpunkt, trocken, lambda: _ausfuehren(con, auszuege, wahl, personen), ("offen", "konten"))
 
 
 __all__ = ["AuszugFehler", "Auszug", "Bewegung", "auszug_sicht", "einlesen", "konten", "lesen", "sicht"]

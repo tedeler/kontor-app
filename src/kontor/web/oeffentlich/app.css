@@ -2371,6 +2371,9 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .abgleich-buchung h3 > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .abgleich-buchung h3 > :last-child { white-space: nowrap; }
 .abgleich-buchung p { margin: .15rem 0; overflow-wrap: anywhere; }
+.abgleich-buchung .abgleich-weg { color: var(--gefahr); }
+.abgleich-werkzeug { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; }
+.abgleich-werkzeug input { flex: 1 1 auto; min-width: 0; }
 .abgleich-dokument { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; }
 .abgleich-dokument input { flex: none; }
 .abgleich-dokument label { flex: 1 1 auto; cursor: pointer; }
@@ -2382,7 +2385,7 @@ html[data-thema="dunkel"] .segment-knopf[aria-checked="true"] { background: var(
 .regelwerk-tage input { width: 5rem; }
 
 /* PayPal-Auszüge (D-372) */
-.paypal-titel { display: inline; }
-.paypal-werte { grid-template-columns: minmax(0, 1fr) auto; max-width: 32rem; }
-.paypal-werte dd { text-align: right; font-variant-numeric: tabular-nums; }
-.paypal-adresse { border: 1px solid var(--rand); border-radius: var(--radius); margin: .6rem 0; max-width: 32rem; }
+.auszug-titel { display: inline; }
+.auszug-werte { grid-template-columns: minmax(0, 1fr) auto; max-width: 32rem; }
+.auszug-werte dd { text-align: right; font-variant-numeric: tabular-nums; }
+.auszug-adresse { border: 1px solid var(--rand); border-radius: var(--radius); margin: .6rem 0; max-width: 32rem; }

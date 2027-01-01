@@ -735,3 +735,9 @@ Buchung ihrer Kette mit; Rückgängig stellt beide her.
 ## 31. Abgleich mit Paperless (D-380, `paperless.md` 9)
 
 Aktion `paperless_abgleichen` (Quelle `manuell`): alle bestätigten Dokumente aller Buchungen in einer Änderung, wie `dokument_aus_paperless` rücknehmbar.
+
+Mit D-382 löst dieselbe Änderung auch die übrigen Anhänge der betroffenen Buchungen; Rückgängig hängt sie wieder an.
+
+## 32. Kontoumsätze (D-381, `kontoumsaetze.md`)
+
+Aktion `import_kontoumsaetze` (Quelle `import`): Konto, Umsätze, Umbuchungen und Anfangsbestand eines Aufrufs in einer Änderung.

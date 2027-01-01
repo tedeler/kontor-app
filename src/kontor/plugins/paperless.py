@@ -16,6 +16,7 @@ import pathlib
 import re
 import secrets
 import sqlite3
+import unicodedata
 import urllib.parse
 from typing import Any
 
@@ -75,6 +76,10 @@ class PaperlessFehler(Exception):
 def summen(roh: bytes) -> set[str]:
     """Prüfsummen, wie Paperless sie führt: MD5 (2.x) bzw. SHA-256 (3.x)."""
     return {hashlib.md5(roh, usedforsecurity=False).hexdigest(), hashlib.sha256(roh).hexdigest()}
+
+
+def _ist_kontoumsaetze(titel: str) -> bool:
+    return "kontoumsätze" in unicodedata.normalize("NFC", titel).casefold()
 
 
 def _ganzzahl(wert: Any) -> int | None:
@@ -235,24 +240,34 @@ class PaperlessHttp:
                 raise PaperlessFehler("paperless_rechte_namen") if f.code == "paperless_rechte" else f from None
             self._namen |= {(art, n): f"#{n}" for n in teil} | {(art, z["id"]): str(z.get("name") or "") for z in zeilen if "id" in z}
 
-    def paypal_auszuege(self) -> list[dict]:
-        """CSV-Dateien, bei denen Titel, Korrespondent oder ein Tag „PayPal“ nennt (D-372), mit Inhalt (``roh``)."""
+    def _csv_suchen(self, filter_: tuple[str, ...], begriff: str) -> list[dict]:
+        """CSV-Dateien, auf die einer der Filter passt, jüngste zuerst."""
         gefunden: dict[int, dict] = {}
-        for filter_ in ("title__icontains", "correspondent__name__icontains", "tags__name__icontains"):
+        for name in filter_:
             seite, weiter = 1, True
             while weiter and seite <= 20:
-                zeilen, gesamt = self._liste("documents/", {filter_: "paypal", "page_size": 100, "page": seite, "ordering": "-created",
+                zeilen, gesamt = self._liste("documents/", {name: begriff, "page_size": 100, "page": seite, "ordering": "-created",
                                                             "fields": "id,title,created,original_file_name"})
                 gefunden |= {z["id"]: z for z in zeilen if isinstance(z.get("id"), int)
                              and str(z.get("original_file_name") or "").casefold().endswith(".csv")}
                 weiter, seite = seite * 100 < gesamt, seite + 1
-        return [self.paypal_auszug(i, str(z.get("title") or ""), str(z.get("created") or "")[:10] or None)
+        return [{"paperless_id": i, "titel": str(z.get("title") or ""), "datum": str(z.get("created") or "")[:10] or None}
                 for i, z in sorted(gefunden.items(), key=lambda x: (str(x[1].get("created") or ""), x[0]), reverse=True)]
 
-    def paypal_auszug(self, pid: int, titel: str, datum: str | None) -> dict:
-        d = {"paperless_id": pid, "titel": titel, "datum": datum, "roh": None, "fehler": None}
+    def paypal_auszuege(self) -> list[dict]:
+        """CSV-Dateien, bei denen Titel, Korrespondent oder ein Tag „PayPal“ nennt (D-372), mit Inhalt (``roh``)."""
+        return [self.auszug(**d) for d in self._csv_suchen(("title__icontains", "correspondent__name__icontains", "tags__name__icontains"), "paypal")]
+
+    def kontoumsaetze(self) -> list[dict]:
+        """CSV-Dateien mit „Kontoumsätze“ im Titel (D-381), mit Inhalt (``roh``). Gesucht wird ohne den Umlaut: Den vergleicht SQLite
+        nur mit gleicher Schreibweise."""
+        return [self.auszug(**d) for d in self._csv_suchen(("title__icontains",), "kontoums") if _ist_kontoumsaetze(d["titel"])]
+
+    def auszug(self, paperless_id: int, titel: str, datum: str | None) -> dict:
+        """Ein Auszug mit dem Inhalt der neuesten Dateiversion (die liefert Paperless ohne Angabe einer Version), immer frisch geladen."""
+        d = {"paperless_id": paperless_id, "titel": titel, "datum": datum, "roh": None, "fehler": None}
         try:
-            return {**d, "roh": self.inhalt(pid, True)[1]}
+            return {**d, "roh": self.inhalt(paperless_id, True)[1]}
         except PaperlessFehler as f:
             if f.allgemein:
                 raise
@@ -428,15 +443,18 @@ class MockPaperless:
         return [{"paperless_id": r[0], "titel": r[1], "datum": r[2], "korrespondent": r[3], "typ": r[4], "tags": sorted(json.loads(r[5])),
                  "dateiname": r[6], "inhalt": r[7]} for r in treffer[:BELEGE]], len(treffer) > BELEGE
 
-    def paypal_auszuege(self) -> list[dict]:
+    def _csv(self) -> list[tuple]:
         with self._con() as con:
-            zeilen = list(con.execute("SELECT id, titel, korrespondent, datum, inhalt FROM dokument"
-                                      " WHERE typ = 'text/csv' ORDER BY id DESC"))
-        return [{"paperless_id": r[0], "titel": r[1], "datum": r[3], "roh": r[4], "fehler": None} for r in zeilen
-                if "paypal" in f"{r[1]} {r[2] or ''}".casefold()]
+            return list(con.execute("SELECT id, titel, datum, korrespondent FROM dokument WHERE typ = 'text/csv' ORDER BY id DESC"))
 
-    def paypal_auszug(self, pid: int, titel: str, datum: str | None) -> dict:
-        return {"paperless_id": pid, "titel": titel, "datum": datum, "roh": self._wert("inhalt", pid)[0], "fehler": None}
+    def paypal_auszuege(self) -> list[dict]:
+        return [self.auszug(*r[:3]) for r in self._csv() if "paypal" in f"{r[1]} {r[3] or ''}".casefold()]
+
+    def kontoumsaetze(self) -> list[dict]:
+        return [self.auszug(*r[:3]) for r in self._csv() if _ist_kontoumsaetze(r[1])]
+
+    def auszug(self, paperless_id: int, titel: str, datum: str | None) -> dict:
+        return {"paperless_id": paperless_id, "titel": titel, "datum": datum, "roh": self._wert("inhalt", paperless_id)[0], "fehler": None}
 
     def dokument(self, pid: int) -> dict:
         t, typ, n, datum = self._wert("titel, typ, length(inhalt), datum", pid)
