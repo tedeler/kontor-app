@@ -1,6 +1,6 @@
 # PayPal-Konto (Feature `paypal-konto`, D-372)
 
-Ein Bestandskonto für PayPal, gefüllt aus dem Aktivitätenbericht von PayPal (CSV), der in Paperless liegt. Gelesen wird nur auf
+Bestandskonten für PayPal, gefüllt aus dem Aktivitätenbericht von PayPal (CSV), der in Paperless liegt. Gelesen wird nur auf
 Auftrag des Anwenders, nie im Hintergrund.
 
 ## 1. Auszüge
@@ -8,7 +8,7 @@ Auftrag des Anwenders, nie im Hintergrund.
 - Gefunden werden Dokumente in Paperless, deren Originaldatei auf `.csv` endet und bei denen Titel, Korrespondent oder ein Tag
   „PayPal“ enthält.
 - Pflichtspalten: Datum, Name, Währung, Netto, Transaktionscode, Zugehöriger Transaktionscode, Guthaben, Transaktionsereigniscode,
-  Auswirkung auf Guthaben. Genutzt, wenn vorhanden: Artikelbezeichnung, Betreff, Hinweis, Rechnungsnummer (die erste), Bankreferenz.
+  Auswirkung auf Guthaben, Absender E-Mail-Adresse, Empfänger E-Mail-Adresse. Genutzt, wenn vorhanden: Artikelbezeichnung, Betreff, Hinweis, Rechnungsnummer (die erste), Bankreferenz.
 - Bewegungen sind Zeilen mit Auswirkung „Soll“ oder „Haben“, gleich welchen Status. Zeilen ohne Auswirkung (Warenkorbartikel, Memo)
   liefern nur Artikel zur Bewegung mit demselben Code. Die Zeilen stehen aufsteigend nach Zeit.
 - Stand (`neu`, `teilweise`, `eingelesen`, `ungueltig`) wird bei jedem Abruf aus dem Buchbestand abgeleitet; nach Rückgängig ist ein
@@ -24,23 +24,33 @@ Auftrag des Anwenders, nie im Hintergrund.
 | Zeile in Fremdwährung | keine; die Umrechnung in Euro (`T02xx`) übernimmt Name, Artikel und Kategorie |
 | alles andere | Zahlung: PayPal-Konto gegen „Unkategorisiert“, Empfänger = Name, Text = Artikel · Hinweis · Rechnungsnummer |
 
-- Konto: Girokonto „PayPal“ mit `extern_id` `paypal:konto`, beim ersten Einlesen angelegt; umbenennen ist erlaubt.
+- Konto: das PayPal-Konto der eigenen Adresse (2.1).
 - Kennung je Buchung `paypal:<Transaktionscode>`; Vorhandenes wird nicht noch einmal gebucht und nicht geändert.
-- Guthaben vor der ältesten Zeile: Buchung `paypal:anfang` gegen „Anfangssalden“. Ein älterer Auszug ersetzt sie.
+- Guthaben vor der ältesten Zeile: Buchung `paypal:anfang:<adresse>` gegen „Anfangssalden“. Ein älterer Auszug ersetzt sie.
 - Danach gelten für neue Zahlungen ohne Kategorie die Regeln und, wenn eingeschaltet, das Lernmodell.
+
+### 2.1 Welches PayPal-Konto
+
+- Die eigene Adresse steht bei Auswirkung „Soll“ als Absender, bei „Haben“ als Empfänger. Es gilt die Adresse, die dort bei mehr als der
+  Hälfte der Bewegungen steht; gibt es keine, ist der Auszug `ungueltig`. Groß- und Kleinschreibung zählt nicht.
+- Ein PayPal-Konto ist ein Girokonto mit `extern_id` `paypal:konto:<adresse>[ <adresse>…]`. Die Zuordnung ist damit Teil des Kontos
+  (Protokoll, Rückgängig, Sicherung); umbenennen ist erlaubt.
+- Eine Adresse ohne Konto ordnet der Anwender beim Einlesen einmal zu (`konten`): neues PayPal-Konto mit Namen oder ein vorhandenes,
+  etwa nach einem Wechsel der Adresse. Ohne Zuordnung 409 `paypal_adresse_unbekannt`. Für bekannte Adressen gilt immer ihr Konto.
 
 ## 3. Bankbuchung finden
 
-In Frage kommen Buchungen mit genau einem Bestandskonto (nicht PayPal), deren Empfänger oder Text „PayPal“ oder „PP.1234.PP“ nennt, mit
+In Frage kommen Buchungen mit genau einem Bestandskonto (kein PayPal-Konto), deren Empfänger oder Text „PayPal“ oder „PP.1234.PP“ nennt, mit
 dem Gegenbetrag, 3 Tage vor bis 10 Tage nach der Bewegung, ohne Kreditraten. Reihenfolge:
 
 1. Bankreferenz steht im Text (± 30 Tage).
 2. Händler der Zahlung steht in Teilen im Text (wie D-232), auf beiden Seiten genau eine Möglichkeit.
-3. Betrag und Zeitfenster, auf beiden Seiten genau eine Möglichkeit.
-4. Gleich viele austauschbare Bewegungen und Bankbuchungen beim selben Händler: der Reihe nach.
+3. Betrag und Zeitfenster, auf beiden Seiten genau eine Möglichkeit. Bei mehreren PayPal-Konten nur für Bewegungen ohne Händler: Eine
+   Bankbuchung, die den Händler nicht nennt, kann zum anderen Konto gehören (Grund `haendler`).
+4. Gleich viele austauschbare Bewegungen und Bankbuchungen beim selben Händler und PayPal-Konto: der Reihe nach.
 
-Nach jeder Zuordnung beginnt die Suche von vorn. Der Rest bleibt `offen` als Buchung PayPal gegen „Unkategorisiert“, mit Grund `keine`,
-`mehrere`, `gesperrt` (Bankbuchung abgeglichen oder abgestimmt) oder `angaben`. Erneutes Einlesen versucht es wieder; von Hand genügt es, der
+Bewegungen aller PayPal-Konten eines Einlesens werden gemeinsam zugeordnet. Nach jeder Zuordnung beginnt die Suche von vorn. Der Rest bleibt `offen` als Buchung PayPal gegen „Unkategorisiert“, mit Grund `keine`,
+`mehrere`, `haendler`, `gesperrt` (Bankbuchung abgeglichen oder abgestimmt) oder `angaben`. Erneutes Einlesen versucht es wieder; von Hand genügt es, der
 Bankbuchung das PayPal-Konto als Kategorie zu geben (D-242).
 
 ## 4. Umbuchen
@@ -58,11 +68,13 @@ Bankbuchung das PayPal-Konto als Kategorie zu geben (D-242).
 - Ein Aufruf ist eine Transaktion und eine Änderung `import_paypal` (Quelle `import`). Ist ein gewählter Auszug nicht lesbar, ändert sich
   nichts (422 `paypal_csv_ungueltig`). Meldungen nennen nie Werte aus der Datei.
 - `trocken` führt alles aus und rollt es zurück; die Zahlen sind dieselben.
-- `kontostand` vergleicht das Guthaben nach der letzten Zeile (ohne offene Einbehaltungen) mit dem Konto in Kontor.
+- `kontostand` vergleicht das Guthaben nach der letzten Zeile (ohne offene Einbehaltungen) mit dem Konto in Kontor, je PayPal-Konto.
 
 ## 6. Grenzen
 
-- Ein PayPal-Konto je Installation.
+- Gleicher Händler, gleicher Betrag, gleiche Tage in zwei PayPal-Konten: bleibt offen, wenn beide Auszüge zusammen eingelesen werden. Fehlt
+  der zweite Auszug, kann die Lastschrift zum falschen Konto kommen.
+- Geld zwischen zwei eigenen PayPal-Konten erscheint als je eine Zahlung; zusammengeführt wird es von Hand (D-242).
 - Umbuchungen tragen das Datum der Bank. Der Stand des PayPal-Kontos weicht an den Tagen dazwischen vom Guthaben bei PayPal ab.
 - Wer eine eingelesene Zahlung löscht und denselben Auszug noch einmal einliest, bekommt sie wieder.
 - Im Datenschutzmodus gesperrt.

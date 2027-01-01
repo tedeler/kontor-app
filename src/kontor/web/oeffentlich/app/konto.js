@@ -932,7 +932,7 @@ class Kontoansicht {
       title: "Buchungen aller Unterkonten mit einblenden (f u)", onclick: () => this.unterkontenUmschalten() });
     s.append(h("div", { class: "seiten-kopf", tid: "konto-kopf" }, h("h1", null, this.konto.name),
       h("div", { class: "werkzeuge" }, this.unterKnopf, erfassen,
-        this.konto.extern_id === PAYPAL_KONTO ? knopf("Auszüge einlesen…", { tid: "paypal-oeffnen", onclick: zuPaypal }) : null,
+        (this.konto.extern_id || "").startsWith(PAYPAL_KONTO) ? knopf("Auszüge einlesen…", { tid: "paypal-oeffnen", onclick: zuPaypal }) : null,
         knopf("Einstellungen…", { tid: "konto-einstellungen-oeffnen", onclick: (e) => kontoEinstellungen(this.konto, e.currentTarget) }))),
     h("div", { class: "listen-info" }, this.anzahlEl, " · Summe ", this.summeEl, h("span", { class: "auswahl-trenner" }, " · "),
       this.auswahlEl, this.auswahlSummenEl));

@@ -289,7 +289,9 @@ SHARE = {"art": S("enum", pflicht=True, werte=("smb", "verzeichnis")),   # D-341
 PAPERLESS = {"url": S("str", pflicht=True, max_len=500), "token": S("str", nullbar=True, max_len=500),   # D-357
              "link_url": S("str", nullbar=True, max_len=500), "kontor_url": S("str", nullbar=True, max_len=500),
              "feld": S("str", nullbar=True, max_len=100)}
-PAYPAL_EINLESEN = {"paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=100, eindeutig=True), "trocken": S("bool")}   # D-372
+PAYPAL_EINLESEN = {"paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=100, eindeutig=True), "trocken": S("bool"),   # D-372
+                   "konten": S("objekte", unter={"adresse": S("str", pflicht=True, strip=True, min_len=3, max_len=251), "konto_id": S("int"),
+                                                 "name": S("str", strip=True, min_len=1, max_len=200)})}
 PUNKT_KENNUNG = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$")
 LERN_EINSTELLUNGEN = {"schwelle_promille": S("int"), "regeln_automatisch": S("bool")}
 DUBLETTE_AUFLOESEN = {
@@ -2121,12 +2123,16 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     @endpunkt("POST", "/api/paypal/einlesen")
     async def paypal_einlesen(request: Request):
         d = await koerper(request, PAYPAL_EINLESEN)
+        wahl = d.get("konten") or []
+        for i, w in enumerate(wahl):
+            if ("name" in w) == ("konto_id" in w):
+                raise Validierungsfehler([fehler_eintrag(["body", "konten", i], "Entweder „name“ oder „konto_id“ angeben.")])
 
         def laden(c) -> list[dict]:
             infos = [(i, c.dokument(i)) for i in d["paperless_ids"]]
             return [c.paypal_auszug(i, m["titel"], m["datum"]) for i, m in infos]
         dateien = await paperless_ruf(laden)
-        return await lesen(lambda con: paypal.einlesen(con, dateien, d.get("trocken", False), sync.jetzt_text(), config.benutzer,
+        return await lesen(lambda con: paypal.einlesen(con, dateien, wahl, d.get("trocken", False), sync.jetzt_text(), config.benutzer,
                                                        config.lernmodell_automatisch))
 
     def dokument_ziel(d: dict) -> int | None:

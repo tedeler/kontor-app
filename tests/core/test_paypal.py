@@ -137,10 +137,12 @@ def test_trocken_aendert_nichts_und_sagt_dasselbe(c):
     assert _buchungen(c) == vorher and _konto(c) is None
     assert probe["trocken"] and probe["aenderung_id"] is None
     echt = _einlesen(c, pid)
-    for d in (probe, echt):   # Buchungs-IDs gibt es in der Vorschau noch nicht
-        d.pop("trocken"), d.pop("aenderung_id"), d.pop("konto_id")
+    for d in (probe, echt):   # IDs der neuen Buchungen und Konten gibt es in der Vorschau noch nicht
+        d.pop("trocken"), d.pop("aenderung_id")
         for o in d["offen"]:
             o.pop("buchung_id")
+        for o in (*d["offen"], *d["konten"]):
+            o.pop("konto_id")
     assert probe == echt
 
 

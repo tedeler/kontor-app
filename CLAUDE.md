@@ -86,7 +86,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `src/kontor/kategorienuebersicht.py` | Feature kategorien-uebersicht (D-311): Beträge je Kategorie für die Kategorienseite (`GET /api/kategorien/uebersicht`), nur lesend; Seite `app/kategorien.js` (Kennzahlen, Suche, Zeitraum, Sortierung), Baum mit Werten in `kategorienBaum` (`baum.js`). Der Nachweis (`nachweis.py`) nimmt seit D-311 auch Kategorien |
 | `src/kontor/kommentare.py` | Feature kommentare (D-354): Kommentare an Buchungen (Tabelle `buchung_kommentar`, Teil der Objektart `buchung`; Feld `kommentare` nur, wenn vorhanden); Oberfläche `kommentar…` in `app/konto.js` |
 | `src/kontor/paperless.py`, `plugins/paperless.py` | Feature paperless (D-357): Dokumente als Verweise auf Paperless-ngx; `PaperlessDienst` (Ausgang, Links, Hintergrundlauf), Zugriff über HTTP bzw. `MockPaperless`; Oberfläche `app/paperless.js` |
-| `src/kontor/paypal.py` | Feature paypal-konto (D-372): PayPal-Konto (`konto.extern_id` = `paypal:konto`) aus CSV-Auszügen in Paperless – `lesen`, `auszug_sicht`, `einlesen` (Zahlungen, Umbuchung der Lastschriften, Anfangsbestand); Seite `app/paypal.js` |
+| `src/kontor/paypal.py` | Feature paypal-konto (D-372): PayPal-Konten (`konto.extern_id` = `paypal:konto:<eigene Adressen>`) aus CSV-Auszügen in Paperless – `lesen`, `auszug_sicht`, `einlesen` (Zahlungen, Umbuchung der Lastschriften, Anfangsbestand); Seite `app/paypal.js` |
 | `src/kontor/sicherung.py` | M9: Datensicherung (eigenes Schema der Sicherungsdatei `SPALTEN`, Version `SCHEMAVERSION`), Prüfung nach sicherung.md 5.1, Inhaltsprüfung in einer App-Datenbank im Arbeitsspeicher, Probelauf, Einspielen |
 | `src/kontor/anbieter/` | D-230: Anbieter-Beschreibungen für den Mail-Abgleich (`amazon.toml`, `paypal.toml`, Zusatzdateien aus `anbieter_verzeichnis`); `__init__.py` liest, prüft und wertet sie aus; Format in `ANBIETER.md`. Änderungen an den mitgelieferten Dateien gegen `tests/test_anbieter_eigen.py` prüfen (Vergleich mit `tests/referenz_mailerkennung.py`) |
 | `src/kontor/kontonamen.py` | Sammelbranch sammel3 (D-218): Kontonamen je Ebene eindeutig – `pruefen` (409 `konto_existiert`, aufgerufen am Ende von `protokoll.protokolliert`), `bereinigen` (Altbestand, Importe, Sicherung), `freier_name` |
@@ -291,6 +291,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 
 ## Hinweise zum PayPal-Konto (Feature `paypal-konto`, D-372)
 
+- Mehrere PayPal-Konten: nie „das“ PayPal-Konto annehmen, sondern `paypal.konten(con)`; das Konto eines Auszugs folgt aus `Auszug.adresse`.
 - Kein eigener Zustand: Was eingelesen ist, sagen die Kennungen `paypal:<Transaktionscode>`; was wartet, der Split auf „Unkategorisiert“.
 - Hängt ein Feature etwas Neues an Buchungen, zieht es beim Umbuchen mit um: `_Lauf._angaben_verschieben` ergänzen.
 - Fehlertexte nennen nur Spalten und Zeilennummern, nie Werte der CSV. Testauszüge baut `tests/core/paypal_hilfen.py`.

@@ -5826,6 +5826,9 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Ungeprüft:** ob die Bankreferenz im Verwendungszweck der Bank steht. Sie wird genutzt, wenn sie passt; sonst Händler, Betrag und Tage.
 - **Nur Eindeutiges automatisch;** nichts geht verloren: Was sich nicht übertragen lässt, bleibt unverändert und wird genannt.
 - **Umbuchungen sind „bestätigt“,** denn zwei unabhängige Quellen belegen sie; sonst müssten hunderte alte Buchungen neu bestätigt werden.
+- **Mehrere PayPal-Konten** (Nachtrag des Anwenders): unterschieden an der eigenen E-Mail-Adresse im Auszug. Laut Strukturbericht ist bei
+  Einzügen nur der Empfänger, bei Abbuchungen nur der Absender gefüllt; die eigene Seite ist also bekannt. Die Adressen stehen in der
+  Kennung des Kontos statt in einer neuen Tabelle. Alle Konten werden gemeinsam zugeordnet; der Betrag allein genügt dann nicht mehr.
 - **Kein eigener Zustand:** keine neue Tabelle, keine neue Schemaversion. Der Stand eines Auszugs folgt aus den Kennungen und stimmt
   deshalb auch nach Rückgängig und nach dem Einspielen einer Sicherung.
 - **Vorschau = echter Lauf mit Zurückrollen,** damit beide nie auseinanderlaufen.
