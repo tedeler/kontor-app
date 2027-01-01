@@ -93,10 +93,10 @@ def _monat(rng, m: dt.date, aus: list) -> None:
         neu(_werktag(m.replace(day=18)), "Stadtwerke Beispielstadt",
             f"JAHRESABRECHNUNG {jahr - 1} VERTR 7700123 GUTHABEN RG {_ziffern(rng, 10)}",
             rng.randint(3000, 25000), "Energie")
-    neu(_werktag(m.replace(day=5)), "Allianz Versicherungs-AG",
+    neu(_werktag(m.replace(day=5)), "Musterversicherung AG",
         f"LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.{mm:02d}.{jahr}", -4672, "Versicherungen")
     if mm == 1:
-        neu(_werktag(m.replace(day=15)), "Allianz Versicherungs-AG",
+        neu(_werktag(m.replace(day=15)), "Musterversicherung AG",
             f"LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG {jahr}", -rng.choice((11890, 12450)),
             "Versicherungen")
     neu(_werktag(m.replace(day=6)), "Telekom Deutschland GmbH",
@@ -108,7 +108,7 @@ def _monat(rng, m: dt.date, aus: list) -> None:
     neu(m.replace(day=7), "Netflix International B.V.", f"NETFLIX.COM MITGLIEDSCHAFT P{_ziffern(rng, 10)}",
         -1399 if jahr >= 2025 else -1299, "Abos")
     neu(m.replace(day=7), "Spotify AB", f"Spotify Premium Family P{_alnum(rng, 9)}", -1799, "Abos")
-    neu(_werktag(m.replace(day=10)), "Barclays Bank Ireland PLC",
+    neu(_werktag(m.replace(day=10)), "Kartenbank Muster PLC",
         f"KREDITKARTENABRECHNUNG {(m - dt.timedelta(days=1)):%m/%Y} KONTO ****4321", -rng.randint(15000, 70000),
         "Kreditkarte")
     neu(_werktag(m.replace(day=11)), "Bausparkasse Musterhaus", f"SPARRATE BSV 12345678 {mm:02d}/{jahr}", -10000,

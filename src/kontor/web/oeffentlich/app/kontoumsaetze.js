@@ -1,10 +1,12 @@
-/* Kontor – Verrechnungskonto von Smartbroker+ aus CSV in Paperless (Feature „kontoumsaetze-csv“, D-381, oberflaeche.md 81).
+/* Kontor – Verrechnungskonto aus CSV in Paperless (Feature „kontoumsaetze-csv“, D-381, oberflaeche.md 81).
  *
  * Seite /kontoumsaetze. Der Aufbau der Seite steht in auszuege.js. Alle Texte über h()/textContent. */
 import { betragEl, betragText, datumText, h, oberflaeche } from "./kern.js";
 import { anleitungKarte, auszugSeite, mehrzahl, zahlenListe } from "./auszuege.js";
 
-export const UMSATZ_KENNUNG = "smartbroker:";
+// Wie kontoumsaetze.ist_umsatz (D-384): Die Quelle vor dem Doppelpunkt ist frei, nur die Vorsätze anderer Herkunft zählen nicht
+const UMSATZ_KENNUNG = /^(?!(?:alf|bank|gnc|kmy|kontor|paypal|saldo):)[a-z][a-z0-9+-]{0,39}:(?:[0-9]|anfang:)/;
+export const istUmsatzKennung = (x) => UMSATZ_KENNUNG.test(x);
 
 const GRUND = {
   mehrere: "Mehrere Buchungen kommen als Gegenseite in Frage",

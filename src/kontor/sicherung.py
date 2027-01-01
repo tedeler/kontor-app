@@ -32,7 +32,7 @@ import tempfile
 import sqlite3
 import zipfile
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from typing import Any
 
 from . import __version__, belegregeln, buch, db, dokumente, erstattung, erwartung, kompression, kontonamen, kredite, mail, pflege, protokoll, regeln, vorlagen
@@ -895,18 +895,18 @@ def _vor_version(version, grenze: tuple[int, int]) -> bool:
     return len(teile) < 2 or teile < grenze
 
 
-def nacharbeiten(con, s: Sicherung) -> None:
+def nacharbeiten(con, s: Sicherung, personen: Iterable[str] = ()) -> None:
     """Anpassungen älterer Sicherungen nach dem Laden (auch für den Sollwert in ``sicherungspunkte``)."""
     pflege.standardkategorien_umwandeln(con)  # D-219: ältere Sicherungen können Standardkategorien enthalten
     # D-223/D-249: das bloße „<Name>“ nur aus Sicherungen bis 0.34; „B-<Name>“ immer (D-262)
-    pflege.personentags_umbenennen(con, nur_namen=_vor_version(s.manifest.get("app_version"), (0, 35)))
+    pflege.personentags_umbenennen(con, personen, nur_namen=_vor_version(s.manifest.get("app_version"), (0, 35)))
     kontonamen.bereinigen(con)  # D-218: ältere Sicherungen können gleichnamige Konten enthalten
     if s.manifest["schemaversion"] >= 11:   # D-302: ältere Sicherungen lassen die Einstellungen stehen
         einstellungen_setzen(con, s.zeilen["einstellung"], s.manifest["schemaversion"])
 
 
 def einspielen(con, s: Sicherung, zeitpunkt: str, vor_einspielen: Callable | None = None,
-               nach_einspielen: Callable | None = None) -> dict:
+               nach_einspielen: Callable | None = None, personen: Iterable[str] = ()) -> dict:
     """sicherung.md 5.3: ersetzt den fachlichen Zustand in einer Transaktion (eine Änderung) oder nichts.
 
     D-302 (sicherungspunkte.md 5.1): ``vor_einspielen(con)`` läuft zu Beginn in derselben Schreibtransaktion
@@ -951,7 +951,7 @@ def einspielen(con, s: Sicherung, zeitpunkt: str, vor_einspielen: Callable | Non
                     con.execute("INSERT INTO sqlite_sequence (name, seq) VALUES (?, ?)", (tabelle, neu))
                 elif neu != hier:
                     con.execute("UPDATE sqlite_sequence SET seq = ? WHERE name = ?", (neu, tabelle))
-            nacharbeiten(con, s)
+            nacharbeiten(con, s, personen)
         if nach_einspielen is not None:
             nach_einspielen(con)
     aid = k.aenderung_id if erg["geaendert"] else None

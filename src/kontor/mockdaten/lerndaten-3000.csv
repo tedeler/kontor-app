@@ -6,7 +6,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2022-09-10;Lidl sagt Danke;KARTENZAHLUNG 10.09 08:35 LIDL FIL 0815 KARTE 1234;-8,75;Lebensmittel;Lebensmittel;training
 2022-09-10;Bäckerei Müller & Söhne;GIROCARD 10.09 09:21 BAECKEREI MUELLER KARTE 1234;-6,87;Lebensmittel;Lebensmittel;training
 2022-09-10;PayPal Europe S.a.r.l. et Cie S.C.A;1086679503876 PP.3040.PP ., Ihr Einkauf bei Lieferando GmbH;-20,85;Lieferdienst;Lieferdienst;training
-2022-09-12;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 08/2022 KONTO ****4321;-366,03;Kreditkarte;Kreditkarte;training
+2022-09-12;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 08/2022 KONTO ****4321;-366,03;Kreditkarte;Kreditkarte;training
 2022-09-12;Bausparkasse Musterhaus;SPARRATE BSV 12345678 09/2022;-100,00;Bausparvertrag;Bausparvertrag;training
 2022-09-12;REWE Markt GmbH;KARTENZAHLUNG 12.09 09:48 REWE SAGT DANKE 4283 KARTE 1234;-42,35;Lebensmittel;Lebensmittel;training
 2022-09-13;REWE Markt GmbH;KARTENZAHLUNG 13.09 11:04 REWE SAGT DANKE 0920 KARTE 1234;-59,06;Lebensmittel;Lebensmittel;training
@@ -49,7 +49,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2022-10-03;dm-drogerie markt;GIROCARD 03.10 15:48 DM FIL 0932 KARTE 1234;-43,42;Drogerie;Drogerie;training
 2022-10-03;Shell Station Hauptstr. 12;KARTENZAHLUNG 03.10 15:01 TANKSTELLE SUPER E5 33,6L;-55,46;Tanken;Tanken;training
 2022-10-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2022-10-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2022;-46,72;Versicherungen;Versicherungen;training
+2022-10-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2022;-46,72;Versicherungen;Versicherungen;training
 2022-10-05;REWE Markt GmbH;KARTENZAHLUNG 05.10 13:30 REWE SAGT DANKE 4581 KARTE 1234;-85,25;Lebensmittel;Lebensmittel;training
 2022-10-05;Bäckerei Müller & Söhne;GIROCARD 05.10 07:52 BAECKEREI MUELLER KARTE 1234;-13,85;Lebensmittel;Lebensmittel;training
 2022-10-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 158054797868/10.2022 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
@@ -62,7 +62,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2022-10-09;REWE Markt GmbH;KARTENZAHLUNG 09.10 14:21 REWE SAGT DANKE 8822 KARTE 1234;-69,41;Lebensmittel;Lebensmittel;training
 2022-10-09;Lidl sagt Danke;KARTENZAHLUNG 09.10 21:23 LIDL FIL 0815 KARTE 1234;-62,45;Lebensmittel;Lebensmittel;training
 2022-10-09;Anna Beispiel;Pizza gestern;8,22;Privat;Privat;training
-2022-10-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 09/2022 KONTO ****4321;-550,42;Kreditkarte;Kreditkarte;training
+2022-10-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 09/2022 KONTO ****4321;-550,42;Kreditkarte;Kreditkarte;training
 2022-10-10;REWE Markt GmbH;KARTENZAHLUNG 10.10 19:50 REWE SAGT DANKE 4898 KARTE 1234;-58,82;Lebensmittel;Lebensmittel;training
 2022-10-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 10/2022;-100,00;Bausparvertrag;Bausparvertrag;training
 2022-10-11;REWE Markt GmbH;KARTENZAHLUNG 11.10 08:07 REWE SAGT DANKE 1424 KARTE 1234;-72,38;Lebensmittel;Lebensmittel;training
@@ -107,7 +107,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2022-11-04;Bäckerei Müller & Söhne;GIROCARD 04.11 08:00 BAECKEREI MUELLER KARTE 1234;-10,30;Lebensmittel;Lebensmittel;training
 2022-11-06;Lidl sagt Danke;KARTENZAHLUNG 06.11 20:27 LIDL FIL 0815 KARTE 1234;-22,02;Lebensmittel;Lebensmittel;training
 2022-11-07;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2022-11-07;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.11.2022;-46,72;Versicherungen;Versicherungen;training
+2022-11-07;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.11.2022;-46,72;Versicherungen;Versicherungen;training
 2022-11-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 246867533467/11.2022 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2022-11-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 901463697900/11.2022 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2022-11-07;Netflix International B.V.;NETFLIX.COM MITGLIEDSCHAFT P9395817594;-12,99;Abos;Abos;training
@@ -118,7 +118,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2022-11-09;Lidl sagt Danke;KARTENZAHLUNG 09.11 20:02 LIDL FIL 0815 KARTE 1234;-19,25;Lebensmittel;Lebensmittel;training
 2022-11-09;Amazon Payments Europe S.C.A.;028-3379661-8422445 Amazon.de 1YXEUWLWZPVP8FMV;-53,90;Drogerie;Drogerie;training
 2022-11-09;Anna Beispiel;Danke fuers Auslegen Konzertkarten;31,17;Privat;Privat;training
-2022-11-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 10/2022 KONTO ****4321;-230,44;Kreditkarte;Kreditkarte;training
+2022-11-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 10/2022 KONTO ****4321;-230,44;Kreditkarte;Kreditkarte;training
 2022-11-10;EDEKA Neukauf Sommer;GIROCARD 10.11 16:05 TERMINAL 66127403 KARTE 1234;-55,66;Lebensmittel;Lebensmittel;training
 2022-11-10;Lidl sagt Danke;KARTENZAHLUNG 10.11 10:19 LIDL FIL 0815 KARTE 1234;-31,58;Lebensmittel;Lebensmittel;training
 2022-11-10;dm-drogerie markt;GIROCARD 10.11 21:37 DM FIL 1477 KARTE 1234;-37,90;Drogerie;Drogerie;training
@@ -168,7 +168,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2022-12-03;Bäckerei Müller & Söhne;GIROCARD 03.12 10:59 BAECKEREI MUELLER KARTE 1234;-9,95;Lebensmittel;Lebensmittel;training
 2022-12-03;PayPal Europe S.a.r.l. et Cie S.C.A;1045032963992 PP.4986.PP ., Ihr Einkauf bei Lieferando GmbH;-27,90;Lieferdienst;Lieferdienst;training
 2022-12-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2022-12-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.12.2022;-46,72;Versicherungen;Versicherungen;training
+2022-12-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.12.2022;-46,72;Versicherungen;Versicherungen;training
 2022-12-05;Max Mustermann;Miete Garage Dezember Stellplatz 7;-60,00;Auto;Auto;training
 2022-12-05;REWE Markt GmbH;KARTENZAHLUNG 05.12 13:02 REWE SAGT DANKE 4433 KARTE 1234;-116,50;Lebensmittel;Lebensmittel;training
 2022-12-05;Bäckerei Müller & Söhne;GIROCARD 05.12 09:20 BAECKEREI MUELLER KARTE 1234;-9,43;Lebensmittel;Lebensmittel;training
@@ -190,7 +190,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2022-12-10;Amazon Payments Europe S.C.A.;305-7947221-5943156 Amazon.de KTDCCG26YBYO7KR3;-8,97;Lieferdienst;Elektronik;training
 2022-12-11;Amazon Payments Europe S.C.A.;302-0760261-3997502 Amazon.de 4JHYYQI4Q8TIEY0A;-47,05;Elektronik;Elektronik;training
 2022-12-11;Zahnarztpraxis Dr. Muster;RECHNUNG R-2022-9471 PATIENT 4711 FUELLUNG;-225,21;Gesundheit;Gesundheit;training
-2022-12-12;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 11/2022 KONTO ****4321;-521,90;Kreditkarte;Kreditkarte;training
+2022-12-12;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 11/2022 KONTO ****4321;-521,90;Kreditkarte;Kreditkarte;training
 2022-12-12;Bausparkasse Musterhaus;SPARRATE BSV 12345678 12/2022;-100,00;Bausparvertrag;Bausparvertrag;training
 2022-12-12;REWE Markt GmbH;KARTENZAHLUNG 12.12 21:34 REWE SAGT DANKE 5772 KARTE 1234;-15,67;Lebensmittel;Lebensmittel;training
 2022-12-12;EDEKA Neukauf Sommer;GIROCARD 12.12 11:13 TERMINAL 66123545 KARTE 1234;-47,97;Lebensmittel;Lebensmittel;training
@@ -231,7 +231,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-01-04;REWE Markt GmbH;KARTENZAHLUNG 04.01 14:01 REWE SAGT DANKE 5870 KARTE 1234;-35,10;Lebensmittel;Lebensmittel;training
 2023-01-04;Shell Station Hauptstr. 12;KARTENZAHLUNG 04.01 20:43 TANKSTELLE SHOP;-5,79;Lebensmittel;Lebensmittel;training
 2023-01-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-01-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.01.2023;-46,72;Versicherungen;Versicherungen;training
+2023-01-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.01.2023;-46,72;Versicherungen;Versicherungen;training
 2023-01-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 520495125817/01.2023 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2023-01-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 184043670854/01.2023 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-01-06;dm-drogerie markt;GIROCARD 06.01 08:59 DM FIL 0932 KARTE 1234;-8,15;Drogerie;Drogerie;training
@@ -246,7 +246,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-01-08;dm-drogerie markt;GIROCARD 08.01 12:51 DM FIL 1477 KARTE 1234;-22,12;Drogerie;Drogerie;training
 2023-01-08;Shell Station Hauptstr. 12;KARTENZAHLUNG 08.01 15:55 TANKSTELLE SUPER E10 49,6L;-89,92;Tanken;Tanken;training
 2023-01-09;EDEKA Neukauf Sommer;GIROCARD 09.01 14:24 TERMINAL 66127411 KARTE 1234;-22,82;Lebensmittel;Lebensmittel;training
-2023-01-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 12/2022 KONTO ****4321;-532,91;Kreditkarte;Kreditkarte;training
+2023-01-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 12/2022 KONTO ****4321;-532,91;Kreditkarte;Kreditkarte;training
 2023-01-10;REWE Markt GmbH;RUECKZAHLUNG PFAND KARTE 1234 10.01 09:03;4,44;Lebensmittel;Lebensmittel;training
 2023-01-10;Bäckerei Müller & Söhne;GIROCARD 10.01 08:46 BAECKEREI MUELLER KARTE 1234;-2,86;Lebensmittel;Lebensmittel;training
 2023-01-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 01/2023;-100,00;Bausparvertrag;Bausparvertrag;training
@@ -255,7 +255,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-01-12;Bäckerei Müller & Söhne;GIROCARD 12.01 09:40 BAECKEREI MUELLER KARTE 1234;-10,73;Lebensmittel;Lebensmittel;training
 2023-01-13;PayPal Europe S.a.r.l. et Cie S.C.A;1058015836357 PP.7949.PP . Steam;-39,88;Freizeit;Freizeit;training
 2023-01-14;Zahnarztpraxis Dr. Muster;RECHNUNG R-2023-7078 PATIENT 4711 FUELLUNG;-189,79;Gesundheit;Gesundheit;training
-2023-01-16;Allianz Versicherungs-AG;LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG 2023;-124,50;Versicherungen;Versicherungen;training
+2023-01-16;Musterversicherung AG;LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG 2023;-124,50;Versicherungen;Versicherungen;training
 2023-01-16;Rundfunk ARD ZDF DRadio;BEITRAGSNR 123 456 789 3 MONATE 01-03/2023;-55,08;Rundfunk;Rundfunk;training
 2023-01-16;REWE Markt GmbH;KARTENZAHLUNG 16.01 10:10 REWE SAGT DANKE 7355 KARTE 1234;-28,56;Lebensmittel;Lebensmittel;training
 2023-01-16;REWE Markt GmbH;KARTENZAHLUNG 16.01 17:16 REWE SAGT DANKE 5029 KARTE 1234;-34,93;Lebensmittel;Lebensmittel;training
@@ -302,7 +302,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-02-05;Amazon Payments Europe S.C.A.;028-9763629-2421674 Amazon.de BPCCR507JGHX7IH6;-47,06;Elektronik;Elektronik;training
 2023-02-05;Deutsche Bahn Fernverkehr AG;DB FAHRKARTE AUFTRAG FVP1TC HAMBURG-BERLIN 05.02;-123,20;Lieferdienst;Reisen;training
 2023-02-06;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-02-06;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.02.2023;-46,72;Versicherungen;Versicherungen;training
+2023-02-06;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.02.2023;-46,72;Versicherungen;Versicherungen;training
 2023-02-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 543782857944/02.2023 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2023-02-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 216911461389/02.2023 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-02-06;REWE Markt GmbH;KARTENZAHLUNG 06.02 16:12 REWE SAGT DANKE 5060 KARTE 1234;-113,19;Lebensmittel;Lebensmittel;training
@@ -312,7 +312,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-02-07;REWE Markt GmbH;KARTENZAHLUNG 07.02 18:27 REWE SAGT DANKE 4285 KARTE 1234;-32,45;Lebensmittel;Lebensmittel;training
 2023-02-07;REWE Markt GmbH;KARTENZAHLUNG 07.02 19:22 REWE SAGT DANKE 2990 KARTE 1234;-94,15;Lebensmittel;Lebensmittel;training
 2023-02-08;PayPal Europe S.a.r.l. et Cie S.C.A;1030311981681 PP.1265.PP . Lieferando;-24,28;Lieferdienst;Lieferdienst;training
-2023-02-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 01/2023 KONTO ****4321;-172,30;Kreditkarte;Kreditkarte;training
+2023-02-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 01/2023 KONTO ****4321;-172,30;Kreditkarte;Kreditkarte;training
 2023-02-12;Lidl sagt Danke;KARTENZAHLUNG 12.02 21:30 LIDL FIL 0815 KARTE 1234;-43,03;Lebensmittel;Lebensmittel;training
 2023-02-12;Shell Station Hauptstr. 12;KARTENZAHLUNG 12.02 20:08 TANKSTELLE SUPER E10 48,6L;-62,70;Tanken;Tanken;training
 2023-02-13;Bausparkasse Musterhaus;SPARRATE BSV 12345678 02/2023;-100,00;Bausparvertrag;Bausparvertrag;training
@@ -363,7 +363,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-03-04;dm-drogerie markt;GIROCARD 04.03 08:10 DM FIL 1477 KARTE 1234;-6,07;Drogerie;Drogerie;training
 2023-03-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.03 09:20 TANKSTELLE SUPER E10 33,4L;-62,93;Tanken;Tanken;training
 2023-03-06;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-03-06;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.03.2023;-46,72;Versicherungen;Versicherungen;training
+2023-03-06;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.03.2023;-46,72;Versicherungen;Versicherungen;training
 2023-03-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 772348491136/03.2023 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-03-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 090525195194/03.2023 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-03-06;REWE Markt GmbH;KARTENZAHLUNG 06.03 18:59 REWE SAGT DANKE 9072 KARTE 1234;-27,86;Reisen;Lebensmittel;training
@@ -373,7 +373,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-03-07;Lidl sagt Danke;KARTENZAHLUNG 07.03 19:36 LIDL FIL 0815 KARTE 1234;-35,66;Lebensmittel;Lebensmittel;training
 2023-03-08;Bäckerei Müller & Söhne;GIROCARD 08.03 06:29 BAECKEREI MUELLER KARTE 1234;-9,55;Lebensmittel;Lebensmittel;training
 2023-03-08;Bäckerei Müller & Söhne;GIROCARD 08.03 12:23 BAECKEREI MUELLER KARTE 1234;-10,83;Lebensmittel;Lebensmittel;training
-2023-03-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 02/2023 KONTO ****4321;-191,56;Kreditkarte;Kreditkarte;training
+2023-03-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 02/2023 KONTO ****4321;-191,56;Kreditkarte;Kreditkarte;training
 2023-03-10;Anna Beispiel;Anteil Geschenk Oma;-26,97;Privat;Privat;training
 2023-03-11;REWE Markt GmbH;KARTENZAHLUNG 11.03 10:19 REWE SAGT DANKE 0193 KARTE 1234;-105,86;Lebensmittel;Lebensmittel;training
 2023-03-12;Amazon Payments Europe S.C.A.;302-1044403-2974842 Amazon.de KIG1U3J4CLH5U8HH;-68,50;Drogerie;Drogerie;training
@@ -418,7 +418,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-04-04;REWE Markt GmbH;KARTENZAHLUNG 04.04 09:52 REWE SAGT DANKE 7255 KARTE 1234;-96,17;Lebensmittel;Lebensmittel;training
 2023-04-04;Bäckerei Müller & Söhne;GIROCARD 04.04 09:27 BAECKEREI MUELLER KARTE 1234;-14,37;Lebensmittel;Lebensmittel;training
 2023-04-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-04-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.04.2023;-46,72;Versicherungen;Versicherungen;training
+2023-04-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.04.2023;-46,72;Versicherungen;Versicherungen;training
 2023-04-05;REWE Markt GmbH;KARTENZAHLUNG 05.04 12:05 REWE SAGT DANKE 4673 KARTE 1234;-55,80;Lebensmittel;Lebensmittel;training
 2023-04-05;PayPal Europe S.a.r.l. et Cie S.C.A;1055243468521 PP.9812.PP ., Ihr Einkauf bei Steam;-42,14;Freizeit;Freizeit;training
 2023-04-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 467855093941/04.2023 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
@@ -432,7 +432,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-04-07;Amazon Payments Europe S.C.A.;ERSTATTUNG 028-2372176-5824244 Amazon.de RUECKSENDUNG;34,22;Haushalt;Haushalt;training
 2023-04-08;Bäckerei Müller & Söhne;GIROCARD 08.04 06:40 BAECKEREI MUELLER KARTE 1234;-6,03;Lebensmittel;Lebensmittel;training
 2023-04-09;Bäckerei Müller & Söhne;GIROCARD 09.04 06:47 BAECKEREI MUELLER KARTE 1234;-5,36;Lebensmittel;Lebensmittel;training
-2023-04-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 03/2023 KONTO ****4321;-459,50;Kreditkarte;Kreditkarte;training
+2023-04-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 03/2023 KONTO ****4321;-459,50;Kreditkarte;Kreditkarte;training
 2023-04-10;Bäckerei Müller & Söhne;GIROCARD 10.04 06:36 BAECKEREI MUELLER KARTE 1234;-9,34;Lebensmittel;Lebensmittel;training
 2023-04-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 04/2023;-100,00;Bausparvertrag;Bausparvertrag;training
 2023-04-11;EDEKA Neukauf Sommer;GIROCARD 11.04 16:07 TERMINAL 66124762 KARTE 1234;-65,00;Lebensmittel;Lebensmittel;training
@@ -478,7 +478,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-05-04;Shell Station Hauptstr. 12;KARTENZAHLUNG 04.05 19:04 TANKSTELLE SUPER E10 33,4L;-75,61;Tanken;Tanken;training
 2023-05-04;PayPal Europe S.a.r.l. et Cie S.C.A;1030546250845 PP.4173.PP ., Ihr Einkauf bei Steam;-49,18;Freizeit;Freizeit;training
 2023-05-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-05-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.05.2023;-46,72;Versicherungen;Versicherungen;training
+2023-05-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.05.2023;-46,72;Versicherungen;Versicherungen;training
 2023-05-05;PayPal Europe S.a.r.l. et Cie S.C.A;1047768245615 PP.5319.PP ., Ihr Einkauf bei Lieferando;-27,01;Lieferdienst;Lieferdienst;training
 2023-05-06;Bäckerei Müller & Söhne;GIROCARD 06.05 12:41 BAECKEREI MUELLER KARTE 1234;-5,42;Lebensmittel;Lebensmittel;training
 2023-05-06;Shell Station Hauptstr. 12;KARTENZAHLUNG 06.05 08:08 TANKSTELLE SUPER E5 48,2L;-81,78;Tanken;Tanken;training
@@ -490,7 +490,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-05-08;Bäckerei Müller & Söhne;GIROCARD 08.05 10:12 BAECKEREI MUELLER KARTE 1234;-15,48;Lebensmittel;Lebensmittel;training
 2023-05-08;dm-drogerie markt;GIROCARD 08.05 13:03 DM FIL 0932 KARTE 1234;-17,51;Drogerie;Drogerie;training
 2023-05-09;PayPal Europe S.a.r.l. et Cie S.C.A;1011664139207 PP.5729.PP ., Ihr Einkauf bei Thalia;-33,62;Bücher;Bücher;training
-2023-05-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 04/2023 KONTO ****4321;-248,01;Kreditkarte;Kreditkarte;training
+2023-05-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 04/2023 KONTO ****4321;-248,01;Kreditkarte;Kreditkarte;training
 2023-05-10;EDEKA Neukauf Sommer;GIROCARD 10.05 09:41 TERMINAL 66122232 KARTE 1234;-81,95;Lebensmittel;Lebensmittel;training
 2023-05-10;PayPal Europe S.a.r.l. et Cie S.C.A;1068476654264 PP.4582.PP . Zalando;-63,18;Kleidung;Kleidung;training
 2023-05-10;Amazon Payments Europe S.C.A.;028-9166012-4473099 Amazon.de 53RM8R1EXS3RV1VA;-40,17;Elektronik;Elektronik;training
@@ -538,7 +538,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-06-04;EDEKA Neukauf Sommer;GIROCARD 04.06 07:58 TERMINAL 66126315 KARTE 1234;-68,07;Lebensmittel;Lebensmittel;training
 2023-06-04;Bäckerei Müller & Söhne;GIROCARD 04.06 09:02 BAECKEREI MUELLER KARTE 1234;-5,54;Lebensmittel;Lebensmittel;training
 2023-06-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-06-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.06.2023;-46,72;Versicherungen;Versicherungen;training
+2023-06-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.06.2023;-46,72;Versicherungen;Versicherungen;training
 2023-06-05;Max Mustermann;Miete Garage Juni Stellplatz 7;-60,00;Auto;Auto;training
 2023-06-05;Lidl sagt Danke;KARTENZAHLUNG 05.06 09:59 LIDL FIL 0815 KARTE 1234;-65,18;Lebensmittel;Lebensmittel;training
 2023-06-05;Amazon Payments Europe S.C.A.;302-6616634-5678720 Amazon.de EH40MP09JZWHC8L4;-11,42;Elektronik;Elektronik;training
@@ -552,7 +552,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-06-09;EDEKA Neukauf Sommer;GIROCARD 09.06 16:43 TERMINAL 66122092 KARTE 1234;-57,74;Lebensmittel;Lebensmittel;training
 2023-06-09;PayPal Europe S.a.r.l. et Cie S.C.A;1091965474534 PP.4522.PP ., Ihr Einkauf bei MediaMarkt GmbH;-71,24;Elektronik;Elektronik;training
 2023-06-11;REWE Markt GmbH;KARTENZAHLUNG 11.06 09:14 REWE SAGT DANKE 4675 KARTE 1234;-104,00;Lebensmittel;Lebensmittel;training
-2023-06-12;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 05/2023 KONTO ****4321;-394,29;Kreditkarte;Kreditkarte;training
+2023-06-12;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 05/2023 KONTO ****4321;-394,29;Kreditkarte;Kreditkarte;training
 2023-06-12;Bausparkasse Musterhaus;SPARRATE BSV 12345678 06/2023;-100,00;Bausparvertrag;Bausparvertrag;training
 2023-06-12;dm-drogerie markt;GIROCARD 12.06 14:55 DM FIL 1477 KARTE 1234;-21,53;Drogerie;Drogerie;training
 2023-06-13;Finanzamt Musterstadt;EINKOMMENSTEUER 2022 STNR 123/456/78901 ERSTATTUNG;472,86;Steuern & Abgaben;Steuern & Abgaben;training
@@ -599,7 +599,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-07-04;Bäckerei Müller & Söhne;GIROCARD 04.07 10:31 BAECKEREI MUELLER KARTE 1234;-13,88;Lebensmittel;Lebensmittel;training
 2023-07-04;PayPal Europe S.a.r.l. et Cie S.C.A;1055667406280 PP.2744.PP ., Ihr Einkauf bei Lieferando;-30,34;Lieferdienst;Lieferdienst;training
 2023-07-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-07-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.07.2023;-46,72;Versicherungen;Versicherungen;training
+2023-07-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.07.2023;-46,72;Versicherungen;Versicherungen;training
 2023-07-05;Lidl sagt Danke;KARTENZAHLUNG 05.07 16:57 LIDL FIL 0815 KARTE 1234;-19,76;Lebensmittel;Lebensmittel;training
 2023-07-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.07 13:46 TANKSTELLE SUPER E10 48,4L;-54,85;Tanken;Tanken;training
 2023-07-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 580774143461/07.2023 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
@@ -612,7 +612,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-07-07;PayPal Europe S.a.r.l. et Cie S.C.A;1098347150049 PP.9606.PP ., Ihr Einkauf bei Zalando GmbH;-40,67;Kleidung;Kleidung;training
 2023-07-07;Deutsche Bahn Fernverkehr AG;DB FAHRKARTE AUFTRAG TTBS37 BERLIN-LEIPZIG 07.07;-38,43;Reisen;Reisen;training
 2023-07-09;Lidl sagt Danke;KARTENZAHLUNG 09.07 17:32 LIDL FIL 1203 KARTE 1234;-20,00;Lebensmittel;Lebensmittel;training
-2023-07-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 06/2023 KONTO ****4321;-198,68;Kreditkarte;Kreditkarte;training
+2023-07-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 06/2023 KONTO ****4321;-198,68;Kreditkarte;Kreditkarte;training
 2023-07-10;Lidl sagt Danke;KARTENZAHLUNG 10.07 21:57 LIDL FIL 0815 KARTE 1234;-69,61;Lebensmittel;Lebensmittel;training
 2023-07-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 07/2023;-100,00;Bausparvertrag;Bausparvertrag;training
 2023-07-11;Bäckerei Müller & Söhne;GIROCARD 11.07 12:51 BAECKEREI MUELLER KARTE 1234;-13,61;Lebensmittel;Lebensmittel;training
@@ -662,7 +662,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-08-06;Bäckerei Müller & Söhne;GIROCARD 06.08 06:07 BAECKEREI MUELLER KARTE 1234;-7,47;Lebensmittel;Lebensmittel;training
 2023-08-06;dm-drogerie markt;GIROCARD 06.08 18:45 DM FIL 1477 KARTE 1234;-44,22;Drogerie;Drogerie;training
 2023-08-07;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-08-07;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.08.2023;-46,72;Versicherungen;Versicherungen;training
+2023-08-07;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.08.2023;-46,72;Versicherungen;Versicherungen;training
 2023-08-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 041264848469/08.2023 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-08-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 311309573999/08.2023 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-08-07;Netflix International B.V.;NETFLIX.COM MITGLIEDSCHAFT P3809691790;-12,99;Abos;Abos;training
@@ -677,7 +677,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-08-09;REWE Markt GmbH;RUECKZAHLUNG PFAND KARTE 1234 09.08 10:37;0,44;Lebensmittel;Lebensmittel;training
 2023-08-09;PayPal Europe S.a.r.l. et Cie S.C.A;1099995535397 PP.8105.PP ., Ihr Einkauf bei Lieferando GmbH;-19,09;Lieferdienst;Lieferdienst;training
 2023-08-09;PayPal Europe S.a.r.l. et Cie S.C.A;1086627041239 PP.0854.PP ., Ihr Einkauf bei Lieferando GmbH;-25,23;Lieferdienst;Lieferdienst;training
-2023-08-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 07/2023 KONTO ****4321;-561,01;Kreditkarte;Kreditkarte;training
+2023-08-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 07/2023 KONTO ****4321;-561,01;Kreditkarte;Kreditkarte;training
 2023-08-10;Shell Station Hauptstr. 12;KARTENZAHLUNG 10.08 12:13 TANKSTELLE SUPER E10 33,5L;-52,59;Tanken;Tanken;training
 2023-08-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 08/2023;-100,00;Bausparvertrag;Bausparvertrag;training
 2023-08-12;Lidl sagt Danke;KARTENZAHLUNG 12.08 09:11 LIDL FIL 0815 KARTE 1234;-51,93;Lebensmittel;Lebensmittel;training
@@ -731,7 +731,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-09-04;Bäckerei Müller & Söhne;GIROCARD 04.09 12:35 BAECKEREI MUELLER KARTE 1234;-2,74;Lebensmittel;Lebensmittel;training
 2023-09-04;PayPal Europe S.a.r.l. et Cie S.C.A;1052076111189 PP.6820.PP ., Ihr Einkauf bei Steam;-43,90;Blumen;Freizeit;training
 2023-09-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-09-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.09.2023;-46,72;Versicherungen;Versicherungen;training
+2023-09-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.09.2023;-46,72;Versicherungen;Versicherungen;training
 2023-09-05;REWE Markt GmbH;RUECKZAHLUNG PFAND KARTE 1234 05.09 11:11;2,71;Lebensmittel;Lebensmittel;training
 2023-09-05;Bäckerei Müller & Söhne;GIROCARD 05.09 12:10 BAECKEREI MUELLER KARTE 1234;-5,28;Lebensmittel;Lebensmittel;training
 2023-09-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 307593173885/09.2023 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
@@ -747,7 +747,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-09-09;Amazon Payments Europe S.C.A.;302-2236234-1345460 Amazon.de VYBR0YGWF5X7N30R;-88,67;Haushalt;Haushalt;training
 2023-09-10;REWE Markt GmbH;KARTENZAHLUNG 10.09 16:20 REWE SAGT DANKE 8711 KARTE 1234;-43,18;Lebensmittel;Lebensmittel;training
 2023-09-10;PayPal Europe S.a.r.l. et Cie S.C.A;1056660988867 PP.1892.PP ., Ihr Einkauf bei Thalia GmbH;-20,94;Blumen;Bücher;training
-2023-09-11;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 08/2023 KONTO ****4321;-554,58;Kreditkarte;Kreditkarte;training
+2023-09-11;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 08/2023 KONTO ****4321;-554,58;Kreditkarte;Kreditkarte;training
 2023-09-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 09/2023;-100,00;Bausparvertrag;Bausparvertrag;training
 2023-09-12;Lidl sagt Danke;KARTENZAHLUNG 12.09 13:07 LIDL FIL 1203 KARTE 1234;-33,96;Lebensmittel;Lebensmittel;training
 2023-09-12;Bäckerei Müller & Söhne;GIROCARD 12.09 07:01 BAECKEREI MUELLER KARTE 1234;-9,87;Lebensmittel;Lebensmittel;training
@@ -786,7 +786,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-10-03;dm-drogerie markt;GIROCARD 03.10 14:59 DM FIL 0932 KARTE 1234;-38,17;Drogerie;Drogerie;training
 2023-10-04;Bäckerei Müller & Söhne;GIROCARD 04.10 07:18 BAECKEREI MUELLER KARTE 1234;-6,00;Lebensmittel;Lebensmittel;training
 2023-10-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-10-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2023;-46,72;Versicherungen;Versicherungen;training
+2023-10-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2023;-46,72;Versicherungen;Versicherungen;training
 2023-10-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.10 12:50 TANKSTELLE SUPER E5 35,3L;-90,56;Tanken;Tanken;training
 2023-10-05;PayPal Europe S.a.r.l. et Cie S.C.A;1004185340258 PP.5331.PP ., Ihr Einkauf bei Zalando GmbH;-115,14;Kleidung;Kleidung;training
 2023-10-05;PayPal Europe S.a.r.l. et Cie S.C.A;1045811808198 PP.7774.PP . eBay;-61,55;Haushalt;Haushalt;training
@@ -797,7 +797,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-10-07;Lidl sagt Danke;KARTENZAHLUNG 07.10 10:22 LIDL FIL 1203 KARTE 1234;-26,83;Lebensmittel;Lebensmittel;training
 2023-10-07;Shell Station Hauptstr. 12;KARTENZAHLUNG 07.10 14:02 TANKSTELLE SUPER E10 50,5L;-83,87;Tanken;Tanken;training
 2023-10-09;Shell Station Hauptstr. 12;KARTENZAHLUNG 09.10 16:02 TANKSTELLE SHOP;-14,60;Lebensmittel;Lebensmittel;training
-2023-10-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 09/2023 KONTO ****4321;-685,42;Kreditkarte;Kreditkarte;training
+2023-10-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 09/2023 KONTO ****4321;-685,42;Kreditkarte;Kreditkarte;training
 2023-10-10;Shell Station Hauptstr. 12;KARTENZAHLUNG 10.10 20:16 TANKSTELLE SHOP;-16,91;Lebensmittel;Lebensmittel;training
 2023-10-10;PayPal Europe S.a.r.l. et Cie S.C.A;1051286204924 PP.0256.PP . Thalia;-11,38;Bücher;Bücher;training
 2023-10-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 10/2023;-100,00;Bausparvertrag;Bausparvertrag;training
@@ -849,7 +849,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-11-05;REWE Markt GmbH;KARTENZAHLUNG 05.11 10:22 REWE SAGT DANKE 4510 KARTE 1234;-40,60;Lebensmittel;Lebensmittel;training
 2023-11-05;Bäckerei Müller & Söhne;GIROCARD 05.11 06:06 BAECKEREI MUELLER KARTE 1234;-3,77;Lebensmittel;Lebensmittel;training
 2023-11-06;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-11-06;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.11.2023;-46,72;Versicherungen;Versicherungen;training
+2023-11-06;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.11.2023;-46,72;Versicherungen;Versicherungen;training
 2023-11-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 538251020364/11.2023 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2023-11-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 146549837081/11.2023 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-11-06;PayPal Europe S.a.r.l. et Cie S.C.A;1037893562648 PP.8404.PP . Lieferando;-38,17;Lieferdienst;Lieferdienst;training
@@ -858,7 +858,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-11-08;Amazon Payments Europe S.C.A.;302-4822729-1378349 Amazon.de UMXIRG1VQWSWS9YO;-22,20;Bücher;Bücher;training
 2023-11-09;REWE Markt GmbH;KARTENZAHLUNG 09.11 13:22 REWE SAGT DANKE 1362 KARTE 1234;-20,25;Lebensmittel;Lebensmittel;training
 2023-11-09;PayPal Europe S.a.r.l. et Cie S.C.A;1060233880951 PP.9689.PP . Zalando;-67,84;Kleidung;Kleidung;training
-2023-11-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 10/2023 KONTO ****4321;-440,26;Kreditkarte;Kreditkarte;training
+2023-11-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 10/2023 KONTO ****4321;-440,26;Kreditkarte;Kreditkarte;training
 2023-11-10;REWE Markt GmbH;KARTENZAHLUNG 10.11 20:51 REWE SAGT DANKE 2088 KARTE 1234;-106,68;Lebensmittel;Lebensmittel;training
 2023-11-10;Bäckerei Müller & Söhne;GIROCARD 10.11 08:59 BAECKEREI MUELLER KARTE 1234;-4,18;Lebensmittel;Lebensmittel;training
 2023-11-11;REWE Markt GmbH;RUECKZAHLUNG PFAND KARTE 1234 11.11 11:08;0,81;Lebensmittel;Lebensmittel;training
@@ -913,7 +913,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-12-04;Max Mustermann;Miete Garage Dezember Stellplatz 7;-60,00;Auto;Auto;training
 2023-12-04;PayPal Europe S.a.r.l. et Cie S.C.A;1019382304839 PP.7630.PP ., Ihr Einkauf bei Zalando GmbH;-33,35;Kleidung;Kleidung;training
 2023-12-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-105,00;Energie;Energie;training
-2023-12-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.12.2023;-46,72;Versicherungen;Versicherungen;training
+2023-12-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.12.2023;-46,72;Versicherungen;Versicherungen;training
 2023-12-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 128919410713/12.2023 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-12-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 579854135639/12.2023 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2023-12-06;REWE Markt GmbH;KARTENZAHLUNG 06.12 09:51 REWE SAGT DANKE 6218 KARTE 1234;-65,19;Lebensmittel;Lebensmittel;training
@@ -923,7 +923,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2023-12-10;REWE Markt GmbH;KARTENZAHLUNG 10.12 20:13 REWE SAGT DANKE 9447 KARTE 1234;-30,67;Lebensmittel;Lebensmittel;training
 2023-12-10;PayPal Europe S.a.r.l. et Cie S.C.A;1088596750732 PP.2224.PP . Lieferando;-32,33;Lieferdienst;Lieferdienst;training
 2023-12-10;PayPal Europe S.a.r.l. et Cie S.C.A;1082908528754 PP.9400.PP ., Ihr Einkauf bei Lieferando GmbH;-19,14;Lieferdienst;Lieferdienst;training
-2023-12-11;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 11/2023 KONTO ****4321;-439,79;Kreditkarte;Kreditkarte;training
+2023-12-11;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 11/2023 KONTO ****4321;-439,79;Kreditkarte;Kreditkarte;training
 2023-12-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 12/2023;-100,00;Bausparvertrag;Bausparvertrag;training
 2023-12-11;REWE Markt GmbH;RUECKZAHLUNG PFAND KARTE 1234 11.12 14:20;4,56;Lebensmittel;Lebensmittel;training
 2023-12-11;Eigenes Tagesgeld;UMBUCHUNG AUF TAGESGELD DE00000000001234567890;-500,00;Tagesgeld;Tagesgeld;training
@@ -964,7 +964,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-01-03;Eigenes Tagesgeld;UMBUCHUNG AUF TAGESGELD DE00000000001234567890;-500,00;Tagesgeld;Tagesgeld;training
 2024-01-04;dm-drogerie markt;GIROCARD 04.01 07:58 DM FIL 0932 KARTE 1234;-23,71;Drogerie;Drogerie;training
 2024-01-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-01-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.01.2024;-46,72;Versicherungen;Versicherungen;training
+2024-01-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.01.2024;-46,72;Versicherungen;Versicherungen;training
 2024-01-05;EDEKA Neukauf Sommer;GIROCARD 05.01 15:15 TERMINAL 66128617 KARTE 1234;-58,11;Lebensmittel;Lebensmittel;training
 2024-01-05;EDEKA Neukauf Sommer;GIROCARD 05.01 07:41 TERMINAL 66120671 KARTE 1234;-29,90;Lebensmittel;Lebensmittel;training
 2024-01-05;PayPal Europe S.a.r.l. et Cie S.C.A;1011313396616 PP.1464.PP . MediaMarkt;-243,28;Elektronik;Elektronik;training
@@ -976,7 +976,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-01-08;Shell Station Hauptstr. 12;KARTENZAHLUNG 08.01 20:34 TANKSTELLE SUPER E10 54,2L;-59,80;Tanken;Tanken;training
 2024-01-08;PayPal Europe S.a.r.l. et Cie S.C.A;1035461283460 PP.5959.PP ., Ihr Einkauf bei Thalia;-12,21;Bücher;Bücher;training
 2024-01-09;Shell Station Hauptstr. 12;KARTENZAHLUNG 09.01 09:29 TANKSTELLE SUPER E10 43,2L;-71,09;Tanken;Tanken;training
-2024-01-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 12/2023 KONTO ****4321;-206,45;Kreditkarte;Kreditkarte;training
+2024-01-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 12/2023 KONTO ****4321;-206,45;Kreditkarte;Kreditkarte;training
 2024-01-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 01/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-01-11;Anna Beispiel;Anteil Geschenk Oma;-44,78;Privat;Privat;training
 2024-01-12;PayPal Europe S.a.r.l. et Cie S.C.A;1069446594729 PP.7957.PP ., Ihr Einkauf bei Lieferando;-35,25;Lieferdienst;Lieferdienst;training
@@ -987,7 +987,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-01-14;Bäckerei Müller & Söhne;GIROCARD 14.01 12:28 BAECKEREI MUELLER KARTE 1234;-12,32;Lebensmittel;Lebensmittel;training
 2024-01-14;Shell Station Hauptstr. 12;KARTENZAHLUNG 14.01 20:00 TANKSTELLE SUPER E10 37,0L;-90,60;Tanken;Tanken;training
 2024-01-14;Amazon Payments Europe S.C.A.;305-3283537-3951297 Amazon.de CZWVK8Q0EMJ922PG;-89,55;Drogerie;Drogerie;training
-2024-01-15;Allianz Versicherungs-AG;LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG 2024;-118,90;Versicherungen;Versicherungen;training
+2024-01-15;Musterversicherung AG;LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG 2024;-118,90;Versicherungen;Versicherungen;training
 2024-01-15;Rundfunk ARD ZDF DRadio;BEITRAGSNR 123 456 789 3 MONATE 01-03/2024;-55,08;Rundfunk;Rundfunk;training
 2024-01-15;REWE Markt GmbH;KARTENZAHLUNG 15.01 09:21 REWE SAGT DANKE 9172 KARTE 1234;-116,00;Lebensmittel;Lebensmittel;training
 2024-01-16;REWE Markt GmbH;KARTENZAHLUNG 16.01 18:19 REWE SAGT DANKE 5431 KARTE 1234;-19,49;Lebensmittel;Lebensmittel;training
@@ -1026,7 +1026,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-02-03;Shell Station Hauptstr. 12;KARTENZAHLUNG 03.02 10:59 TANKSTELLE SUPER E10 53,8L;-70,31;Tanken;Tanken;training
 2024-02-04;REWE Markt GmbH;KARTENZAHLUNG 04.02 09:01 REWE SAGT DANKE 2820 KARTE 1234;-117,14;Lebensmittel;Lebensmittel;training
 2024-02-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-02-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.02.2024;-46,72;Versicherungen;Versicherungen;training
+2024-02-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.02.2024;-46,72;Versicherungen;Versicherungen;training
 2024-02-05;Max Mustermann;Miete Garage Februar Stellplatz 7;-60,00;Auto;Auto;training
 2024-02-05;PayPal Europe S.a.r.l. et Cie S.C.A;1040510201158 PP.8942.PP ., Ihr Einkauf bei Steam GmbH;-34,96;Freizeit;Freizeit;training
 2024-02-05;Amazon Payments Europe S.C.A.;302-4000239-2961601 Amazon.de IUA6ZXVAH1KDGH92;-13,20;Haushalt;Haushalt;training
@@ -1039,7 +1039,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-02-09;PayPal Europe S.a.r.l. et Cie S.C.A;1098991317388 PP.6614.PP . Thalia;-16,39;Bücher;Bücher;training
 2024-02-11;REWE Markt GmbH;KARTENZAHLUNG 11.02 19:12 REWE SAGT DANKE 2873 KARTE 1234;-9,96;Lebensmittel;Lebensmittel;training
 2024-02-11;Amazon Payments Europe S.C.A.;305-8020819-9593846 Amazon.de MCHBHG986BNJ424D;-58,01;Elektronik;Elektronik;training
-2024-02-12;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 01/2024 KONTO ****4321;-222,56;Kreditkarte;Kreditkarte;training
+2024-02-12;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 01/2024 KONTO ****4321;-222,56;Kreditkarte;Kreditkarte;training
 2024-02-12;Bausparkasse Musterhaus;SPARRATE BSV 12345678 02/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-02-12;dm-drogerie markt;GIROCARD 12.02 19:15 DM FIL 1477 KARTE 1234;-42,33;Drogerie;Drogerie;training
 2024-02-12;dm-drogerie markt;GIROCARD 12.02 15:46 DM FIL 1477 KARTE 1234;-13,14;Drogerie;Drogerie;training
@@ -1084,7 +1084,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-03-04;REWE Markt GmbH;KARTENZAHLUNG 04.03 18:18 REWE SAGT DANKE 2792 KARTE 1234;-33,10;Lebensmittel;Lebensmittel;training
 2024-03-04;Shell Station Hauptstr. 12;KARTENZAHLUNG 04.03 16:48 TANKSTELLE SUPER E5 45,1L;-52,01;Tanken;Tanken;training
 2024-03-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-03-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.03.2024;-46,72;Versicherungen;Versicherungen;training
+2024-03-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.03.2024;-46,72;Versicherungen;Versicherungen;training
 2024-03-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 340002870292/03.2024 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-03-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 036835281273/03.2024 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-03-06;IKEA Deutschland GmbH & Co. KG;IKEA BEISPIELSTADT KARTE 1234 06.03 18:09;-92,59;Haushalt;Haushalt;training
@@ -1092,7 +1092,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-03-07;Spotify AB;Spotify Premium Family PWGW8YA8E3;-17,99;Abos;Abos;training
 2024-03-07;Lidl sagt Danke;KARTENZAHLUNG 07.03 17:03 LIDL FIL 1203 KARTE 1234;-43,01;Lebensmittel;Lebensmittel;training
 2024-03-08;Bäckerei Müller & Söhne;GIROCARD 08.03 08:51 BAECKEREI MUELLER KARTE 1234;-3,79;Lebensmittel;Lebensmittel;training
-2024-03-11;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 02/2024 KONTO ****4321;-472,54;Kreditkarte;Kreditkarte;training
+2024-03-11;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 02/2024 KONTO ****4321;-472,54;Kreditkarte;Kreditkarte;training
 2024-03-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 03/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-03-11;Bäckerei Müller & Söhne;GIROCARD 11.03 11:31 BAECKEREI MUELLER KARTE 1234;-14,68;Lebensmittel;Lebensmittel;training
 2024-03-11;dm-drogerie markt;GIROCARD 11.03 14:50 DM FIL 0932 KARTE 1234;-19,76;Drogerie;Drogerie;training
@@ -1143,7 +1143,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-04-03;Shell Station Hauptstr. 12;KARTENZAHLUNG 03.04 12:37 TANKSTELLE SHOP;-9,37;Lebensmittel;Lebensmittel;training
 2024-04-04;REWE Markt GmbH;KARTENZAHLUNG 04.04 18:00 REWE SAGT DANKE 8988 KARTE 1234;-62,50;Lebensmittel;Lebensmittel;training
 2024-04-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-04-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.04.2024;-46,72;Versicherungen;Versicherungen;training
+2024-04-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.04.2024;-46,72;Versicherungen;Versicherungen;training
 2024-04-05;Bäckerei Müller & Söhne;GIROCARD 05.04 10:01 BAECKEREI MUELLER KARTE 1234;-10,06;Lebensmittel;Lebensmittel;training
 2024-04-05;dm-drogerie markt;GIROCARD 05.04 21:33 DM FIL 1477 KARTE 1234;-11,83;Drogerie;Drogerie;training
 2024-04-05;IKEA Deutschland GmbH & Co. KG;IKEA BEISPIELSTADT KARTE 1234 05.04 12:02;-394,04;Haushalt;Haushalt;training
@@ -1156,7 +1156,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-04-08;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 660388877262/04.2024 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-04-08;EDEKA Neukauf Sommer;GIROCARD 08.04 20:43 TERMINAL 66120831 KARTE 1234;-70,62;Lebensmittel;Lebensmittel;training
 2024-04-08;Lidl sagt Danke;KARTENZAHLUNG 08.04 15:44 LIDL FIL 1203 KARTE 1234;-40,68;Lebensmittel;Lebensmittel;training
-2024-04-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 03/2024 KONTO ****4321;-438,71;Kreditkarte;Kreditkarte;training
+2024-04-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 03/2024 KONTO ****4321;-438,71;Kreditkarte;Kreditkarte;training
 2024-04-10;dm-drogerie markt;GIROCARD 10.04 14:20 DM FIL 0932 KARTE 1234;-34,76;Drogerie;Drogerie;training
 2024-04-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 04/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-04-11;EDEKA Neukauf Sommer;GIROCARD 11.04 12:57 TERMINAL 66128283 KARTE 1234;-79,45;Lebensmittel;Lebensmittel;training
@@ -1197,7 +1197,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-05-04;PayPal Europe S.a.r.l. et Cie S.C.A;1003989728050 PP.2072.PP . Lieferando;-29,25;Lieferdienst;Lieferdienst;training
 2024-05-04;PayPal Europe S.a.r.l. et Cie S.C.A;1066184725255 PP.8096.PP ., Ihr Einkauf bei eBay GmbH;-57,75;Haushalt;Haushalt;training
 2024-05-06;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-05-06;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.05.2024;-46,72;Versicherungen;Versicherungen;training
+2024-05-06;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.05.2024;-46,72;Versicherungen;Versicherungen;training
 2024-05-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 202926467940/05.2024 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-05-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 041076971109/05.2024 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-05-06;Shell Station Hauptstr. 12;KARTENZAHLUNG 06.05 08:33 TANKSTELLE SHOP;-17,19;Lebensmittel;Lebensmittel;training
@@ -1209,7 +1209,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-05-09;REWE Markt GmbH;KARTENZAHLUNG 09.05 11:07 REWE SAGT DANKE 5364 KARTE 1234;-83,99;Lebensmittel;Lebensmittel;training
 2024-05-09;Amazon Payments Europe S.C.A.;028-4741921-8660562 Amazon.de QM2HGD47FFHA5DMI;-53,01;Gehalt;Elektronik;training
 2024-05-09;Amazon Payments Europe S.C.A.;ERSTATTUNG 305-4532774-0391583 Amazon.de RUECKSENDUNG;12,74;Haushalt;Haushalt;training
-2024-05-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 04/2024 KONTO ****4321;-467,55;Kreditkarte;Kreditkarte;training
+2024-05-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 04/2024 KONTO ****4321;-467,55;Kreditkarte;Kreditkarte;training
 2024-05-11;Lidl sagt Danke;KARTENZAHLUNG 11.05 20:29 LIDL FIL 0815 KARTE 1234;-45,05;Lebensmittel;Lebensmittel;training
 2024-05-12;Bäckerei Müller & Söhne;GIROCARD 12.05 08:16 BAECKEREI MUELLER KARTE 1234;-9,46;Lebensmittel;Lebensmittel;training
 2024-05-13;Bausparkasse Musterhaus;SPARRATE BSV 12345678 05/2024;-100,00;Bausparvertrag;Bausparvertrag;training
@@ -1254,7 +1254,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-06-03;Lidl sagt Danke;KARTENZAHLUNG 03.06 12:12 LIDL FIL 0815 KARTE 1234;-46,74;Lebensmittel;Lebensmittel;training
 2024-06-03;Amazon Payments Europe S.C.A.;ERSTATTUNG 028-2292819-7334119 Amazon.de RUECKSENDUNG;52,16;Haushalt;Haushalt;training
 2024-06-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-06-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.06.2024;-46,72;Versicherungen;Versicherungen;training
+2024-06-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.06.2024;-46,72;Versicherungen;Versicherungen;training
 2024-06-05;Bäckerei Müller & Söhne;GIROCARD 05.06 09:01 BAECKEREI MUELLER KARTE 1234;-9,40;Lebensmittel;Lebensmittel;training
 2024-06-05;PayPal Europe S.a.r.l. et Cie S.C.A;1034791248002 PP.8582.PP ., Ihr Einkauf bei Lieferando GmbH;-35,53;Lieferdienst;Lieferdienst;training
 2024-06-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 908266790891/06.2024 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
@@ -1265,7 +1265,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-06-08;EDEKA Neukauf Sommer;GIROCARD 08.06 21:53 TERMINAL 66124498 KARTE 1234;-55,70;Lebensmittel;Lebensmittel;training
 2024-06-08;Lidl sagt Danke;KARTENZAHLUNG 08.06 21:09 LIDL FIL 0815 KARTE 1234;-9,30;Lebensmittel;Lebensmittel;training
 2024-06-08;IKEA Deutschland GmbH & Co. KG;IKEA BEISPIELSTADT KARTE 1234 08.06 19:37;-250,90;Haushalt;Haushalt;training
-2024-06-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 05/2024 KONTO ****4321;-407,30;Kreditkarte;Kreditkarte;training
+2024-06-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 05/2024 KONTO ****4321;-407,30;Kreditkarte;Kreditkarte;training
 2024-06-10;Shell Station Hauptstr. 12;KARTENZAHLUNG 10.06 13:04 TANKSTELLE SUPER E10 30,5L;-80,76;Tanken;Tanken;training
 2024-06-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 06/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-06-11;dm-drogerie markt;GIROCARD 11.06 08:11 DM FIL 0932 KARTE 1234;-44,45;Drogerie;Drogerie;training
@@ -1313,7 +1313,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-07-04;Lidl sagt Danke;KARTENZAHLUNG 04.07 21:37 LIDL FIL 1203 KARTE 1234;-14,10;Gehalt;Lebensmittel;training
 2024-07-04;PayPal Europe S.a.r.l. et Cie S.C.A;1071932907958 PP.1941.PP ., Ihr Einkauf bei eBay;-37,00;Haushalt;Haushalt;training
 2024-07-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-07-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.07.2024;-46,72;Versicherungen;Versicherungen;training
+2024-07-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.07.2024;-46,72;Versicherungen;Versicherungen;training
 2024-07-05;Bäckerei Müller & Söhne;GIROCARD 05.07 07:59 BAECKEREI MUELLER KARTE 1234;-11,51;Lebensmittel;Lebensmittel;training
 2024-07-06;REWE Markt GmbH;KARTENZAHLUNG 06.07 13:06 REWE SAGT DANKE 2219 KARTE 1234;-80,89;Lebensmittel;Lebensmittel;training
 2024-07-06;REWE Markt GmbH;KARTENZAHLUNG 06.07 11:01 REWE SAGT DANKE 0918 KARTE 1234;-57,60;Lebensmittel;Lebensmittel;training
@@ -1326,7 +1326,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-07-08;PayPal Europe S.a.r.l. et Cie S.C.A;1094861369436 PP.3958.PP ., Ihr Einkauf bei Lieferando;-33,58;Lieferdienst;Lieferdienst;training
 2024-07-09;EDEKA Neukauf Sommer;GIROCARD 09.07 17:04 TERMINAL 66122077 KARTE 1234;-37,17;Lebensmittel;Lebensmittel;training
 2024-07-09;dm-drogerie markt;GIROCARD 09.07 18:48 DM FIL 1477 KARTE 1234;-30,79;Drogerie;Drogerie;training
-2024-07-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 06/2024 KONTO ****4321;-372,59;Kreditkarte;Kreditkarte;training
+2024-07-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 06/2024 KONTO ****4321;-372,59;Kreditkarte;Kreditkarte;training
 2024-07-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 07/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-07-11;REWE Markt GmbH;KARTENZAHLUNG 11.07 09:13 REWE SAGT DANKE 7718 KARTE 1234;-88,51;Lebensmittel;Lebensmittel;training
 2024-07-11;Lidl sagt Danke;KARTENZAHLUNG 11.07 07:22 LIDL FIL 0815 KARTE 1234;-25,52;Lebensmittel;Lebensmittel;training
@@ -1376,7 +1376,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-08-03;Amazon Payments Europe S.C.A.;028-7194554-7689262 Amazon.de MJRVZACUUJL7ARH0;-34,51;Bücher;Bücher;training
 2024-08-04;Bäckerei Müller & Söhne;GIROCARD 04.08 09:59 BAECKEREI MUELLER KARTE 1234;-14,18;Lebensmittel;Lebensmittel;training
 2024-08-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-08-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.08.2024;-46,72;Versicherungen;Versicherungen;training
+2024-08-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.08.2024;-46,72;Versicherungen;Versicherungen;training
 2024-08-05;Max Mustermann;Miete Garage August Stellplatz 7;-60,00;Auto;Auto;training
 2024-08-05;REWE Markt GmbH;KARTENZAHLUNG 05.08 10:15 REWE SAGT DANKE 1014 KARTE 1234;-117,79;Lebensmittel;Lebensmittel;training
 2024-08-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 319846646442/08.2024 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
@@ -1394,7 +1394,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-08-10;Amazon Payments Europe S.C.A.;302-2330651-2099108 Amazon.de TLK9W2HR1X0EXGCE;-50,19;Haushalt;Haushalt;training
 2024-08-11;EDEKA Neukauf Sommer;GIROCARD 11.08 14:37 TERMINAL 66125550 KARTE 1234;-24,49;Lebensmittel;Lebensmittel;training
 2024-08-11;Anna Beispiel;Kino und Essen;-22,53;Privat;Privat;training
-2024-08-12;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 07/2024 KONTO ****4321;-548,12;Kreditkarte;Kreditkarte;training
+2024-08-12;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 07/2024 KONTO ****4321;-548,12;Kreditkarte;Kreditkarte;training
 2024-08-12;Bausparkasse Musterhaus;SPARRATE BSV 12345678 08/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-08-14;Shell Station Hauptstr. 12;KARTENZAHLUNG 14.08 10:04 TANKSTELLE SUPER E10 30,1L;-66,68;Tanken;Tanken;training
 2024-08-14;PayPal Europe S.a.r.l. et Cie S.C.A;1017582907432 PP.4669.PP . Thalia;-12,73;Bücher;Bücher;training
@@ -1440,7 +1440,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-09-04;PayPal Europe S.a.r.l. et Cie S.C.A;1025875990064 PP.0987.PP . Lieferando;-38,92;Lieferdienst;Lieferdienst;training
 2024-09-04;PayPal Europe S.a.r.l. et Cie S.C.A;1009833243859 PP.7716.PP . Lieferando;-25,61;Lieferdienst;Lieferdienst;training
 2024-09-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-09-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.09.2024;-46,72;Versicherungen;Versicherungen;training
+2024-09-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.09.2024;-46,72;Versicherungen;Versicherungen;training
 2024-09-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 361110064342/09.2024 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-09-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 591501874351/09.2024 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-09-06;EDEKA Neukauf Sommer;GIROCARD 06.09 17:11 TERMINAL 66120434 KARTE 1234;-77,40;Lebensmittel;Lebensmittel;training
@@ -1450,7 +1450,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-09-07;Zahnarztpraxis Dr. Muster;RECHNUNG R-2024-0403 PATIENT 4711 FUELLUNG;-177,21;Gesundheit;Gesundheit;training
 2024-09-08;Bäckerei Müller & Söhne;GIROCARD 08.09 06:19 BAECKEREI MUELLER KARTE 1234;-15,52;Lebensmittel;Lebensmittel;training
 2024-09-08;IKEA Deutschland GmbH & Co. KG;IKEA BEISPIELSTADT KARTE 1234 08.09 11:54;-258,02;Haushalt;Haushalt;training
-2024-09-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 08/2024 KONTO ****4321;-529,04;Kreditkarte;Kreditkarte;training
+2024-09-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 08/2024 KONTO ****4321;-529,04;Kreditkarte;Kreditkarte;training
 2024-09-10;REWE Markt GmbH;KARTENZAHLUNG 10.09 15:50 REWE SAGT DANKE 3723 KARTE 1234;-40,79;Lebensmittel;Lebensmittel;training
 2024-09-10;Shell Station Hauptstr. 12;KARTENZAHLUNG 10.09 10:33 TANKSTELLE SUPER E10 51,7L;-62,25;Tanken;Tanken;training
 2024-09-10;PayPal Europe S.a.r.l. et Cie S.C.A;1082906570261 PP.6162.PP ., Ihr Einkauf bei eBay GmbH;-46,92;Haushalt;Haushalt;training
@@ -1511,7 +1511,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-10-04;Shell Station Hauptstr. 12;KARTENZAHLUNG 04.10 12:23 TANKSTELLE SUPER E10 45,7L;-51,88;Tanken;Tanken;training
 2024-10-06;Lidl sagt Danke;KARTENZAHLUNG 06.10 09:36 LIDL FIL 1203 KARTE 1234;-30,32;Lebensmittel;Lebensmittel;training
 2024-10-07;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-10-07;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2024;-46,72;Versicherungen;Versicherungen;training
+2024-10-07;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2024;-46,72;Versicherungen;Versicherungen;training
 2024-10-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 807901189167/10.2024 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2024-10-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 292672063801/10.2024 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-10-07;Netflix International B.V.;NETFLIX.COM MITGLIEDSCHAFT P3081693943;-12,99;Abos;Abos;training
@@ -1520,7 +1520,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-10-08;Lidl sagt Danke;KARTENZAHLUNG 08.10 12:22 LIDL FIL 0815 KARTE 1234;-19,69;Lebensmittel;Lebensmittel;training
 2024-10-08;Bäckerei Müller & Söhne;GIROCARD 08.10 08:04 BAECKEREI MUELLER KARTE 1234;-4,43;Lebensmittel;Lebensmittel;training
 2024-10-09;REWE Markt GmbH;KARTENZAHLUNG 09.10 21:06 REWE SAGT DANKE 4790 KARTE 1234;-97,91;Lebensmittel;Lebensmittel;training
-2024-10-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 09/2024 KONTO ****4321;-365,17;Kreditkarte;Kreditkarte;training
+2024-10-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 09/2024 KONTO ****4321;-365,17;Kreditkarte;Kreditkarte;training
 2024-10-10;Bäckerei Müller & Söhne;GIROCARD 10.10 08:00 BAECKEREI MUELLER KARTE 1234;-12,55;Lebensmittel;Lebensmittel;training
 2024-10-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 10/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-10-11;REWE Markt GmbH;KARTENZAHLUNG 11.10 10:26 REWE SAGT DANKE 1484 KARTE 1234;-111,50;Lebensmittel;Lebensmittel;training
@@ -1563,7 +1563,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-11-04;Shell Station Hauptstr. 12;KARTENZAHLUNG 04.11 15:37 TANKSTELLE SUPER E10 50,4L;-68,05;Tanken;Tanken;training
 2024-11-04;Amazon Payments Europe S.C.A.;305-1494176-2188000 Amazon.de VI29FFIOLAO1TKT4;-84,65;Bücher;Bücher;training
 2024-11-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-11-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.11.2024;-46,72;Versicherungen;Versicherungen;training
+2024-11-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.11.2024;-46,72;Versicherungen;Versicherungen;training
 2024-11-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.11 16:34 TANKSTELLE SUPER E10 34,2L;-94,40;Tanken;Tanken;training
 2024-11-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 224753559074/11.2024 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2024-11-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 764614633908/11.2024 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
@@ -1580,7 +1580,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-11-10;REWE Markt GmbH;KARTENZAHLUNG 10.11 10:17 REWE SAGT DANKE 7347 KARTE 1234;-8,08;Lebensmittel;Lebensmittel;training
 2024-11-10;Bäckerei Müller & Söhne;GIROCARD 10.11 07:11 BAECKEREI MUELLER KARTE 1234;-11,65;Lebensmittel;Lebensmittel;training
 2024-11-10;Eigenes Tagesgeld;UMBUCHUNG AUF TAGESGELD DE00000000001234567890;-500,00;Tagesgeld;Tagesgeld;training
-2024-11-11;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 10/2024 KONTO ****4321;-613,03;Kreditkarte;Kreditkarte;training
+2024-11-11;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 10/2024 KONTO ****4321;-613,03;Kreditkarte;Kreditkarte;training
 2024-11-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 11/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-11-12;REWE Markt GmbH;KARTENZAHLUNG 12.11 07:05 REWE SAGT DANKE 0932 KARTE 1234;-106,18;Lebensmittel;Lebensmittel;training
 2024-11-12;Bäckerei Müller & Söhne;GIROCARD 12.11 08:42 BAECKEREI MUELLER KARTE 1234;-3,49;Lebensmittel;Lebensmittel;training
@@ -1630,7 +1630,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-12-03;EDEKA Neukauf Sommer;GIROCARD 03.12 20:29 TERMINAL 66128513 KARTE 1234;-8,65;Auto;Lebensmittel;training
 2024-12-03;Lidl sagt Danke;KARTENZAHLUNG 03.12 14:13 LIDL FIL 0815 KARTE 1234;-15,85;Lebensmittel;Lebensmittel;training
 2024-12-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-124,00;Energie;Energie;training
-2024-12-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.12.2024;-46,72;Versicherungen;Versicherungen;training
+2024-12-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.12.2024;-46,72;Versicherungen;Versicherungen;training
 2024-12-05;PayPal Europe S.a.r.l. et Cie S.C.A;1011397790182 PP.8355.PP ., Ihr Einkauf bei Lieferando;-32,29;Lieferdienst;Lieferdienst;training
 2024-12-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 909936135806/12.2024 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2024-12-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 170556618056/12.2024 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
@@ -1646,7 +1646,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2024-12-09;EDEKA Neukauf Sommer;GIROCARD 09.12 16:43 TERMINAL 66124564 KARTE 1234;-24,45;Lebensmittel;Lebensmittel;training
 2024-12-09;Bäckerei Müller & Söhne;GIROCARD 09.12 08:07 BAECKEREI MUELLER KARTE 1234;-7,31;Lebensmittel;Lebensmittel;training
 2024-12-09;Deutsche Bahn Fernverkehr AG;DB FAHRKARTE AUFTRAG IZ87LW BERLIN-KOELN 09.12;-84,70;Reisen;Reisen;training
-2024-12-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 11/2024 KONTO ****4321;-534,98;Kreditkarte;Kreditkarte;training
+2024-12-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 11/2024 KONTO ****4321;-534,98;Kreditkarte;Kreditkarte;training
 2024-12-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 12/2024;-100,00;Bausparvertrag;Bausparvertrag;training
 2024-12-11;dm-drogerie markt;GIROCARD 11.12 07:03 DM FIL 0932 KARTE 1234;-3,23;Drogerie;Drogerie;training
 2024-12-11;Amazon Payments Europe S.C.A.;ERSTATTUNG 305-7403626-5408535 Amazon.de RUECKSENDUNG;17,69;Drogerie;Drogerie;training
@@ -1696,7 +1696,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-01-05;IKEA Deutschland GmbH & Co. KG;IKEA BEISPIELSTADT KARTE 1234 05.01 12:35;-291,95;Haushalt;Haushalt;training
 2025-01-05;Zahnarztpraxis Dr. Muster;RECHNUNG R-2025-9973 PATIENT 4711 PZR;-167,59;Gesundheit;Gesundheit;training
 2025-01-06;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-01-06;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.01.2025;-46,72;Kleidung;Versicherungen;training
+2025-01-06;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.01.2025;-46,72;Kleidung;Versicherungen;training
 2025-01-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 135727467100/01.2025 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2025-01-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 897616894795/01.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-01-06;Lidl sagt Danke;KARTENZAHLUNG 06.01 14:00 LIDL FIL 1203 KARTE 1234;-8,45;Lebensmittel;Lebensmittel;training
@@ -1710,7 +1710,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-01-09;dm-drogerie markt;GIROCARD 09.01 10:32 DM FIL 1477 KARTE 1234;-6,20;Drogerie;Drogerie;training
 2025-01-09;PayPal Europe S.a.r.l. et Cie S.C.A;1065698336944 PP.2741.PP ., Ihr Einkauf bei Lieferando GmbH;-27,65;Lieferdienst;Lieferdienst;training
 2025-01-09;Eigenes Tagesgeld;UMBUCHUNG AUF TAGESGELD DE00000000001234567890;-200,00;Tagesgeld;Tagesgeld;training
-2025-01-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 12/2024 KONTO ****4321;-428,58;Kreditkarte;Kreditkarte;training
+2025-01-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 12/2024 KONTO ****4321;-428,58;Kreditkarte;Kreditkarte;training
 2025-01-10;Bäckerei Müller & Söhne;GIROCARD 10.01 09:45 BAECKEREI MUELLER KARTE 1234;-12,45;Lebensmittel;Lebensmittel;training
 2025-01-12;REWE Markt GmbH;KARTENZAHLUNG 12.01 15:18 REWE SAGT DANKE 3405 KARTE 1234;-53,16;Lebensmittel;Lebensmittel;training
 2025-01-12;Shell Station Hauptstr. 12;KARTENZAHLUNG 12.01 10:24 TANKSTELLE SHOP;-2,81;Lebensmittel;Lebensmittel;training
@@ -1718,7 +1718,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-01-13;Bäckerei Müller & Söhne;GIROCARD 13.01 06:29 BAECKEREI MUELLER KARTE 1234;-14,46;Lebensmittel;Lebensmittel;training
 2025-01-14;Rundfunk ARD ZDF DRadio;BEITRAGSNR 123 456 789 3 MONATE 01-03/2025;-55,08;Rundfunk;Rundfunk;training
 2025-01-14;PayPal Europe S.a.r.l. et Cie S.C.A;1014745102910 PP.9703.PP ., Ihr Einkauf bei Lieferando;-32,36;Lieferdienst;Lieferdienst;training
-2025-01-15;Allianz Versicherungs-AG;LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG 2025;-118,90;Versicherungen;Versicherungen;training
+2025-01-15;Musterversicherung AG;LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG 2025;-118,90;Versicherungen;Versicherungen;training
 2025-01-15;REWE Markt GmbH;KARTENZAHLUNG 15.01 18:42 REWE SAGT DANKE 8111 KARTE 1234;-48,95;Lebensmittel;Lebensmittel;training
 2025-01-15;Lidl sagt Danke;KARTENZAHLUNG 15.01 13:43 LIDL FIL 1203 KARTE 1234;-20,25;Lebensmittel;Lebensmittel;training
 2025-01-15;Lidl sagt Danke;KARTENZAHLUNG 15.01 13:40 LIDL FIL 0815 KARTE 1234;-57,03;Lebensmittel;Lebensmittel;training
@@ -1758,7 +1758,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-02-04;Lidl sagt Danke;KARTENZAHLUNG 04.02 14:16 LIDL FIL 0815 KARTE 1234;-36,59;Lebensmittel;Lebensmittel;training
 2025-02-04;Bäckerei Müller & Söhne;GIROCARD 04.02 10:32 BAECKEREI MUELLER KARTE 1234;-8,52;Lebensmittel;Lebensmittel;training
 2025-02-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-02-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.02.2025;-46,72;Versicherungen;Versicherungen;training
+2025-02-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.02.2025;-46,72;Versicherungen;Versicherungen;training
 2025-02-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 054969697980/02.2025 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-02-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 149446984546/02.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-02-06;Lidl sagt Danke;KARTENZAHLUNG 06.02 19:05 LIDL FIL 1203 KARTE 1234;-67,10;Lebensmittel;Lebensmittel;training
@@ -1769,7 +1769,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-02-07;Spotify AB;Spotify Premium Family P41SVWWM1U;-17,99;Abos;Abos;training
 2025-02-07;Bäckerei Müller & Söhne;GIROCARD 07.02 07:13 BAECKEREI MUELLER KARTE 1234;-15,93;Lebensmittel;Lebensmittel;training
 2025-02-07;PayPal Europe S.a.r.l. et Cie S.C.A;1056615449900 PP.5384.PP . Steam;-31,95;Freizeit;Freizeit;training
-2025-02-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 01/2025 KONTO ****4321;-183,34;Kreditkarte;Kreditkarte;training
+2025-02-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 01/2025 KONTO ****4321;-183,34;Kreditkarte;Kreditkarte;training
 2025-02-10;REWE Markt GmbH;KARTENZAHLUNG 10.02 10:12 REWE SAGT DANKE 7536 KARTE 1234;-74,10;Lebensmittel;Lebensmittel;training
 2025-02-10;EDEKA Neukauf Sommer;GIROCARD 10.02 07:59 TERMINAL 66127354 KARTE 1234;-26,48;Kindergeld;Lebensmittel;training
 2025-02-10;Lidl sagt Danke;KARTENZAHLUNG 10.02 19:38 LIDL FIL 0815 KARTE 1234;-59,19;Lebensmittel;Lebensmittel;training
@@ -1816,7 +1816,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-03-03;dm-drogerie markt;GIROCARD 03.03 18:56 DM FIL 0932 KARTE 1234;-15,03;Drogerie;Drogerie;training
 2025-03-04;Lidl sagt Danke;KARTENZAHLUNG 04.03 09:59 LIDL FIL 0815 KARTE 1234;-23,43;Lebensmittel;Lebensmittel;training
 2025-03-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Elektronik;Energie;training
-2025-03-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.03.2025;-46,72;Versicherungen;Versicherungen;training
+2025-03-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.03.2025;-46,72;Versicherungen;Versicherungen;training
 2025-03-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 668081590024/03.2025 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2025-03-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 083307949880/03.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-03-06;REWE Markt GmbH;KARTENZAHLUNG 06.03 07:43 REWE SAGT DANKE 0635 KARTE 1234;-74,32;Lebensmittel;Lebensmittel;training
@@ -1827,7 +1827,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-03-09;REWE Markt GmbH;KARTENZAHLUNG 09.03 10:46 REWE SAGT DANKE 1162 KARTE 1234;-19,57;Lebensmittel;Lebensmittel;training
 2025-03-09;EDEKA Neukauf Sommer;GIROCARD 09.03 14:40 TERMINAL 66123516 KARTE 1234;-55,85;Lebensmittel;Lebensmittel;training
 2025-03-09;EDEKA Neukauf Sommer;GIROCARD 09.03 18:37 TERMINAL 66128687 KARTE 1234;-58,94;Lebensmittel;Lebensmittel;training
-2025-03-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 02/2025 KONTO ****4321;-699,26;Kreditkarte;Kreditkarte;training
+2025-03-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 02/2025 KONTO ****4321;-699,26;Kreditkarte;Kreditkarte;training
 2025-03-10;EDEKA Neukauf Sommer;GIROCARD 10.03 14:45 TERMINAL 66129738 KARTE 1234;-71,91;Lebensmittel;Lebensmittel;training
 2025-03-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 03/2025;-100,00;Bausparvertrag;Bausparvertrag;training
 2025-03-11;Bäckerei Müller & Söhne;GIROCARD 11.03 11:22 BAECKEREI MUELLER KARTE 1234;-10,09;Lebensmittel;Lebensmittel;training
@@ -1879,7 +1879,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-04-05;Amazon Payments Europe S.C.A.;028-3772591-2618708 Amazon.de NTKYT5OQZBZQ4LI7;-29,27;Bücher;Bücher;training
 2025-04-06;Bäckerei Müller & Söhne;GIROCARD 06.04 06:44 BAECKEREI MUELLER KARTE 1234;-13,45;Lebensmittel;Lebensmittel;training
 2025-04-07;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-04-07;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.04.2025;-46,72;Versicherungen;Versicherungen;training
+2025-04-07;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.04.2025;-46,72;Versicherungen;Versicherungen;training
 2025-04-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 783672504319/04.2025 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2025-04-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 332561909271/04.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-04-07;Netflix International B.V.;NETFLIX.COM MITGLIEDSCHAFT P6221126998;-13,99;Abos;Abos;training
@@ -1887,7 +1887,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-04-07;REWE Markt GmbH;KARTENZAHLUNG 07.04 14:22 REWE SAGT DANKE 4277 KARTE 1234;-117,29;Lebensmittel;Lebensmittel;training
 2025-04-09;PayPal Europe S.a.r.l. et Cie S.C.A;1073351870038 PP.6061.PP ., Ihr Einkauf bei Lieferando;-24,84;Lieferdienst;Lieferdienst;training
 2025-04-09;Amazon Payments Europe S.C.A.;302-3494621-3225678 Amazon.de UBI7EH0LRU1RER2Z;-34,69;Elektronik;Elektronik;training
-2025-04-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 03/2025 KONTO ****4321;-361,18;Kreditkarte;Kreditkarte;training
+2025-04-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 03/2025 KONTO ****4321;-361,18;Kreditkarte;Kreditkarte;training
 2025-04-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 04/2025;-100,00;Bausparvertrag;Bausparvertrag;training
 2025-04-11;Bäckerei Müller & Söhne;GIROCARD 11.04 06:18 BAECKEREI MUELLER KARTE 1234;-6,10;Lebensmittel;Lebensmittel;training
 2025-04-12;REWE Markt GmbH;KARTENZAHLUNG 12.04 17:56 REWE SAGT DANKE 7992 KARTE 1234;-98,56;Lebensmittel;Lebensmittel;training
@@ -1935,7 +1935,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-05-01;EDEKA Neukauf Sommer;GIROCARD 01.05 09:59 TERMINAL 66122382 KARTE 1234;-86,25;Lebensmittel;Lebensmittel;training
 2025-05-02;PayPal Europe S.a.r.l. et Cie S.C.A;1013205115322 PP.0589.PP ., Ihr Einkauf bei Lieferando;-33,41;Lieferdienst;Lieferdienst;training
 2025-05-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-05-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.05.2025;-46,72;Versicherungen;Versicherungen;training
+2025-05-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.05.2025;-46,72;Versicherungen;Versicherungen;training
 2025-05-05;Max Mustermann;Miete Garage Mai Stellplatz 7;-60,00;Auto;Auto;training
 2025-05-05;Lidl sagt Danke;KARTENZAHLUNG 05.05 10:09 LIDL FIL 0815 KARTE 1234;-32,95;Lebensmittel;Lebensmittel;training
 2025-05-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 122809286050/05.2025 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
@@ -1955,7 +1955,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-05-10;Amazon Payments Europe S.C.A.;305-0679253-7172254 Amazon.de J9A8E4BKOL7EQA78;-12,97;Haushalt;Haushalt;training
 2025-05-10;Anna Beispiel;Rueckzahlung Urlaub Ferienwohnung;154,54;Privat;Privat;training
 2025-05-11;REWE Markt GmbH;KARTENZAHLUNG 11.05 10:22 REWE SAGT DANKE 2348 KARTE 1234;-11,07;Lebensmittel;Lebensmittel;training
-2025-05-12;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 04/2025 KONTO ****4321;-486,52;Kreditkarte;Kreditkarte;training
+2025-05-12;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 04/2025 KONTO ****4321;-486,52;Kreditkarte;Kreditkarte;training
 2025-05-12;Bausparkasse Musterhaus;SPARRATE BSV 12345678 05/2025;-100,00;Bausparvertrag;Bausparvertrag;training
 2025-05-12;Bäckerei Müller & Söhne;GIROCARD 12.05 07:30 BAECKEREI MUELLER KARTE 1234;-11,36;Lebensmittel;Lebensmittel;training
 2025-05-12;PayPal Europe S.a.r.l. et Cie S.C.A;1062692107223 PP.0422.PP . Lieferando;-22,40;Lieferdienst;Lieferdienst;training
@@ -1995,7 +1995,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-06-04;EDEKA Neukauf Sommer;GIROCARD 04.06 19:44 TERMINAL 66122999 KARTE 1234;-83,14;Lebensmittel;Lebensmittel;training
 2025-06-04;Bäckerei Müller & Söhne;GIROCARD 04.06 06:03 BAECKEREI MUELLER KARTE 1234;-11,15;Lebensmittel;Lebensmittel;training
 2025-06-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-06-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.06.2025;-46,72;Versicherungen;Versicherungen;training
+2025-06-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.06.2025;-46,72;Versicherungen;Versicherungen;training
 2025-06-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.06 14:17 TANKSTELLE SUPER E10 42,6L;-57,02;Tanken;Tanken;training
 2025-06-05;Deutsche Bahn Fernverkehr AG;DB FAHRKARTE AUFTRAG MLBULC LEIPZIG-BERLIN 05.06;-18,16;Reisen;Reisen;training
 2025-06-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 711637563533/06.2025 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
@@ -2011,7 +2011,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-06-09;EDEKA Neukauf Sommer;GIROCARD 09.06 10:23 TERMINAL 66126244 KARTE 1234;-54,29;Lebensmittel;Lebensmittel;training
 2025-06-09;Lidl sagt Danke;KARTENZAHLUNG 09.06 18:36 LIDL FIL 1203 KARTE 1234;-29,07;Lebensmittel;Lebensmittel;training
 2025-06-09;dm-drogerie markt;GIROCARD 09.06 18:22 DM FIL 1477 KARTE 1234;-44,53;Drogerie;Drogerie;training
-2025-06-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 05/2025 KONTO ****4321;-409,46;Kreditkarte;Kreditkarte;training
+2025-06-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 05/2025 KONTO ****4321;-409,46;Kreditkarte;Kreditkarte;training
 2025-06-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 06/2025;-100,00;Bausparvertrag;Bausparvertrag;training
 2025-06-13;Finanzamt Musterstadt;EINKOMMENSTEUER 2024 STNR 123/456/78901 ERSTATTUNG;558,07;Steuern & Abgaben;Steuern & Abgaben;training
 2025-06-14;REWE Markt GmbH;KARTENZAHLUNG 14.06 13:13 REWE SAGT DANKE 7578 KARTE 1234;-85,93;Lebensmittel;Lebensmittel;training
@@ -2046,13 +2046,13 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-07-05;EDEKA Neukauf Sommer;GIROCARD 05.07 10:48 TERMINAL 66125078 KARTE 1234;-20,87;Lebensmittel;Lebensmittel;training
 2025-07-06;Shell Station Hauptstr. 12;KARTENZAHLUNG 06.07 12:35 TANKSTELLE SHOP;-12,16;Lebensmittel;Lebensmittel;training
 2025-07-07;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-07-07;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.07.2025;-46,72;Versicherungen;Versicherungen;training
+2025-07-07;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.07.2025;-46,72;Versicherungen;Versicherungen;training
 2025-07-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 649609597313/07.2025 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2025-07-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 469102495269/07.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-07-07;Netflix International B.V.;NETFLIX.COM MITGLIEDSCHAFT P5509280362;-13,99;Abos;Abos;training
 2025-07-07;Spotify AB;Spotify Premium Family PUB8YG7XTI;-17,99;Abos;Abos;training
 2025-07-08;Lidl sagt Danke;KARTENZAHLUNG 08.07 11:51 LIDL FIL 1203 KARTE 1234;-17,60;Lebensmittel;Lebensmittel;training
-2025-07-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 06/2025 KONTO ****4321;-677,43;Kreditkarte;Kreditkarte;training
+2025-07-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 06/2025 KONTO ****4321;-677,43;Kreditkarte;Kreditkarte;training
 2025-07-10;PayPal Europe S.a.r.l. et Cie S.C.A;1079403507392 PP.8334.PP . Thalia;-18,04;Bücher;Bücher;training
 2025-07-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 07/2025;-100,00;Bausparvertrag;Bausparvertrag;training
 2025-07-12;Lidl sagt Danke;KARTENZAHLUNG 12.07 19:08 LIDL FIL 0815 KARTE 1234;-62,23;Lebensmittel;Lebensmittel;training
@@ -2105,7 +2105,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-08-04;Shell Station Hauptstr. 12;KARTENZAHLUNG 04.08 07:56 TANKSTELLE SUPER E10 49,9L;-76,55;Tanken;Tanken;training
 2025-08-04;PayPal Europe S.a.r.l. et Cie S.C.A;1037337150895 PP.8303.PP ., Ihr Einkauf bei Thalia;-30,42;Bücher;Bücher;training
 2025-08-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-08-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.08.2025;-46,72;Versicherungen;Versicherungen;training
+2025-08-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.08.2025;-46,72;Versicherungen;Versicherungen;training
 2025-08-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 357285124730/08.2025 MOBILFUNK;-42,90;Telefon & Internet;Telefon & Internet;training
 2025-08-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 261459559766/08.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-08-06;Bäckerei Müller & Söhne;GIROCARD 06.08 07:24 BAECKEREI MUELLER KARTE 1234;-6,43;Lebensmittel;Lebensmittel;training
@@ -2118,7 +2118,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-08-08;PayPal Europe S.a.r.l. et Cie S.C.A;1025004093447 PP.4376.PP . eBay;-79,69;Haushalt;Haushalt;training
 2025-08-09;REWE Markt GmbH;RUECKZAHLUNG PFAND KARTE 1234 09.08 10:30;1,50;Lebensmittel;Lebensmittel;training
 2025-08-10;Bäckerei Müller & Söhne;GIROCARD 10.08 08:09 BAECKEREI MUELLER KARTE 1234;-15,72;Lebensmittel;Lebensmittel;training
-2025-08-11;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 07/2025 KONTO ****4321;-551,90;Kreditkarte;Kreditkarte;training
+2025-08-11;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 07/2025 KONTO ****4321;-551,90;Kreditkarte;Kreditkarte;training
 2025-08-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 08/2025;-100,00;Bausparvertrag;Bausparvertrag;training
 2025-08-11;Amazon Payments Europe S.C.A.;028-0665498-3376279 Amazon.de OO1KFDE47VZKKGFU;-73,73;Bücher;Bücher;training
 2025-08-12;EDEKA Neukauf Sommer;GIROCARD 12.08 14:34 TERMINAL 66123393 KARTE 1234;-58,49;Lebensmittel;Lebensmittel;training
@@ -2171,7 +2171,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-09-04;Bäckerei Müller & Söhne;GIROCARD 04.09 07:43 BAECKEREI MUELLER KARTE 1234;-3,01;Lebensmittel;Lebensmittel;training
 2025-09-04;Shell Station Hauptstr. 12;KARTENZAHLUNG 04.09 17:27 TANKSTELLE SHOP;-10,81;Lebensmittel;Lebensmittel;training
 2025-09-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-09-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.09.2025;-46,72;Versicherungen;Versicherungen;training
+2025-09-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.09.2025;-46,72;Versicherungen;Versicherungen;training
 2025-09-05;REWE Markt GmbH;KARTENZAHLUNG 05.09 20:37 REWE SAGT DANKE 5796 KARTE 1234;-32,84;Lebensmittel;Lebensmittel;training
 2025-09-05;PayPal Europe S.a.r.l. et Cie S.C.A;1099862632307 PP.6297.PP ., Ihr Einkauf bei Lieferando GmbH;-23,51;Lieferdienst;Lieferdienst;training
 2025-09-06;Amazon Payments Europe S.C.A.;028-3042645-4835570 Amazon.de ENCPEFCWO9CFSRIW;-12,48;Haushalt;Haushalt;training
@@ -2181,7 +2181,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-09-08;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 066748276860/09.2025 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-09-08;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 182873064510/09.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-09-08;EDEKA Neukauf Sommer;GIROCARD 08.09 20:38 TERMINAL 66129906 KARTE 1234;-38,24;Lebensmittel;Lebensmittel;training
-2025-09-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 08/2025 KONTO ****4321;-228,61;Kreditkarte;Kreditkarte;training
+2025-09-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 08/2025 KONTO ****4321;-228,61;Kreditkarte;Kreditkarte;training
 2025-09-10;REWE Markt GmbH;KARTENZAHLUNG 10.09 07:54 REWE SAGT DANKE 3378 KARTE 1234;-108,75;Lebensmittel;Lebensmittel;training
 2025-09-10;REWE Markt GmbH;RUECKZAHLUNG PFAND KARTE 1234 10.09 14:00;0,27;Lebensmittel;Lebensmittel;training
 2025-09-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 09/2025;-100,00;Bausparvertrag;Bausparvertrag;training
@@ -2230,7 +2230,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-10-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.10 15:09 TANKSTELLE SUPER E10 35,4L;-87,94;Tanken;Tanken;training
 2025-10-05;PayPal Europe S.a.r.l. et Cie S.C.A;1034456987655 PP.5399.PP ., Ihr Einkauf bei Lieferando GmbH;-35,63;Lieferdienst;Lieferdienst;training
 2025-10-06;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-10-06;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2025;-46,72;Versicherungen;Versicherungen;training
+2025-10-06;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2025;-46,72;Versicherungen;Versicherungen;training
 2025-10-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 254006810451/10.2025 MOBILFUNK;-39,95;Gesundheit;Telefon & Internet;training
 2025-10-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 741507756191/10.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-10-06;REWE Markt GmbH;KARTENZAHLUNG 06.10 14:47 REWE SAGT DANKE 5805 KARTE 1234;-78,21;Lebensmittel;Lebensmittel;training
@@ -2240,7 +2240,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-10-08;REWE Markt GmbH;KARTENZAHLUNG 08.10 15:57 REWE SAGT DANKE 8059 KARTE 1234;-98,42;Lebensmittel;Lebensmittel;training
 2025-10-08;Lidl sagt Danke;KARTENZAHLUNG 08.10 21:16 LIDL FIL 0815 KARTE 1234;-67,07;Lebensmittel;Lebensmittel;training
 2025-10-09;Amazon Payments Europe S.C.A.;ERSTATTUNG 028-7595683-4586772 Amazon.de RUECKSENDUNG;22,95;Drogerie;Drogerie;training
-2025-10-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 09/2025 KONTO ****4321;-434,84;Kreditkarte;Kreditkarte;training
+2025-10-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 09/2025 KONTO ****4321;-434,84;Kreditkarte;Kreditkarte;training
 2025-10-10;REWE Markt GmbH;KARTENZAHLUNG 10.10 15:04 REWE SAGT DANKE 6084 KARTE 1234;-104,44;Lebensmittel;Lebensmittel;training
 2025-10-11;EDEKA Neukauf Sommer;GIROCARD 11.10 14:05 TERMINAL 66129326 KARTE 1234;-47,95;Lebensmittel;Lebensmittel;training
 2025-10-11;Amazon Payments Europe S.C.A.;302-2038777-7902839 Amazon.de 69TGD6GHJYOR5EDT;-86,74;Bücher;Bücher;training
@@ -2281,7 +2281,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-11-03;Max Mustermann;Miete Garage November Stellplatz 7;-60,00;Auto;Auto;training
 2025-11-04;Anna Beispiel;Anteil Geschenk Oma;-35,71;Privat;Privat;training
 2025-11-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-11-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.11.2025;-46,72;Versicherungen;Versicherungen;training
+2025-11-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.11.2025;-46,72;Versicherungen;Versicherungen;training
 2025-11-05;Bäckerei Müller & Söhne;GIROCARD 05.11 06:08 BAECKEREI MUELLER KARTE 1234;-9,00;Lebensmittel;Lebensmittel;training
 2025-11-05;Bäckerei Müller & Söhne;GIROCARD 05.11 09:41 BAECKEREI MUELLER KARTE 1234;-14,66;Lebensmittel;Lebensmittel;training
 2025-11-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 261756513412/11.2025 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
@@ -2298,7 +2298,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-11-08;Anna Beispiel;Pizza gestern;28,41;Privat;Privat;training
 2025-11-09;REWE Markt GmbH;KARTENZAHLUNG 09.11 13:18 REWE SAGT DANKE 1661 KARTE 1234;-51,36;Lebensmittel;Lebensmittel;training
 2025-11-09;dm-drogerie markt;GIROCARD 09.11 10:08 DM FIL 1477 KARTE 1234;-8,53;Drogerie;Drogerie;training
-2025-11-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 10/2025 KONTO ****4321;-585,90;Kreditkarte;Kreditkarte;training
+2025-11-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 10/2025 KONTO ****4321;-585,90;Kreditkarte;Kreditkarte;training
 2025-11-10;EDEKA Neukauf Sommer;GIROCARD 10.11 11:28 TERMINAL 66126096 KARTE 1234;-14,11;Lebensmittel;Lebensmittel;training
 2025-11-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 11/2025;-100,00;Bausparvertrag;Bausparvertrag;training
 2025-11-11;Lidl sagt Danke;KARTENZAHLUNG 11.11 12:19 LIDL FIL 0815 KARTE 1234;-39,15;Lebensmittel;Lebensmittel;training
@@ -2351,7 +2351,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-12-03;PayPal Europe S.a.r.l. et Cie S.C.A;1033569042211 PP.1806.PP ., Ihr Einkauf bei Zalando;-109,89;Kleidung;Kleidung;training
 2025-12-04;dm-drogerie markt;GIROCARD 04.12 11:17 DM FIL 1477 KARTE 1234;-35,10;Drogerie;Drogerie;training
 2025-12-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;Energie;Energie;training
-2025-12-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.12.2025;-46,72;Versicherungen;Versicherungen;training
+2025-12-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.12.2025;-46,72;Versicherungen;Versicherungen;training
 2025-12-05;REWE Markt GmbH;KARTENZAHLUNG 05.12 19:16 REWE SAGT DANKE 4991 KARTE 1234;-48,29;Drogerie;Lebensmittel;training
 2025-12-05;Amazon Payments Europe S.C.A.;028-2335394-0310021 Amazon.de WZMQH5HXHUU4TS6A;-49,40;Bücher;Bücher;training
 2025-12-06;PayPal Europe S.a.r.l. et Cie S.C.A;1012464032744 PP.0419.PP ., Ihr Einkauf bei Lieferando GmbH;-37,36;Lieferdienst;Lieferdienst;training
@@ -2360,7 +2360,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2025-12-07;PayPal Europe S.a.r.l. et Cie S.C.A;1077746104293 PP.5082.PP . Lieferando;-42,26;Lieferdienst;Lieferdienst;training
 2025-12-08;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 921027879630/12.2025 MOBILFUNK;-39,95;Telefon & Internet;Telefon & Internet;training
 2025-12-08;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 370413675794/12.2025 MAGENTA ZUHAUSE M;-39,95;Telefon & Internet;Telefon & Internet;training
-2025-12-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 11/2025 KONTO ****4321;-666,63;Kreditkarte;Kreditkarte;training
+2025-12-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 11/2025 KONTO ****4321;-666,63;Kreditkarte;Kreditkarte;training
 2025-12-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 12/2025;-100,00;Bausparvertrag;Bausparvertrag;training
 2025-12-11;dm-drogerie markt;GIROCARD 11.12 19:31 DM FIL 1477 KARTE 1234;-13,53;Drogerie;Drogerie;training
 2025-12-12;IKEA Deutschland GmbH & Co. KG;IKEA BEISPIELSTADT KARTE 1234 12.12 18:54;-51,42;Haushalt;Haushalt;training
@@ -2403,7 +2403,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-01-04;REWE Markt GmbH;KARTENZAHLUNG 04.01 19:06 REWE SAGT DANKE 1070 KARTE 1234;-72,79;;Lebensmittel;pruefung
 2026-01-04;Lidl sagt Danke;KARTENZAHLUNG 04.01 08:11 LIDL FIL 0815 KARTE 1234;-27,20;;Lebensmittel;pruefung
 2026-01-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-01-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.01.2026;-46,72;;Versicherungen;pruefung
+2026-01-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.01.2026;-46,72;;Versicherungen;pruefung
 2026-01-05;Max Mustermann;Miete Garage Januar Stellplatz 7;-60,00;;Auto;pruefung
 2026-01-05;Lidl sagt Danke;KARTENZAHLUNG 05.01 07:54 LIDL FIL 0815 KARTE 1234;-66,37;;Lebensmittel;pruefung
 2026-01-05;Bäckerei Müller & Söhne;GIROCARD 05.01 10:57 BAECKEREI MUELLER KARTE 1234;-14,11;;Lebensmittel;pruefung
@@ -2423,14 +2423,14 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-01-11;dm-drogerie markt;GIROCARD 11.01 20:04 DM FIL 1477 KARTE 1234;-14,99;;Drogerie;pruefung
 2026-01-11;dm-drogerie markt;GIROCARD 11.01 12:46 DM FIL 1477 KARTE 1234;-11,32;;Drogerie;pruefung
 2026-01-11;PayPal Europe S.a.r.l. et Cie S.C.A;1086043736663 PP.1370.PP ., Ihr Einkauf bei Steam;-28,86;;Freizeit;pruefung
-2026-01-12;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 12/2025 KONTO ****4321;-328,82;Kreditkarte;Kreditkarte;pruefung
+2026-01-12;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 12/2025 KONTO ****4321;-328,82;Kreditkarte;Kreditkarte;pruefung
 2026-01-12;Bausparkasse Musterhaus;SPARRATE BSV 12345678 01/2026;-100,00;Bausparvertrag;Bausparvertrag;pruefung
 2026-01-12;PayPal Europe S.a.r.l. et Cie S.C.A;1064493955348 PP.9699.PP ., Ihr Einkauf bei eBay GmbH;-37,09;;Haushalt;pruefung
 2026-01-12;Amazon Payments Europe S.C.A.;028-7228502-3352620 Amazon.de LFYHRAWXMC63U75U;-15,29;;Haushalt;pruefung
 2026-01-13;REWE Markt GmbH;KARTENZAHLUNG 13.01 20:20 REWE SAGT DANKE 9533 KARTE 1234;-12,77;;Lebensmittel;pruefung
 2026-01-13;PayPal Europe S.a.r.l. et Cie S.C.A;1028024746103 PP.4062.PP . Lieferando;-39,01;;Lieferdienst;pruefung
 2026-01-14;Rundfunk ARD ZDF DRadio;BEITRAGSNR 123 456 789 3 MONATE 01-03/2026;-55,08;;Rundfunk;pruefung
-2026-01-15;Allianz Versicherungs-AG;LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG 2026;-118,90;;Versicherungen;pruefung
+2026-01-15;Musterversicherung AG;LASTSCHRIFT HAUSRAT VS-NR HR-2207-1133 JAHRESBEITRAG 2026;-118,90;;Versicherungen;pruefung
 2026-01-15;dm-drogerie markt;GIROCARD 15.01 20:58 DM FIL 0932 KARTE 1234;-17,66;;Drogerie;pruefung
 2026-01-16;PayPal Europe S.a.r.l. et Cie S.C.A;1041624704654 PP.0773.PP . Lieferando;-36,45;;Lieferdienst;pruefung
 2026-01-16;Amazon Payments Europe S.C.A.;028-6581682-4747284 Amazon.de ECNQTZII3QVUMYSU;-56,00;;Haushalt;pruefung
@@ -2472,7 +2472,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-02-02;PayPal Europe S.a.r.l. et Cie S.C.A;1010987045195 PP.6323.PP ., Ihr Einkauf bei Lieferando;-28,04;;Lieferdienst;pruefung
 2026-02-03;Max Mustermann;Miete Garage Februar Stellplatz 7;-60,00;;Auto;pruefung
 2026-02-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-02-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.02.2026;-46,72;;Versicherungen;pruefung
+2026-02-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.02.2026;-46,72;;Versicherungen;pruefung
 2026-02-05;REWE Markt GmbH;KARTENZAHLUNG 05.02 16:11 REWE SAGT DANKE 5203 KARTE 1234;-21,16;;Lebensmittel;pruefung
 2026-02-05;REWE Markt GmbH;KARTENZAHLUNG 05.02 21:47 REWE SAGT DANKE 1080 KARTE 1234;-94,60;;Lebensmittel;pruefung
 2026-02-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.02 18:42 TANKSTELLE SUPER E10 40,6L;-64,45;;Tanken;pruefung
@@ -2491,7 +2491,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-02-09;PayPal Europe S.a.r.l. et Cie S.C.A;1024426432328 PP.2435.PP ., Ihr Einkauf bei Lieferando GmbH;-40,95;;Lieferdienst;pruefung
 2026-02-09;PayPal Europe S.a.r.l. et Cie S.C.A;1010285898330 PP.5060.PP . Lieferando;-20,68;;Lieferdienst;pruefung
 2026-02-09;PayPal Europe S.a.r.l. et Cie S.C.A;1011256404507 PP.1407.PP ., Ihr Einkauf bei Zalando;-61,74;;Kleidung;pruefung
-2026-02-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 01/2026 KONTO ****4321;-405,61;Kreditkarte;Kreditkarte;pruefung
+2026-02-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 01/2026 KONTO ****4321;-405,61;Kreditkarte;Kreditkarte;pruefung
 2026-02-10;Amazon Payments Europe S.C.A.;305-3700137-6313968 Amazon.de SR0T7SFHOQ6BR9UX;-38,70;;Haushalt;pruefung
 2026-02-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 02/2026;-100,00;Bausparvertrag;Bausparvertrag;pruefung
 2026-02-12;REWE Markt GmbH;KARTENZAHLUNG 12.02 19:12 REWE SAGT DANKE 2796 KARTE 1234;-54,36;;Lebensmittel;pruefung
@@ -2543,7 +2543,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-03-04;Bäckerei Müller & Söhne;GIROCARD 04.03 11:58 BAECKEREI MUELLER KARTE 1234;-6,42;;Lebensmittel;pruefung
 2026-03-04;Eigenes Tagesgeld;UMBUCHUNG AUF TAGESGELD DE00000000001234567890;-200,00;Tagesgeld;Tagesgeld;pruefung
 2026-03-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-03-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.03.2026;-46,72;;Versicherungen;pruefung
+2026-03-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.03.2026;-46,72;;Versicherungen;pruefung
 2026-03-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 689865640575/03.2026 MOBILFUNK;-39,95;;Telefon & Internet;pruefung
 2026-03-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 988335319121/03.2026 MAGENTA ZUHAUSE M;-39,95;;Telefon & Internet;pruefung
 2026-03-06;Bäckerei Müller & Söhne;GIROCARD 06.03 12:57 BAECKEREI MUELLER KARTE 1234;-3,26;;Lebensmittel;pruefung
@@ -2553,7 +2553,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-03-07;REWE Markt GmbH;KARTENZAHLUNG 07.03 11:24 REWE SAGT DANKE 5940 KARTE 1234;-93,66;;Lebensmittel;pruefung
 2026-03-07;Bäckerei Müller & Söhne;GIROCARD 07.03 11:52 BAECKEREI MUELLER KARTE 1234;-12,19;;Lebensmittel;pruefung
 2026-03-08;dm-drogerie markt;GIROCARD 08.03 19:46 DM FIL 1477 KARTE 1234;-33,11;;Drogerie;pruefung
-2026-03-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 02/2026 KONTO ****4321;-691,25;Kreditkarte;Kreditkarte;pruefung
+2026-03-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 02/2026 KONTO ****4321;-691,25;Kreditkarte;Kreditkarte;pruefung
 2026-03-10;Lidl sagt Danke;KARTENZAHLUNG 10.03 20:11 LIDL FIL 0815 KARTE 1234;-49,90;;Lebensmittel;pruefung
 2026-03-10;Lidl sagt Danke;KARTENZAHLUNG 10.03 09:05 LIDL FIL 1203 KARTE 1234;-25,19;;Lebensmittel;pruefung
 2026-03-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 03/2026;-100,00;Bausparvertrag;Bausparvertrag;pruefung
@@ -2604,7 +2604,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-04-05;PayPal Europe S.a.r.l. et Cie S.C.A;1023117399758 PP.4706.PP ., Ihr Einkauf bei Lieferando GmbH;-42,60;;Lieferdienst;pruefung
 2026-04-05;Amazon Payments Europe S.C.A.;028-3016749-7315735 Amazon.de IAJZM13L5B8NU62C;-58,75;;Haushalt;pruefung
 2026-04-06;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-04-06;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.04.2026;-46,72;;Versicherungen;pruefung
+2026-04-06;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.04.2026;-46,72;;Versicherungen;pruefung
 2026-04-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 657767280170/04.2026 MOBILFUNK;-39,95;;Telefon & Internet;pruefung
 2026-04-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 322428850214/04.2026 MAGENTA ZUHAUSE M;-39,95;;Telefon & Internet;pruefung
 2026-04-07;Netflix International B.V.;NETFLIX.COM MITGLIEDSCHAFT P1575300048;-13,99;;Abos;pruefung
@@ -2613,7 +2613,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-04-08;Lidl sagt Danke;KARTENZAHLUNG 08.04 10:31 LIDL FIL 0815 KARTE 1234;-15,77;;Lebensmittel;pruefung
 2026-04-09;REWE Markt GmbH;KARTENZAHLUNG 09.04 08:29 REWE SAGT DANKE 5382 KARTE 1234;-46,34;;Lebensmittel;pruefung
 2026-04-09;REWE Markt GmbH;KARTENZAHLUNG 09.04 18:33 REWE SAGT DANKE 3985 KARTE 1234;-68,58;;Lebensmittel;pruefung
-2026-04-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 03/2026 KONTO ****4321;-393,59;Kreditkarte;Kreditkarte;pruefung
+2026-04-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 03/2026 KONTO ****4321;-393,59;Kreditkarte;Kreditkarte;pruefung
 2026-04-10;Bäckerei Müller & Söhne;GIROCARD 10.04 07:24 BAECKEREI MUELLER KARTE 1234;-7,55;;Lebensmittel;pruefung
 2026-04-12;Bäckerei Müller & Söhne;GIROCARD 12.04 11:51 BAECKEREI MUELLER KARTE 1234;-8,62;;Lebensmittel;pruefung
 2026-04-12;Bäckerei Müller & Söhne;GIROCARD 12.04 11:32 BAECKEREI MUELLER KARTE 1234;-6,04;;Lebensmittel;pruefung
@@ -2657,7 +2657,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-05-04;REWE Markt GmbH;KARTENZAHLUNG 04.05 17:21 REWE SAGT DANKE 7991 KARTE 1234;-92,97;;Lebensmittel;pruefung
 2026-05-04;Amazon Payments Europe S.C.A.;302-1044405-3767895 Amazon.de NVVSCCRPBSM7F852;-88,52;;Haushalt;pruefung
 2026-05-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-05-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.05.2026;-46,72;;Versicherungen;pruefung
+2026-05-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.05.2026;-46,72;;Versicherungen;pruefung
 2026-05-05;REWE Markt GmbH;KARTENZAHLUNG 05.05 19:07 REWE SAGT DANKE 6573 KARTE 1234;-70,86;;Lebensmittel;pruefung
 2026-05-05;EDEKA Neukauf Sommer;GIROCARD 05.05 08:52 TERMINAL 66129872 KARTE 1234;-57,07;;Lebensmittel;pruefung
 2026-05-05;Bäckerei Müller & Söhne;GIROCARD 05.05 08:07 BAECKEREI MUELLER KARTE 1234;-4,47;;Lebensmittel;pruefung
@@ -2676,7 +2676,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-05-10;Bäckerei Müller & Söhne;GIROCARD 10.05 08:29 BAECKEREI MUELLER KARTE 1234;-3,98;;Lebensmittel;pruefung
 2026-05-10;PayPal Europe S.a.r.l. et Cie S.C.A;1079795852134 PP.5023.PP ., Ihr Einkauf bei Lieferando GmbH;-33,07;;Lieferdienst;pruefung
 2026-05-10;Amazon Payments Europe S.C.A.;305-4515157-0570486 Amazon.de OML1H2IHQSSBQYYN;-24,64;;Bücher;pruefung
-2026-05-11;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 04/2026 KONTO ****4321;-304,16;Kreditkarte;Kreditkarte;pruefung
+2026-05-11;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 04/2026 KONTO ****4321;-304,16;Kreditkarte;Kreditkarte;pruefung
 2026-05-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 05/2026;-100,00;Bausparvertrag;Bausparvertrag;pruefung
 2026-05-11;PayPal Europe S.a.r.l. et Cie S.C.A;1089553519157 PP.3953.PP ., Ihr Einkauf bei Steam;-46,89;;Freizeit;pruefung
 2026-05-12;Lidl sagt Danke;KARTENZAHLUNG 12.05 13:33 LIDL FIL 0815 KARTE 1234;-20,64;;Lebensmittel;pruefung
@@ -2720,7 +2720,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-06-04;REWE Markt GmbH;KARTENZAHLUNG 04.06 12:05 REWE SAGT DANKE 4813 KARTE 1234;-66,46;;Lebensmittel;pruefung
 2026-06-04;Amazon Payments Europe S.C.A.;028-1349532-1144908 Amazon.de GWT0Y1KA3PRU4BYL;-23,73;;Haushalt;pruefung
 2026-06-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-06-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.06.2026;-46,72;;Versicherungen;pruefung
+2026-06-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.06.2026;-46,72;;Versicherungen;pruefung
 2026-06-06;REWE Markt GmbH;KARTENZAHLUNG 06.06 14:15 REWE SAGT DANKE 4070 KARTE 1234;-23,34;;Lebensmittel;pruefung
 2026-06-06;EDEKA Neukauf Sommer;GIROCARD 06.06 19:08 TERMINAL 66124511 KARTE 1234;-59,93;;Lebensmittel;pruefung
 2026-06-06;PayPal Europe S.a.r.l. et Cie S.C.A;1077030503348 PP.0714.PP . eBay;-85,38;;Haushalt;pruefung
@@ -2731,7 +2731,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-06-08;dm-drogerie markt;GIROCARD 08.06 21:52 DM FIL 1477 KARTE 1234;-12,96;;Drogerie;pruefung
 2026-06-09;EDEKA Neukauf Sommer;GIROCARD 09.06 09:25 TERMINAL 66125560 KARTE 1234;-80,73;;Lebensmittel;pruefung
 2026-06-09;PayPal Europe S.a.r.l. et Cie S.C.A;1058763781429 PP.7905.PP . Thalia;-17,06;;Bücher;pruefung
-2026-06-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 05/2026 KONTO ****4321;-368,86;Kreditkarte;Kreditkarte;pruefung
+2026-06-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 05/2026 KONTO ****4321;-368,86;Kreditkarte;Kreditkarte;pruefung
 2026-06-10;Lidl sagt Danke;KARTENZAHLUNG 10.06 18:04 LIDL FIL 0815 KARTE 1234;-49,23;;Lebensmittel;pruefung
 2026-06-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 06/2026;-100,00;Bausparvertrag;Bausparvertrag;pruefung
 2026-06-11;EDEKA Neukauf Sommer;GIROCARD 11.06 19:25 TERMINAL 66125141 KARTE 1234;-77,98;;Lebensmittel;pruefung
@@ -2781,14 +2781,14 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-07-05;Amazon Payments Europe S.C.A.;302-5243055-6255307 Amazon.de SN44HU2FHP0NC7H5;-48,38;;Elektronik;pruefung
 2026-07-05;Amazon Payments Europe S.C.A.;ERSTATTUNG 305-5359748-4792786 Amazon.de RUECKSENDUNG;34,82;;Haushalt;pruefung
 2026-07-06;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-07-06;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.07.2026;-46,72;;Versicherungen;pruefung
+2026-07-06;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.07.2026;-46,72;;Versicherungen;pruefung
 2026-07-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 824032016113/07.2026 MOBILFUNK;-39,95;;Telefon & Internet;pruefung
 2026-07-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 732471061307/07.2026 MAGENTA ZUHAUSE M;-39,95;;Telefon & Internet;pruefung
 2026-07-07;Netflix International B.V.;NETFLIX.COM MITGLIEDSCHAFT P5908882167;-13,99;;Abos;pruefung
 2026-07-07;Spotify AB;Spotify Premium Family P7OQHL83CM;-17,99;;Abos;pruefung
 2026-07-07;Bäckerei Müller & Söhne;GIROCARD 07.07 07:46 BAECKEREI MUELLER KARTE 1234;-13,04;;Lebensmittel;pruefung
 2026-07-08;Anna Beispiel;Danke fuers Auslegen Konzertkarten;16,48;;Privat;pruefung
-2026-07-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 06/2026 KONTO ****4321;-559,13;Kreditkarte;Kreditkarte;pruefung
+2026-07-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 06/2026 KONTO ****4321;-559,13;Kreditkarte;Kreditkarte;pruefung
 2026-07-11;Bäckerei Müller & Söhne;GIROCARD 11.07 09:27 BAECKEREI MUELLER KARTE 1234;-9,21;;Lebensmittel;pruefung
 2026-07-12;REWE Markt GmbH;KARTENZAHLUNG 12.07 14:13 REWE SAGT DANKE 7015 KARTE 1234;-117,17;;Lebensmittel;pruefung
 2026-07-12;Amazon Payments Europe S.C.A.;305-4857046-2569858 Amazon.de UZRKTTQSEHS4CBCR;-89,21;;Haushalt;pruefung
@@ -2837,7 +2837,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-08-03;PayPal Europe S.a.r.l. et Cie S.C.A;1005699234194 PP.1498.PP ., Ihr Einkauf bei Lieferando;-43,80;;Lieferdienst;pruefung
 2026-08-04;Shell Station Hauptstr. 12;KARTENZAHLUNG 04.08 08:05 TANKSTELLE SUPER E10 40,2L;-51,34;;Tanken;pruefung
 2026-08-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-08-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.08.2026;-46,72;;Versicherungen;pruefung
+2026-08-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.08.2026;-46,72;;Versicherungen;pruefung
 2026-08-05;REWE Markt GmbH;KARTENZAHLUNG 05.08 09:23 REWE SAGT DANKE 6013 KARTE 1234;-43,80;;Lebensmittel;pruefung
 2026-08-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.08 14:44 TANKSTELLE SUPER E10 39,1L;-82,03;;Tanken;pruefung
 2026-08-05;Shell Station Hauptstr. 12;KARTENZAHLUNG 05.08 12:53 TANKSTELLE SUPER E10 40,3L;-79,35;;Tanken;pruefung
@@ -2849,7 +2849,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-08-07;Bäckerei Müller & Söhne;GIROCARD 07.08 09:42 BAECKEREI MUELLER KARTE 1234;-15,34;;Lebensmittel;pruefung
 2026-08-08;Bäckerei Müller & Söhne;GIROCARD 08.08 09:56 BAECKEREI MUELLER KARTE 1234;-6,23;;Lebensmittel;pruefung
 2026-08-09;PayPal Europe S.a.r.l. et Cie S.C.A;1088764580701 PP.1655.PP . Steam;-34,60;;Freizeit;pruefung
-2026-08-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 07/2026 KONTO ****4321;-230,10;Kreditkarte;Kreditkarte;pruefung
+2026-08-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 07/2026 KONTO ****4321;-230,10;Kreditkarte;Kreditkarte;pruefung
 2026-08-10;Bäckerei Müller & Söhne;GIROCARD 10.08 10:06 BAECKEREI MUELLER KARTE 1234;-5,86;;Lebensmittel;pruefung
 2026-08-10;Bäckerei Müller & Söhne;GIROCARD 10.08 08:08 BAECKEREI MUELLER KARTE 1234;-11,29;;Lebensmittel;pruefung
 2026-08-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 08/2026;-100,00;Bausparvertrag;Bausparvertrag;pruefung
@@ -2893,7 +2893,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-09-04;Bäckerei Müller & Söhne;GIROCARD 04.09 06:27 BAECKEREI MUELLER KARTE 1234;-12,47;;Lebensmittel;pruefung
 2026-09-06;Shell Station Hauptstr. 12;KARTENZAHLUNG 06.09 10:16 TANKSTELLE SHOP;-8,71;;Lebensmittel;pruefung
 2026-09-07;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-09-07;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.09.2026;-46,72;;Versicherungen;pruefung
+2026-09-07;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.09.2026;-46,72;;Versicherungen;pruefung
 2026-09-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 447197175678/09.2026 MOBILFUNK;-39,95;;Telefon & Internet;pruefung
 2026-09-07;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 712495459582/09.2026 MAGENTA ZUHAUSE M;-39,95;;Telefon & Internet;pruefung
 2026-09-07;Netflix International B.V.;NETFLIX.COM MITGLIEDSCHAFT P5400536010;-13,99;;Abos;pruefung
@@ -2904,7 +2904,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-09-09;REWE Markt GmbH;KARTENZAHLUNG 09.09 12:04 REWE SAGT DANKE 8927 KARTE 1234;-111,91;;Lebensmittel;pruefung
 2026-09-09;REWE Markt GmbH;KARTENZAHLUNG 09.09 19:49 REWE SAGT DANKE 3435 KARTE 1234;-79,38;;Lebensmittel;pruefung
 2026-09-09;Amazon Payments Europe S.C.A.;302-4103598-9671964 Amazon.de 1CVB298B67TJDG4I;-8,34;;Elektronik;pruefung
-2026-09-10;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 08/2026 KONTO ****4321;-504,84;Kreditkarte;Kreditkarte;pruefung
+2026-09-10;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 08/2026 KONTO ****4321;-504,84;Kreditkarte;Kreditkarte;pruefung
 2026-09-10;Bäckerei Müller & Söhne;GIROCARD 10.09 12:04 BAECKEREI MUELLER KARTE 1234;-8,46;;Lebensmittel;pruefung
 2026-09-10;Shell Station Hauptstr. 12;KARTENZAHLUNG 10.09 17:05 TANKSTELLE SUPER E10 34,9L;-52,29;;Tanken;pruefung
 2026-09-11;Bausparkasse Musterhaus;SPARRATE BSV 12345678 09/2026;-100,00;Bausparvertrag;Bausparvertrag;pruefung
@@ -2955,7 +2955,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-10-02;Blumen Rosengarten;KARTENZAHLUNG 02.10 16:20 BLUMEN ROSENGARTEN KARTE 1234;-24,50;;Blumen;pruefung
 2026-10-03;Bäckerei Müller & Söhne;GIROCARD 03.10 06:51 BAECKEREI MUELLER KARTE 1234;-13,01;;Lebensmittel;pruefung
 2026-10-05;Stadtwerke Beispielstadt;SEPA-LASTSCHRIFT ABSCHLAG STROM/GAS VERTR 7700123 MANDAT SW-000123 GLAEUBIGER-ID DE98ZZZ00000000001;-118,00;;Energie;pruefung
-2026-10-05;Allianz Versicherungs-AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2026;-46,72;;Versicherungen;pruefung
+2026-10-05;Musterversicherung AG;LASTSCHRIFT KFZ-HAFTPFLICHT VS-NR AS-4711-0815 FAELLIG 01.10.2026;-46,72;;Versicherungen;pruefung
 2026-10-05;Max Mustermann;Miete Garage Oktober Stellplatz 7;-60,00;;Auto;pruefung
 2026-10-05;Amazon Payments Europe S.C.A.;302-2460193-2589475 Amazon.de YHIPKW79LCLZKAPA;-70,16;;Haushalt;pruefung
 2026-10-06;Telekom Deutschland GmbH;Kundenkonto 1234567890 RG 324354388267/10.2026 MOBILFUNK;-42,90;;Telefon & Internet;pruefung
@@ -2970,7 +2970,7 @@ Datum;Empfänger/Sender;Verwendungszweck;Betrag;Kategorie;Richtige Kategorie;Tei
 2026-10-09;Kaufland Beispielstadt;KARTENZAHLUNG 09.10 18:03 KAUFLAND KARTE 1234;-53,12;;Lebensmittel;pruefung
 2026-10-11;Lidl sagt Danke;KARTENZAHLUNG 11.10 12:16 LIDL FIL 0815 KARTE 1234;-13,54;;Lebensmittel;pruefung
 2026-10-11;Lidl sagt Danke;KARTENZAHLUNG 11.10 15:25 LIDL FIL 1203 KARTE 1234;-16,88;;Lebensmittel;pruefung
-2026-10-12;Barclays Bank Ireland PLC;KREDITKARTENABRECHNUNG 09/2026 KONTO ****4321;-162,82;Kreditkarte;Kreditkarte;pruefung
+2026-10-12;Kartenbank Muster PLC;KREDITKARTENABRECHNUNG 09/2026 KONTO ****4321;-162,82;Kreditkarte;Kreditkarte;pruefung
 2026-10-12;Bausparkasse Musterhaus;SPARRATE BSV 12345678 10/2026;-100,00;Bausparvertrag;Bausparvertrag;pruefung
 2026-10-12;Lidl sagt Danke;KARTENZAHLUNG 12.10 07:03 LIDL FIL 0815 KARTE 1234;-24,16;;Lebensmittel;pruefung
 2026-10-13;REWE Markt GmbH;KARTENZAHLUNG 13.10 12:47 REWE SAGT DANKE 6284 KARTE 1234;-11,72;;Lebensmittel;pruefung

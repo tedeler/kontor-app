@@ -31,7 +31,7 @@ def welt(tmp_path):
                    postfach=ZWEI)]
     datei = mock_datei(tmp_path / "mock.json", m)
     api = mock_api(tmp_path / "a", daten=datei, heute="2024-06-05", mail_erstabruf_tage=365, mail_abgleich=True)
-    p1 = postfach(api, EINS, bezeichnung="Torsten")["id"]
+    p1 = postfach(api, EINS, bezeichnung="Theo")["id"]
     p2 = postfach(api, ZWEI)["id"]
     abruf(api)
     k = konten(api)
@@ -73,7 +73,7 @@ def test_postfach_und_stand(welt):
     api, k, e, m, p1, p2 = welt
     d = mails(api)
     for x in d["eintraege"]:
-        assert x["postfach"] == ("Torsten" if x["postfach_id"] == p1 else ZWEI), "Bezeichnung, leer → Adresse"
+        assert x["postfach"] == ("Theo" if x["postfach_id"] == p1 else ZWEI), "Bezeichnung, leer → Adresse"
     st = d["stand"]
     assert (st["gesamt"], st["zugeordnet"], st["erwartet"], st["keine"]) == (5, 0, 3, 2)
     assert [p["postfach_id"] for p in st["postfaecher"]] == [p1, p2]

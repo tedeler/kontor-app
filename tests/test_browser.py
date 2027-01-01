@@ -79,19 +79,19 @@ HANDY = {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 3, "i
 DESKTOP = {"viewport": {"width": 1280, "height": 800}}
 
 
-BENUTZER = ("Torsten", "Tina")   # D-324: Personen der Test-Server (KONTOR_BENUTZER)
-PERSON_VORAB = "try { if (!localStorage.getItem('kontor.person')) localStorage.setItem('kontor.person', 'Torsten'); } catch (e) {}"
+BENUTZER = ("Theo", "Tara")   # D-324: Personen der Test-Server (KONTOR_BENUTZER)
+PERSON_VORAB = "try { if (!localStorage.getItem('kontor.person')) localStorage.setItem('kontor.person', 'Theo'); } catch (e) {}"
 
 
 def person_vorab(ctx, person):
-    """D-155: Ohne gewählte Person fragt Kontor beim Öffnen „Wer bist du?“. Die Rauchtests wählen vorab Torsten,
+    """D-155: Ohne gewählte Person fragt Kontor beim Öffnen „Wer bist du?“. Die Rauchtests wählen vorab Theo,
     außer ``person=None`` (Test des Dialogs selbst)."""
     if person:
-        ctx.add_init_script(PERSON_VORAB.replace("Torsten", person))
+        ctx.add_init_script(PERSON_VORAB.replace("Theo", person))
 
 
 @contextlib.contextmanager
-def seite(browser, url, *, person: str | None = "Torsten", erfolgsmeldung: bool = True, **kw):
+def seite(browser, url, *, person: str | None = "Theo", erfolgsmeldung: bool = True, **kw):
     ctx = browser.new_context(locale="de-DE", timezone_id="Europe/Berlin", reduced_motion="reduce", **kw)
     person_vorab(ctx, person)
     if erfolgsmeldung:
@@ -562,9 +562,9 @@ def test_person_dialog_beim_oeffnen_und_wechseln(tmp_path, browser):
         expect(d).to_be_visible()
         expect(d).not_to_contain_text("null")
         expect(tid(page, "person-abbrechen")).to_have_count(0)
-        tid(page, "person-tina").click()
+        tid(page, "person-tara").click()
         expect(d).to_have_count(0)
-        expect(tid(page, "person-knopf")).to_have_text("Tina")
+        expect(tid(page, "person-knopf")).to_have_text("Tara")
         tid(page, "person-knopf").click()
         expect(d).to_be_visible()
         expect(d).not_to_contain_text("null")
@@ -573,7 +573,7 @@ def test_person_dialog_beim_oeffnen_und_wechseln(tmp_path, browser):
         page.reload()
         bereit(page, "uebersicht")
         expect(tid(page, "person-dialog")).to_have_count(0)
-        expect(tid(page, "person-knopf")).to_have_text("Tina")
+        expect(tid(page, "person-knopf")).to_have_text("Tara")
 
 
 def test_person_knopf_mobil_passt_in_kopfleiste(tmp_path, browser):
@@ -583,6 +583,6 @@ def test_person_knopf_mobil_passt_in_kopfleiste(tmp_path, browser):
         bereit(page, "konto")
         k = tid(page, "person-knopf")
         expect(k).to_have_attribute("data-kurz", "T")
-        expect(k).to_have_attribute("aria-label", re.compile("Torsten"))
+        expect(k).to_have_attribute("aria-label", re.compile("Theo"))
         assert page.evaluate("window.innerWidth") == 390
         assert k.bounding_box()["x"] + k.bounding_box()["width"] <= 390

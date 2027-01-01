@@ -89,11 +89,11 @@ def test_spalten_ausblenden_und_bestaetigen(tmp_path, browser):
         expect(tid(page, "km-spalte-status")).to_contain_text("Status")
         tid(page, "km-spalte-status").click()
         expect(page.locator(".liste-kopf .zelle-status")).to_be_visible()
-        # Bestätigen setzt das Tag „Torsten-Bestätigt“ (D-262)
+        # Bestätigen setzt das Tag „Theo-Bestätigt“ (D-262)
         zeile = page.locator(".zeile").first
         zeile.click(button="right", position={"x": 20, "y": 8})
         tid(page, "km-bestaetigen").click()
-        expect(page.locator(".zeile[data-bestaetigt=Torsten] .tag-person").first).to_have_text("Torsten-Bestätigt")
+        expect(page.locator(".zeile[data-bestaetigt=Theo] .tag-person").first).to_have_text("Theo-Bestätigt")
 
 
 def test_personentags_werden_umbenannt(tmp_path):
@@ -101,13 +101,13 @@ def test_personentags_werden_umbenannt(tmp_path):
 
     from kontor.app import create_app
     from kontor.config import KontorConfig
-    config = KontorConfig(datenbank=tmp_path / "k.sqlite3")
+    config = KontorConfig(datenbank=tmp_path / "k.sqlite3", benutzer=("Theo", "Tara"))
     c = TestClient(create_app(config))
-    c.post("/api/tags", json={"name": "Torsten"})
-    c.post("/api/tags", json={"name": "Tina"})
-    c.post("/api/tags", json={"name": "B-Tina"})
+    c.post("/api/tags", json={"name": "Theo"})
+    c.post("/api/tags", json={"name": "Tara"})
+    c.post("/api/tags", json={"name": "B-Tara"})
     c = TestClient(create_app(config))
-    assert sorted(t["name"] for t in c.get("/api/tags").json()) == ["Tina-Bestätigt", "Torsten-Bestätigt"]
+    assert sorted(t["name"] for t in c.get("/api/tags").json()) == ["Tara", "Tara-Bestätigt", "Theo"]  # D-384: bloße Namen bleiben
 
 
 def test_tags_seite_und_dubletten_sprung(tmp_path, browser):
@@ -338,7 +338,7 @@ def test_meldung_mit_rueckgaengig_ist_aus_und_einschaltbar(tmp_path, browser):
             bereit(page, "konto")
             page.locator(".zeile").nth(nr).click(button="right", position={"x": 20, "y": 8})
             tid(page, "km-bestaetigen").click()
-            expect(page.locator(".zeile[data-bestaetigt=Torsten]")).to_have_count(nr + 1)
+            expect(page.locator(".zeile[data-bestaetigt=Theo]")).to_have_count(nr + 1)
 
         bestaetigen(0)
         expect(page.locator('[data-testid="meldung"][data-art="erfolg"]')).to_have_count(0)

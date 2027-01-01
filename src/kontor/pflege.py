@@ -12,6 +12,7 @@ import json
 import functools
 import unicodedata
 from collections import defaultdict
+from collections.abc import Iterable
 
 from . import buch, erstattung, kontonamen, regeln
 from .buch import BESTAND, KATEGORIEARTEN, ApiFehler, nicht_gefunden, sichere_id
@@ -67,22 +68,16 @@ def standardkategorien_umwandeln(con) -> list[dict]:
     return neu
 
 
-# D-324: Die Personen stehen seit D-324 in der Konfiguration (``KontorConfig.benutzer``). Die früheren Formen der
-# Bestätigungs-Tags („<Name>“ vor D-223, „B-<Name>“ vor D-262) gab es nur mit den damals festen zwei Namen; nur
-# für deren Umbenennen in Altbeständen und älteren Sicherungen bleiben sie hier.
-FRUEHERE_PERSONEN = ("Torsten", "Tina")
-
-
 def personentag(name: str) -> str:
     """Tag der Bestätigung durch eine Person (D-262)."""
     return f"{name}-Bestätigt"
 
 
-def personentags_umbenennen(con, nur_namen: bool = True) -> None:
+def personentags_umbenennen(con, personen: Iterable[str], nur_namen: bool = False) -> None:
     """D-262: Die Bestätigung trägt das Tag „<Name>-Bestätigt“. Frühere Formen werden umbenannt: „B-<Name>“ (D-223)
-    immer, das bloße „<Name>“ (vor D-223) nur mit ``nur_namen``. Gibt es das neue Tag schon, wandern die
+    immer, das bloße „<Name>“ (vor D-223) nur mit ``nur_namen``. ``personen`` sind die aus der Konfiguration (D-384). Gibt es das neue Tag schon, wandern die
     Zuordnungen dorthin und das alte entfällt."""
-    for name in FRUEHERE_PERSONEN:
+    for name in personen:
         ziel = personentag(name)
         for frueher in ((name, f"B-{name}") if nur_namen else (f"B-{name}",)):
             alt = con.execute("SELECT id FROM tag WHERE name = ?", (frueher,)).fetchone()
@@ -100,18 +95,18 @@ def personentags_umbenennen(con, nur_namen: bool = True) -> None:
             con.execute("DELETE FROM tag WHERE id = ?", (alt["id"],))
 
 
-def altbestand_umwandeln(pfad) -> None:
+def altbestand_umwandeln(pfad, personen: Iterable[str] = ()) -> None:
     """Beim Start: Standardkategorien früherer Versionen einmalig in Regeln umwandeln (eine Änderung) und die
-    Bestätigungs-Tags umbenennen (eine Änderung)."""
+    Bestätigungs-Tags „B-<Name>“ umbenennen (eine Änderung). Ein bloßes „<Name>“ bleibt: Es kann ein gewöhnliches Tag sein."""
     from . import db, protokoll
     con = db.verbinde(pfad)
     try:
-        frueher = (*FRUEHERE_PERSONEN, *(f"B-{n}" for n in FRUEHERE_PERSONEN))
+        frueher = [f"B-{n}" for n in personen]
         ph = buch._platzhalter(len(frueher))
         if con.execute(f"SELECT 1 FROM tag WHERE name IN ({ph}) LIMIT 1", frueher).fetchone():
             with protokoll.protokolliert(con, "manuell", "tag_umbenennen", db.jetzt_utc(),
                                          beschreibung="Bestätigungs-Tags in „<Name>-Bestätigt“ umbenannt"):
-                personentags_umbenennen(con)
+                personentags_umbenennen(con, personen)
         if con.execute("SELECT 1 FROM empfaenger WHERE standardkategorie_id IS NOT NULL LIMIT 1").fetchone():
             with protokoll.protokolliert(con, "manuell", "regel_anlegen", db.jetzt_utc(),
                                          beschreibung="Standardkategorien in Regeln umgewandelt"):

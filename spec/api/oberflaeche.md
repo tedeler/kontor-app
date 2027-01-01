@@ -2510,13 +2510,13 @@ E-253, E-254; Prüfmerkmale: E-255. Ersetzt bzw. ergänzt: 3 (Navigation, Routen
 
 ### 37.1 Person (wer gerade da ist)
 
-- Der Haushalt hat **ein** Passwort (M7) und genau zwei Personen mit festen Namen **„Torsten“** und
-  **„Tina“** (nicht konfigurierbar).
+- Der Haushalt hat **ein** Passwort (M7) und genau zwei Personen mit festen Namen **„Theo“** und
+  **„Tara“** (nicht konfigurierbar).
 - Die gewählte Person wird im Browser gemerkt (`localStorage`, Schlüssel `kontor.person`, Wert genau
-  `Torsten` oder `Tina`; jeder andere Wert gilt als „keine Person“). Abmelden (M7) vergisst sie.
+  `Theo` oder `Tara`; jeder andere Wert gilt als „keine Person“). Abmelden (M7) vergisst sie.
 - **Pflichtdialog:** Ist beim Start der Oberfläche (jede Seite der Hülle, nach `data-bereit="ja"` am
   Element `app`) keine Person gemerkt, öffnet sich sofort der modale Dialog `person-dialog` mit dem
-  Titel „Wer bist du?“, einem erklärenden Satz und den Knöpfen `person-torsten` und `person-tina`. Er
+  Titel „Wer bist du?“, einem erklärenden Satz und den Knöpfen `person-theo` und `person-tara`. Er
   hat **keinen** „Abbrechen“-Knopf und lässt sich mit Esc nicht schließen; er verdeckt die Seite, bis eine
   Person gewählt ist. Danach schließt er sich, die Person ist gemerkt, die aktuelle Seite lädt neu.
   Im Dialog erscheint nirgends der Text „null“.
@@ -2532,8 +2532,8 @@ E-253, E-254; Prüfmerkmale: E-255. Ersetzt bzw. ergänzt: 3 (Navigation, Routen
 - **Ohne Browser-Speicher** (Zugriff wirft, M17 1.6) gilt die im Dialog gewählte Person für die Dauer der
   geladenen Seite (37.14 C1); der Pflichtdialog erscheint dann bei jedem Neuladen erneut.
 - Für **alle Browsertests** (auch früherer Meilensteine): Vor dem ersten Laden die Person setzen
-  (`localStorage["kontor.person"] = "Torsten"` über ein Init-Skript des Browserkontexts) oder den
-  Pflichtdialog über `person-torsten` beantworten.
+  (`localStorage["kontor.person"] = "Theo"` über ein Init-Skript des Browserkontexts) oder den
+  Pflichtdialog über `person-theo` beantworten.
 
 ### 37.2 Navigation in Themengruppen (ersetzt `oberflaeche.md` 3, Liste der Einträge)
 
@@ -3317,7 +3317,7 @@ unverändert.
 
 ### 41.4 Bestätigen (D-223, ändert 37.10)
 
-„Als <Person> bestätigen“ setzt das Tag „<Person>-Bestätigt“ (z. B. „Torsten-Bestätigt“; D-262, vorher
+„Als <Person> bestätigen“ setzt das Tag „<Person>-Bestätigt“ (z. B. „Theo-Bestätigt“; D-262, vorher
 „B-<Person>“); `data-bestaetigt` und `data-person` nennen weiter den Namen der Person. In der Spalte Tags des
 Kontoblatts stehen Bestätigungs-Tags immer hinter allen anderen Tags.
 
@@ -3822,7 +3822,7 @@ im Kontoblatt eines Bankkontos. Seit D-316 ohne Dialog: die Datei wird direkt he
 
 ## 55. Personen aus der Konfiguration (Feature `benutzer`, D-324, ersetzt 37.1 und ergänzt 37.10, 41.4)
 
-1. Die Personen des Haushalts sind nicht mehr fest „Torsten“ und „Tina“, sondern stehen in `KONTOR_BENUTZER`
+1. Die Personen des Haushalts sind nicht mehr fest „Theo“ und „Tara“, sondern stehen in `KONTOR_BENUTZER`
    (`python-api.md` 24). Die Oberfläche liest sie beim Start über `GET /api/benutzer`, vor der ersten Seite.
 2. **Gemerkte Person:** `localStorage["kontor.person"]` gilt nur, wenn der Wert genau einer der Namen ist (Groß- und
    Kleinschreibung zählen); jeder andere Wert gilt als „keine Person“.

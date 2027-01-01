@@ -117,17 +117,17 @@ def test_empfaenger_markieren_und_bestaetigen(starte_server, neue_seite):
     expect(tid(seite, f"empfaenger-auswahl-{ids[0]}")).to_be_checked()
     # Bestätigen je Zeile
     k = tid(seite, f"empfaenger-bestaetigen-{ids[3]}")
-    expect(k).to_have_text("Als Torsten bestätigen")
+    expect(k).to_have_text("Als Theo bestätigen")
     k.click()
     warte_bis(lambda: [t["name"] for t in api.get(f"/api/empfaenger/{ids[3]}", erwartet=200).daten.get("tags", [])]
-              == ["Torsten-Bestätigt"], text="Tag Torsten-Bestätigt am Empfänger (M32, E-307)")
-    expect(tid(seite, f"empfaenger-{ids[3]}")).to_have_attribute("data-bestaetigt", "Torsten")
-    expect(tid(seite, f"empfaenger-bestaetigen-{ids[3]}")).to_have_text("Bestätigung von Torsten zurücknehmen")
+              == ["Theo-Bestätigt"], text="Tag Theo-Bestätigt am Empfänger (M32, E-307)")
+    expect(tid(seite, f"empfaenger-{ids[3]}")).to_have_attribute("data-bestaetigt", "Theo")
+    expect(tid(seite, f"empfaenger-bestaetigen-{ids[3]}")).to_have_text("Bestätigung von Theo zurücknehmen")
     # Kopfknopf für die Auswahl (Anton, Cäsar)
     tid(seite, f"empfaenger-{ids[0]}").click()
     tid(seite, f"empfaenger-{ids[2]}").click(modifiers=[strg()])
     expect(anzahl).to_have_attribute("data-anzahl", "2")
-    expect(tid(seite, "empfaenger-bestaetigen")).to_have_text("Auswahl als Torsten bestätigen")
+    expect(tid(seite, "empfaenger-bestaetigen")).to_have_text("Auswahl als Theo bestätigen")
     tid(seite, "empfaenger-bestaetigen").click()
     warte_bis(lambda: all("tags" in api.get(f"/api/empfaenger/{i}", erwartet=200).daten for i in (ids[0], ids[2])))
     # Strg+Z: ein Rückgängig-Schritt

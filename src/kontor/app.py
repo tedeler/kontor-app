@@ -440,7 +440,7 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
     protokolle_absichern()
     db.schema_anlegen(pfad)  # vor der Rückkehr: Datei und Schema existieren
     anbieter.einrichten(config.anbieter_verzeichnis)  # D-230: zugeladene Anbieter-Beschreibungen
-    pflege.altbestand_umwandeln(pfad)  # D-219: Standardkategorien früherer Versionen werden Regeln
+    pflege.altbestand_umwandeln(pfad, config.benutzer)  # D-219: Standardkategorien früherer Versionen werden Regeln
     kontonamen.altbestand_bereinigen(pfad)  # D-218: gleichnamige Konten früherer Versionen
     ausgleich.altbestand_aufraeumen(pfad)  # D-280: Ausgleichsbuchungen, die sich genau aufheben (einmalig)
     modus = "mock" if config.mock_modus else "echt"

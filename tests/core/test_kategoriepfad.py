@@ -49,7 +49,7 @@ def test_unbekannter_pfad_bleibt_ein_fehler(client, pkv):
 
 def test_regel_mit_anzeigepfad_speichern(client, pkv):
     r = client.post("/api/regeln", json={"name": "PKV", "kategorie_id": pkv,
-                                         "ausdruck": '"Allianz" in empfänger and kategorie == "Versicherungen › PKV"'})
+                                         "ausdruck": '"Musterversicherung" in empfänger and kategorie == "Versicherungen › PKV"'})
     assert r.status_code == 201, r.text
     assert 'kategorie == "Versicherungen:PKV"' in r.json()["ausdruck"]
 

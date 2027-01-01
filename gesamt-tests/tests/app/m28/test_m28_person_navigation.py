@@ -31,8 +31,8 @@ def test_pflichtdialog_ohne_person(starte_server, neue_seite, geraet):
     expect(d).to_have_attribute("role", "dialog")
     expect(d).to_contain_text("Wer bist du?")
     assert "null" not in d.inner_text()
-    expect(d.get_by_test_id("person-torsten")).to_be_visible()
-    expect(d.get_by_test_id("person-tina")).to_be_visible()
+    expect(d.get_by_test_id("person-theo")).to_be_visible()
+    expect(d.get_by_test_id("person-tara")).to_be_visible()
     expect(d.get_by_test_id("person-abbrechen")).to_have_count(0)
     seite.keyboard.press("Escape")
     expect(d).to_be_visible()
@@ -40,17 +40,17 @@ def test_pflichtdialog_ohne_person(starte_server, neue_seite, geraet):
     expect(knopf).to_have_attribute("data-person", "")
     expect(knopf).to_have_attribute("data-kurz", "?")
     expect(knopf).to_have_attribute("aria-label", "Wer bist du?")
-    d.get_by_test_id("person-tina").click()
+    d.get_by_test_id("person-tara").click()
     expect(tid(seite, "person-dialog")).to_be_hidden()
     expect(tid(seite, "app")).to_have_attribute("data-bereit", "ja")
     warte_geladen(seite, "konten")
-    assert seite.evaluate("() => localStorage.getItem('kontor.person')") == "Tina"
+    assert seite.evaluate("() => localStorage.getItem('kontor.person')") == "Tara"
     knopf = tid(seite, "person-knopf")
-    expect(knopf).to_have_attribute("data-person", "Tina")
+    expect(knopf).to_have_attribute("data-person", "Tara")
     expect(knopf).to_have_attribute("data-kurz", "T")
-    expect(knopf).to_have_attribute("aria-label", "Angemeldet als Tina. Benutzer wechseln.")
+    expect(knopf).to_have_attribute("aria-label", "Angemeldet als Tara. Benutzer wechseln.")
     if geraet == "desktop":
-        expect(knopf).to_have_text("Tina")
+        expect(knopf).to_have_text("Tara")
     else:
         assert seite.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
     seite.reload()
@@ -59,7 +59,7 @@ def test_pflichtdialog_ohne_person(starte_server, neue_seite, geraet):
     expect(tid(seite, "person-dialog")).to_be_hidden()
 
 
-@pytest.mark.parametrize("wert", ["Toni", "", "torsten"])
+@pytest.mark.parametrize("wert", ["Toni", "", "theo"])
 def test_ungueltige_person_gilt_als_keine(starte_server, neue_seite, wert):
     server, k, b = _server(starte_server)
     seite = neue_seite(server, person=None)
@@ -74,8 +74,8 @@ def test_benutzer_wechseln(starte_server, neue_seite):
     seite = neue_seite(server)
     oeffnen(seite, server, "/", seitenname="uebersicht")
     knopf = tid(seite, "person-knopf")
-    expect(knopf).to_have_attribute("data-person", "Torsten")
-    expect(knopf).to_have_text("Torsten")
+    expect(knopf).to_have_attribute("data-person", "Theo")
+    expect(knopf).to_have_text("Theo")
     kopf = [b_["x"] for b_ in (tid(seite, t).bounding_box() for t in ("befehlspalette-knopf", "person-knopf"))]
     assert kopf[0] < kopf[1], "Personenknopf rechts nach den übrigen Kopfknöpfen"
     knopf.click()
@@ -87,19 +87,19 @@ def test_benutzer_wechseln(starte_server, neue_seite):
     knopf.click()
     seite.keyboard.press("Escape")
     expect(tid(seite, "person-dialog")).to_be_hidden()
-    assert seite.evaluate("() => localStorage.getItem('kontor.person')") == "Torsten"
+    assert seite.evaluate("() => localStorage.getItem('kontor.person')") == "Theo"
     knopf.click()
-    tid(seite, "person-tina").click()
+    tid(seite, "person-tara").click()
     expect(tid(seite, "app")).to_have_attribute("data-bereit", "ja")
-    expect(tid(seite, "person-knopf")).to_have_attribute("data-person", "Tina")
-    assert seite.evaluate("() => localStorage.getItem('kontor.person')") == "Tina"
+    expect(tid(seite, "person-knopf")).to_have_attribute("data-person", "Tara")
+    assert seite.evaluate("() => localStorage.getItem('kontor.person')") == "Tara"
 
 
 def test_abmelden_vergisst_person(starte_server, neue_seite):
     server, k, b = _server(starte_server, anmeldung=True)
     seite = neue_seite(server, person=None)
     oeffnen(seite, server, "/einstellungen?bereich=sicherheit")   # M31: Bereich der Anmeldung (E-286, E-291)
-    m8.person_waehlen(seite, "Tina")
+    m8.person_waehlen(seite, "Tara")
     warte_geladen(seite, "einstellungen")
     tid(seite, "abmelden").click()
     expect(tid(seite, "anmeldung-formular")).to_be_visible()
@@ -115,7 +115,7 @@ def test_speicher_gesperrt_person_fuer_die_seite(starte_server, neue_seite):
     oeffnen(seite, server, f"/konten/{k['giro']}")
     m8.person_waehlen(seite)
     warte_geladen(seite, "konto")
-    expect(tid(seite, "person-knopf")).to_have_attribute("data-person", "Torsten")
+    expect(tid(seite, "person-knopf")).to_have_attribute("data-person", "Theo")
     seite.reload()
     expect(tid(seite, "person-dialog")).to_be_visible()
 

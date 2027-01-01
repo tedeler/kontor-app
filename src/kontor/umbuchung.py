@@ -28,7 +28,7 @@ def _mit_bankumsatz(con, b: dict, konto_id: int) -> bool:
     praefix = f"bank:{r['iban']}:"
     if any(x.startswith(praefix) for x in b["extern_ids"]):
         return True
-    if not any(x.startswith(kontoumsaetze.PRAEFIX) for x in b["extern_ids"]):
+    if not any(kontoumsaetze.ist_umsatz(x) for x in b["extern_ids"]):
         return False
     # D-381: Die Kennung nennt ihr Konto nicht. Ist keines als Konto mit Auszügen bekannt, gelten beide Seiten als belegt
     mit_auszug = {k["konto_id"] for k in kontoumsaetze.konten(con)} & {s["konto_id"] for s in b["splits"]}

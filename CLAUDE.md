@@ -40,6 +40,8 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 
 - Niemals echte Bank-, Mail- oder Kreditdaten, nur synthetische Testdaten
   (Test-IBANs mit Bankleitzahl 00000000, Adressen unter `example.invalid`).
+- Banken, Broker und andere Institute, die der Anwender nutzt, nie beim Namen nennen: nicht in Code, Oberfläche, Tests, Dokumenten,
+  Branchnamen oder Commits (D-384). Das Repository ist öffentlich.
 - Keine Secrets anlegen oder erfragen. PIN und Tokens erscheinen nie in Logs,
   Datenbank oder Fehlermeldungen.
 - Echte Plugins (FinTS, IMAP, ntfy) verbinden sich nur mit den konfigurierten
@@ -90,7 +92,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 | `src/kontor/paperless.py`, `plugins/paperless.py` | Feature paperless (D-357): Dokumente als Verweise auf Paperless-ngx; `PaperlessDienst` (Ausgang, Links, Hintergrundlauf), Zugriff über HTTP bzw. `MockPaperless`; Oberfläche `app/paperless.js` |
 | `src/kontor/belegregeln.py` | Feature belegregeln (D-380): Buchungen nach einem Regelwerk mit Paperless abgleichen – Ausdrücke über Dokumente (`uebersetzen`, Kontext `dokument`), Regelwerk als Einstellung (`meta`, `paperless_regelwerk`), `vorschlagen` (nur Paperless), `zuordnen`; Oberfläche `app/belegregeln.js` |
 | `src/kontor/paypal.py` | Feature paypal-konto (D-372): PayPal-Konten (`konto.extern_id` = `paypal:konto:<eigene Adressen>`) aus CSV-Auszügen in Paperless – `lesen`, `auszug_sicht`, `einlesen` (Zahlungen, Umbuchung der Lastschriften, Anfangsbestand); Seite `app/paypal.js` |
-| `src/kontor/kontoumsaetze.py`, `auszug.py` | Feature kontoumsaetze-csv (D-381): Verrechnungskonto von Smartbroker+ aus CSV in Paperless – `lesen`, `auszuege_sicht`, `einlesen` (Umsätze, Umbuchungen, Anfangsbestand); Seite `app/kontoumsaetze.js`. `auszug.py` und `app/auszuege.js`: Gemeinsames mit PayPal (Probelauf, Stand, Anfangsbestand, Aufbau der Seite) |
+| `src/kontor/kontoumsaetze.py`, `auszug.py` | Feature kontoumsaetze-csv (D-381): Verrechnungskonto eines Depots aus CSV in Paperless – `lesen`, `auszuege_sicht`, `einlesen` (Umsätze, Umbuchungen, Anfangsbestand); Seite `app/kontoumsaetze.js`. `auszug.py` und `app/auszuege.js`: Gemeinsames mit PayPal (Probelauf, Stand, Anfangsbestand, Aufbau der Seite) |
 | `src/kontor/sicherung.py` | M9: Datensicherung (eigenes Schema der Sicherungsdatei `SPALTEN`, Version `SCHEMAVERSION`), Prüfung nach sicherung.md 5.1, Inhaltsprüfung in einer App-Datenbank im Arbeitsspeicher, Probelauf, Einspielen |
 | `src/kontor/anbieter/` | D-230: Anbieter-Beschreibungen für den Mail-Abgleich (`amazon.toml`, `paypal.toml`, Zusatzdateien aus `anbieter_verzeichnis`); `__init__.py` liest, prüft und wertet sie aus; Format in `ANBIETER.md`. Änderungen an den mitgelieferten Dateien gegen `tests/test_anbieter_eigen.py` prüfen (Vergleich mit `tests/referenz_mailerkennung.py`) |
 | `src/kontor/kontonamen.py` | Sammelbranch sammel3 (D-218): Kontonamen je Ebene eindeutig – `pruefen` (409 `konto_existiert`, aufgerufen am Ende von `protokoll.protokolliert`), `bereinigen` (Altbestand, Importe, Sicherung), `freier_name` |
@@ -311,8 +313,10 @@ nicht mehr. Ein Thread schreibt Tests und Code.
 ## Hinweise zu den Kontoumsätzen (Feature `kontoumsaetze-csv`, D-381)
 
 - Änderungen an `auszug.py` und `app/auszuege.js` treffen PayPal und Kontoumsätze; beide Testdateien laufen lassen.
-- Kennungen `smartbroker:<Ziffern>` nennen ihr Konto nicht; das Konto folgt aus dem Split (`kontoumsaetze.konten`). Neue Ausnahmen für Umbuchungen gehören in
+- Kennungen `<quelle>:<Ziffern>` (`ist_umsatz`; die Quelle ist frei, D-384) nennen ihr Konto nicht; das Konto folgt aus dem Split (`kontoumsaetze.konten`). Neue Ausnahmen für Umbuchungen gehören in
   `_kandidaten`, nicht in die allgemeine Erkennung (`pflege.py`).
+
+- Neue Vorsätze in `buchung_extern` in `kontoumsaetze.ANDERE` und `app/kontoumsaetze.js` eintragen, sonst gelten sie als Umsatz eines Auszugs.
 
 ## Hinweise zum PayPal-Konto (Feature `paypal-konto`, D-372)
 

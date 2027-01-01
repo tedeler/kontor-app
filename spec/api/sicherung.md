@@ -462,7 +462,7 @@ Wiederholungen geplanter Zahlungen gehören zur Objektart `erwartung`
 (`sammel3.md` 14.5): `schemaversion` ≥ 10; Protokollform und
 Inhaltsprüfsumme tragen `wiederholung` nur bei Erwartungen mit Wiederholung.
 Beim Einspielen werden gleichnamige Konten bereinigt (`sammel3.md` 1.3),
-ältere Sicherungen mit Standardkategorien und Personen-Tags „Torsten“/„Tina“
+ältere Sicherungen mit Standardkategorien und Personen-Tags
 umgewandelt (`sammel3.md` 2.1, 5; nicht prüfbar, E-296). Keine neue
 Objektart.
 

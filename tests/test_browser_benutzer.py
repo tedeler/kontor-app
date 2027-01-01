@@ -46,11 +46,11 @@ def test_drei_benutzer_im_dialog_in_ihrer_reihenfolge(tmp_path, browser):
 
 def test_gemerkter_name_ausserhalb_der_liste_gilt_nicht(tmp_path, browser):
     with server(tmp_path, daten=False, benutzer=("Anna", "Ben")) as (url, _), \
-            seite(browser, url, person="Torsten", **DESKTOP) as page:
+            seite(browser, url, person="Theo", **DESKTOP) as page:
         page.goto(url + "/")
         expect(tid(page, "person-dialog")).to_be_visible()
         expect(tid(page, "person-anna")).to_be_visible()
-        expect(tid(page, "person-torsten")).to_have_count(0)
+        expect(tid(page, "person-theo")).to_have_count(0)
 
 
 def test_ein_benutzer_ohne_rueckfrage(tmp_path, browser):

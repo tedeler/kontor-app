@@ -92,9 +92,9 @@ def test_bestaetigungs_tags_heissen_name_bestaetigt(buch, config):
     from kontor import pflege
 
     client, k, neu = buch
-    alt = client.post("/api/tags", json={"name": "B-Torsten"}).json()["id"]
-    alt2 = client.post("/api/tags", json={"name": "B-Tina"}).json()["id"]
-    schon = client.post("/api/tags", json={"name": "Tina-Bestätigt"}).json()["id"]
+    alt = client.post("/api/tags", json={"name": "B-Theo"}).json()["id"]
+    alt2 = client.post("/api/tags", json={"name": "B-Tara"}).json()["id"]
+    schon = client.post("/api/tags", json={"name": "Tara-Bestätigt"}).json()["id"]
     frei = client.post("/api/tags", json={"name": "Urlaub"}).json()["id"]
     a, b = neu("bestaetigt"), neu("bestaetigt")
     assert client.post("/api/buchungen/mehrfach/tags", json={
@@ -102,11 +102,31 @@ def test_bestaetigungs_tags_heissen_name_bestaetigt(buch, config):
     assert client.post("/api/buchungen/mehrfach/tags", json={
         "buchung_ids": [b], "hinzufuegen": [schon], "entfernen": []}).status_code == 200
 
-    pflege.altbestand_umwandeln(config.datenbank)
+    pflege.altbestand_umwandeln(config.datenbank, ("Theo", "Tara"))
 
-    assert sorted(t["name"] for t in client.get("/api/tags").json()) == ["Tina-Bestätigt", "Torsten-Bestätigt", "Urlaub"]
+    assert sorted(t["name"] for t in client.get("/api/tags").json()) == ["Tara-Bestätigt", "Theo-Bestätigt", "Urlaub"]
     tags = lambda x: sorted(t["name"] for t in client.get(f"/api/buchungen/{x}").json()["tags"])  # noqa: E731
-    assert tags(a) == ["Tina-Bestätigt", "Torsten-Bestätigt", "Urlaub"] and tags(b) == ["Tina-Bestätigt"]
+    assert tags(a) == ["Tara-Bestätigt", "Theo-Bestätigt", "Urlaub"] and tags(b) == ["Tara-Bestätigt"]
+
+
+def test_blosser_name_bleibt_beim_start_und_wird_nur_aus_alten_sicherungen_umbenannt(buch, config):
+    """D-384: Die Namen kommen aus der Konfiguration. „<Name>“ kann ein gewöhnliches Tag sein."""
+    from kontor import db, pflege
+
+    client, _, _ = buch
+    for name in ("Theo", "B-Mia"):
+        client.post("/api/tags", json={"name": name})
+    namen = lambda: sorted(t["name"] for t in client.get("/api/tags").json())  # noqa: E731
+    pflege.altbestand_umwandeln(config.datenbank, ("Theo",))
+    assert namen() == ["B-Mia", "Theo"]
+    con = db.verbinde(config.datenbank)
+    try:
+        con.execute("BEGIN")
+        pflege.personentags_umbenennen(con, ("Theo",), nur_namen=True)
+        con.execute("COMMIT")
+    finally:
+        con.close()
+    assert namen() == ["B-Mia", "Theo-Bestätigt"]
 
 
 def test_position_einer_buchung_in_der_liste(buch):

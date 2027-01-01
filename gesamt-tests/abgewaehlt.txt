@@ -820,7 +820,7 @@ tests/app/m28/test_m28_person_navigation.py::test_pflichtdialog_ohne_person[hand
 tests/app/m28/test_m28_person_navigation.py::test_speicher_gesperrt_person_fuer_die_seite
 tests/app/m28/test_m28_person_navigation.py::test_tab_kontextmenue
 tests/app/m28/test_m28_person_navigation.py::test_ungueltige_person_gilt_als_keine[]
-tests/app/m28/test_m28_person_navigation.py::test_ungueltige_person_gilt_als_keine[torsten]
+tests/app/m28/test_m28_person_navigation.py::test_ungueltige_person_gilt_als_keine[theo]
 tests/app/m28/test_m28_person_navigation.py::test_wiederkehrendes_aus_der_oberflaeche_entfernt
 tests/app/m28/test_m28_seiten.py::test_keine_leerwoerter_und_texte_unveraendert
 tests/app/m29/test_m29_oberflaeche.py::test_abrufen_speichert_zuerst_und_spricht_die_bank_sonst_nicht_an[bankzugang-konten-abrufen-/api/bank/zugang/konten/abrufen]

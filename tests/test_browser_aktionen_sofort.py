@@ -65,11 +65,11 @@ def test_kategorie_setzen_wirkt_sofort(blatt):  # noqa: F811
 def test_bestaetigen_status_und_tags_wirken_sofort(blatt):  # noqa: F811
     url, page, konten, mit, schranke = blatt
     a, b, c = _ohne(url, konten)[:3]
-    # b: als Torsten bestätigen – Tag und Status sofort
+    # b: als Theo bestätigen – Tag und Status sofort
     za = _zeile(page, a["id"])
     za.locator('[data-feld="datum"]').click()
     page.keyboard.press("b")
-    expect(za).to_have_attribute("data-bestaetigt", "Torsten")
+    expect(za).to_have_attribute("data-bestaetigt", "Theo")
     assert not _lesen(url, a["id"])["tags"], "der Server kennt die Änderung schon"
     # s: Status setzen
     zb = _zeile(page, b["id"])
@@ -90,15 +90,15 @@ def test_bestaetigen_status_und_tags_wirken_sofort(blatt):  # noqa: F811
     schranke.freigeben()
     # währenddessen springt nichts zurück; am Ende hat der Server alle drei
     def fertig():
-        assert za.get_attribute("data-bestaetigt") == "Torsten"
+        assert za.get_attribute("data-bestaetigt") == "Theo"
         assert zb.get_attribute("data-status") == ziel
-        return (["Torsten" in t["name"] for t in _lesen(url, a["id"])["tags"]] == [True] and _lesen(url, b["id"])["status"] == ziel
+        return (["Theo" in t["name"] for t in _lesen(url, a["id"])["tags"]] == [True] and _lesen(url, b["id"])["status"] == ziel
                 and [t["name"] for t in _lesen(url, c["id"])["tags"]] == ["Urlaub"])
     _warte_server(page, fertig)
     expect(tid(page, "seite-konto")).to_have_attribute("data-ausstehend", "0", timeout=30_000)
-    expect(za).to_have_attribute("data-bestaetigt", "Torsten")
+    expect(za).to_have_attribute("data-bestaetigt", "Theo")
     expect(zc.locator('[data-testid="tag"]')).to_have_text("Urlaub")
     # Bestätigung zurücknehmen wirkt ebenfalls sofort
     za.locator('[data-feld="datum"]').click()
     page.keyboard.press("b")
-    expect(za).not_to_have_attribute("data-bestaetigt", "Torsten")
+    expect(za).not_to_have_attribute("data-bestaetigt", "Theo")

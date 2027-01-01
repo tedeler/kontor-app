@@ -33,7 +33,7 @@ def test_suche_ueber_http_liest_immer_die_neueste_version(tmp_path):
             pid = a.ablegen(roh, titel, "text/csv")
             a.dokumente[pid]["datei"] = datei
             return pid
-        eins = ablegen(b"eins", "Smartbroker+ Kontoumsätze 2026 (0001)")
+        eins = ablegen(b"eins", "Kontoumsätze 2026 (0001)")
         zerlegt = ablegen(b"zwei", unicodedata.normalize("NFD", "KONTOUMSÄTZE 2025"), "b.CSV")
         ablegen(b"drei", "Kontoumsatzsteuer")
         ablegen(b"%PDF", "Kontoumsätze", "c.pdf")
@@ -90,7 +90,7 @@ def test_ueberweisung_zwischen_zwei_konten_mit_auszug(c):
     for laeufe in ([(eins, zwei)], [(eins,), (zwei,)], [(zwei,), (eins,)]):
         ergebnisse = [_einlesen(c, *ids, konten=wahl) for ids in laeufe]
         b = _mit(c, 2)
-        assert b["ist_umbuchung"] and set(b["extern_ids"]) == {"smartbroker:2", "smartbroker:3"}
+        assert b["ist_umbuchung"] and set(b["extern_ids"]) == {"depotbank:2", "depotbank:3"}
         assert all(k["kontostand"]["auszug"] == k["kontostand"]["kontor"] for k in _einlesen(c, eins, zwei, konten=[])["konten"])
         for e in reversed(ergebnisse):
             _ok(c.post(f"/api/aenderungen/{e['aenderung_id']}/rueckgaengig"))
@@ -116,7 +116,7 @@ def test_gemeldete_gegenbuchung_von_hand_umbuchen(c):
     assert [(p["grund"], p["buchung_id"]) for p in e["pruefen"]] == [("iban", bid)]
     _ok(c.put(f"/api/buchungen/{bid}/kategorie", json={"kategorie_id": _konto(c)}))
     (b,) = _buchungen(c)
-    assert b["ist_umbuchung"] and "smartbroker:1" in b["extern_ids"]
+    assert b["ist_umbuchung"] and "depotbank:1" in b["extern_ids"]
     # Die Seite des Verrechnungskontos ist durch den Umsatz belegt und lässt sich nicht weg-kategorisieren
     r = c.put(f"/api/buchungen/{b['id']}/kategorie", json={"kategorie_id": c.kat, "konto_id": c.giro})
     assert sum(s["betrag"] for x in _buchungen(c) for s in x["splits"] if s["konto_id"] == _konto(c)) == 50000, r.text

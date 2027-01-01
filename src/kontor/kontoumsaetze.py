@@ -1,9 +1,11 @@
-"""Verrechnungskonto von Smartbroker+ aus CSV in Paperless (Feature ``kontoumsaetze-csv``, D-381, ``kontoumsaetze.md``).
+"""Verrechnungskonto aus CSV in Paperless (Feature ``kontoumsaetze-csv``, D-381, ``kontoumsaetze.md``).
 
 Je Konto und Kalenderjahr eine Datei; ein neuer Export ersetzt sie als neue Dateiversion. Jeder Umsatz wird einmal gebucht, erkannt an
 seiner ``umsatz_id``, gegen „Unkategorisiert“: Kategorien, Bestände und Kurse führt das Einlesen nicht. Steht die Gegenseite einer Ein-
 oder Auszahlung schon auf einem anderen Bestandskonto, entsteht eine Umbuchung, wenn die IBAN es belegt und beide Seiten nur diese eine
 Möglichkeit haben. Alles andere wird normal gebucht und genannt.
+
+Die Kennung eines Umsatzes ist ``<quelle>:<Ziffern>``; die Quelle wählt der Export (D-384).
 
 Fehlertexte nennen nie Werte aus der Datei, nur Spalten und Zeilennummern.
 """
@@ -23,18 +25,29 @@ from .buch import BESTAND
 from .text import iban_gueltig
 from .validierung import ApiFehler
 
-PRAEFIX = "smartbroker:"
-ANFANG = "smartbroker:anfang:"
+# Vorsätze der Kennungen anderer Herkunft; jeder andere Vorsatz gehört zu einem Auszug (D-384)
+ANDERE = ("alf", "bank", "gnc", "kmy", "kontor", "paypal", "saldo")
+_QUELLE = rf"(?!(?:{'|'.join(ANDERE)}):)[a-z][a-z0-9+-]{{0,39}}"
+# dasselbe in SQL, für die Tabelle ``buchung_extern x``
+_FREMD_SQL = "substr(x.extern_id, 1, instr(x.extern_id, ':') - 1) NOT IN (" + ", ".join(f"'{a}'" for a in ANDERE) + ")"
+UMSATZ_SQL = f"(x.extern_id GLOB '[a-z]*:[0-9]*' AND {_FREMD_SQL})"
+ANFANG_SQL = f"(x.extern_id GLOB '[a-z]*:anfang:*' AND {_FREMD_SQL})"
 SPALTEN = ("umsatz_id", "iban", "buchungstag", "valuta", "betrag", "waehrung", "art", "gegenpartei_name", "gegenpartei_iban",
            "verwendungszweck", "isin", "wkn", "wertpapier", "saldo")
 TAGE = 5   # Abstand der beiden Seiten einer Umbuchung
 TRENNER = " · "
 _BETRAG = re.compile(r"(-?)([0-9]{1,12}),([0-9]{2})")
 _DATUM = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
-_KENNUNG = re.compile(r"smartbroker:[0-9]{1,40}")
-_FORM = {"umsatz_id": "keine Kennung der Form smartbroker:<Ziffern>", "betrag": "kein Betrag der Form 1234,56",
+_KENNUNG = re.compile(_QUELLE + r":[0-9]{1,40}")
+_EIGENE = re.compile(_QUELLE + r":(?:[0-9]|anfang:)")
+_FORM = {"umsatz_id": "keine Kennung der Form <quelle>:<Ziffern>", "betrag": "kein Betrag der Form 1234,56",
          "saldo": "kein Betrag der Form 1234,56", "buchungstag": "kein Tag der Form JJJJ-MM-TT", "valuta": "kein Tag der Form JJJJ-MM-TT",
          "iban": "keine gültige IBAN", "gegenpartei_iban": "keine gültige IBAN"}
+
+
+def ist_umsatz(extern_id: str) -> bool:
+    """Stammt die Kennung aus einem Auszug (Umsatz oder Anfangsbestand)?"""
+    return _EIGENE.match(extern_id) is not None
 
 
 @dataclass
@@ -203,7 +216,7 @@ def konten(con) -> list[dict]:
     return [dict(r) for r in con.execute(
         "SELECT k.id AS konto_id, k.name, k.iban FROM konto k WHERE k.iban IS NOT NULL AND k.id IN ("
         " SELECT MIN(s.konto_id) FROM split s JOIN konto x ON x.id = s.konto_id WHERE x.art IN (" + ph + ")"
-        " AND s.buchung_id IN (SELECT buchung_id FROM buchung_extern WHERE extern_id >= 'smartbroker:' AND extern_id < 'smartbroker;')"
+        " AND s.buchung_id IN (SELECT x.buchung_id FROM buchung_extern x WHERE " + UMSATZ_SQL + " OR " + ANFANG_SQL + ")"
         " GROUP BY s.buchung_id HAVING COUNT(DISTINCT s.konto_id) = 1) ORDER BY k.id", tuple(BESTAND))]
 
 
@@ -329,7 +342,7 @@ class _Lauf:
         for teil in buch._stueckweise(ids):
             for b in buch.buchungen_laden(self.con, teil, art_von=art_von):
                 andere = {s["konto_id"] for s in b["splits"]} - {self.konto}
-                belegt = sum(x.startswith(PRAEFIX) for x in b["extern_ids"])
+                belegt = sum(ist_umsatz(x) for x in b["extern_ids"])
                 # Zwischen zwei Konten mit Auszügen trägt die Umbuchung zwei Kennungen; eine davon gehört der anderen Seite
                 if andere and all(art_von[k] in BESTAND for k in andere) and belegt <= len(andere & quellen) and belegt < 2:
                     frei[sum(s["betrag"] for s in b["splits"] if s["konto_id"] == self.konto)].append((dt.date.fromisoformat(b["datum"]), b["id"]))
@@ -346,14 +359,14 @@ class _Lauf:
         """Buchungen auf dem Konto, die aus keinem Auszug stammen."""
         return self.con.execute(
             "SELECT COUNT(DISTINCT s.buchung_id) FROM split s WHERE s.konto_id = ? AND NOT EXISTS (SELECT 1 FROM buchung_extern x"
-            " WHERE x.buchung_id = s.buchung_id AND substr(x.extern_id, 1, 12) = 'smartbroker:')", (self.konto,)).fetchone()[0]
+            f" WHERE x.buchung_id = s.buchung_id AND ({UMSATZ_SQL} OR {ANFANG_SQL}))", (self.konto,)).fetchone()[0]
 
     def anfang_setzen(self) -> str:
         """Stand vor der ältesten Zeile als Anfangsbestand; ein älterer Auszug ersetzt ihn. Ergebnis: was geschehen ist."""
         erster = self.auszuege[0]
-        kennung = ANFANG + erster.iban
-        bid = auszug.gebuchte(self.con, [kennung]).get(kennung)
-        alt = None if bid is None else buch.buchung_lesen(self.con, bid)
+        r = self.con.execute(f"SELECT x.buchung_id FROM buchung_extern x WHERE {ANFANG_SQL} AND substr(x.extern_id, instr(x.extern_id, ':')) = ?",
+                             (f":anfang:{erster.iban}",)).fetchone()
+        alt = None if r is None else buch.buchung_lesen(self.con, r["buchung_id"])
         if (alt is not None and erster.von >= alt["datum"]) or self._gibt_aeltere(erster.von):
             return "unveraendert"
         if alt is not None and buch.ist_gesperrt(alt):
@@ -366,7 +379,8 @@ class _Lauf:
             return "andere"
         if alt is None and not erster.vorher:
             return "unnoetig"
-        auszug.anfang_buchen(self.con, self.konto, erster.von, erster.vorher, "Anfangsbestand", kennung)
+        auszug.anfang_buchen(self.con, self.konto, erster.von, erster.vorher, "Anfangsbestand",
+                            f"{erster.umsaetze[0].kennung.split(':')[0]}:anfang:{erster.iban}")
         return "gesetzt" if alt is None else "ersetzt"
 
     def _gibt_aeltere(self, tag: str) -> bool:
@@ -374,7 +388,7 @@ class _Lauf:
         jetzt = set(self.gebucht.values())
         return any(r["id"] not in jetzt for r in self.con.execute(
             "SELECT b.id FROM buchung b JOIN split s ON s.buchung_id = b.id JOIN buchung_extern x ON x.buchung_id = b.id WHERE s.konto_id = ?"
-            " AND b.datum < ? AND substr(x.extern_id, 1, 12) = 'smartbroker:' AND substr(x.extern_id, 1, 19) <> 'smartbroker:anfang:'",
+            f" AND b.datum < ? AND {UMSATZ_SQL}",
             (self.konto, tag)))
 
     def kontostand(self) -> dict | None:
@@ -387,7 +401,7 @@ class _Lauf:
         ende = (dt.date.fromisoformat(letzter.bis) - dt.timedelta(days=TAGE)).isoformat()
         spaeter = {r["buchung_id"] for r in self.con.execute(
             "SELECT x.buchung_id FROM buchung_extern x JOIN buchung b ON b.id = x.buchung_id WHERE b.datum BETWEEN ? AND ?"
-            " AND substr(x.extern_id, 1, 12) = 'smartbroker:' AND substr(x.extern_id, 1, 19) <> 'smartbroker:anfang:'",
+            f" AND {UMSATZ_SQL}",
             (max(ende, letzter.von), letzter.bis))} - eigene
         kontor = sum(r["betrag"] for r in self.con.execute(
             "SELECT s.buchung_id, s.betrag, b.datum FROM split s JOIN buchung b ON b.id = s.buchung_id WHERE s.konto_id = ?", (self.konto,))
@@ -503,4 +517,4 @@ def einlesen(con, dateien: list[dict], wahl: list[dict], trocken: bool, zeitpunk
     return auszug.ausfuehren(con, "import_kontoumsaetze", zeitpunkt, trocken, lambda: _ausfuehren(con, auszuege, wahl), ("pruefen", "konten"))
 
 
-__all__ = ["Auszug", "AuszugFehler", "Umsatz", "auszuege_sicht", "einlesen", "konten", "lesen", "sicht"]
+__all__ = ["Auszug", "AuszugFehler", "Umsatz", "auszuege_sicht", "einlesen", "ist_umsatz", "konten", "lesen", "sicht"]

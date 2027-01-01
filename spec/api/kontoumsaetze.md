@@ -1,6 +1,6 @@
 # Kontoumsätze aus CSV (Feature `kontoumsaetze-csv`, D-381)
 
-Das Verrechnungskonto von Smartbroker+, gefüllt aus CSV-Dateien, die ein Browser-Plugin in Paperless ablegt. Gelesen wird nur auf Auftrag des
+Das Verrechnungskonto eines Depots, gefüllt aus CSV-Dateien, die ein Browser-Plugin in Paperless ablegt. Gelesen wird nur auf Auftrag des
 Anwenders, nie im Hintergrund. Core-Tests: `tests/core/test_kontoumsaetze.py`. Gemeinsames mit den PayPal-Auszügen (`paypal.md`): `auszug.py`.
 
 ## 1. Dateien
@@ -13,7 +13,7 @@ Anwenders, nie im Hintergrund. Core-Tests: `tests/core/test_kontoumsaetze.py`. G
 
 | Spalte | Wert nötig | Inhalt |
 | --- | --- | --- |
-| `umsatz_id` | ja | `smartbroker:<Ziffern>`, eindeutig und über alle Exporte gleich |
+| `umsatz_id` | ja | `<quelle>:<Ziffern>`, eindeutig und über alle Exporte gleich; `quelle` ist frei (Kleinbuchstaben, Ziffern, `+`, `-`, höchstens 40 Zeichen), außer `alf`, `bank`, `gnc`, `kmy`, `kontor`, `paypal`, `saldo` (D-384) |
 | `iban` | ja | eigenes Konto, in allen Zeilen gleich |
 | `buchungstag`, `valuta` | nur `buchungstag` | `JJJJ-MM-TT` |
 | `betrag` | ja | `-1234,56`, ohne Tausenderpunkt |
@@ -59,7 +59,7 @@ Hand verschiebt sie nicht auf ein anderes Konto.
 
 ### 3.2 Anfangsbestand
 
-`saldo − betrag` der ältesten Zeile, gebucht an deren Tag gegen „Anfangssalden“ mit der Kennung `smartbroker:anfang:<iban>`. `anfang` im Ergebnis:
+`saldo − betrag` der ältesten Zeile, gebucht an deren Tag gegen „Anfangssalden“ mit der Kennung `<quelle>:anfang:<iban>` (Quelle der ältesten Zeile; je IBAN nur einer, gleich welcher Quelle). `anfang` im Ergebnis:
 
 | Wert | Bedeutung |
 | --- | --- |

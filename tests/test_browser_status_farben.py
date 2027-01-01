@@ -76,7 +76,7 @@ def test_bestaetigen_ohne_kategorie_fragt_nach(blatt):
            "nicht bestätigt")
     s = _lesen(url, b["id"])
     assert s["kategorie_id"] == konten["Lebensmittel"]
-    assert [t["name"] for t in s["tags"]] == ["Torsten-Bestätigt"]
+    assert [t["name"] for t in s["tags"]] == ["Theo-Bestätigt"]
 
 
 def test_kategorie_in_der_auswahl_anlegen(blatt):

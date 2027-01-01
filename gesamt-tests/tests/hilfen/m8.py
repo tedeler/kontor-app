@@ -74,7 +74,7 @@ def gehe_geordnet(gehe: list[str]) -> list[str]:
     return [x for x in gehe if x.removeprefix("befehl-gehe-") not in GEHE_LOSE]
 WARTEN_MS = 10_000
 #: Person, die alle Browsertests vorab setzen (oberflaeche.md 37.1, M28, E-253)
-PERSON = "Torsten"
+PERSON = "Theo"
 
 
 def person_skript(person: str) -> str:
