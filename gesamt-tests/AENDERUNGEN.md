@@ -147,3 +147,4 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `hilfen/m30.py`, wirkt in `m30/test_m30_ausdruck.py::test_sprache_felder` | D-377: neues Filterfeld `verkettet` | Feldliste ergänzt |
 | `spec/test_openapi.py::test_alle_operationen_vorhanden` | D-380: vier Operationen zum Abgleich mit Paperless (`openapi.yaml` 2.48.0) | Liste ergänzt |
 | eigene `test_m6_eigen.py` (Schemaversion der Sicherung) | D-380: Einstellung `paperless_regelwerk`, Schemaversion 17 | erwartet 17 |
+| `app/m18/test_m18_oberflaeche.py::test_kontextmenue_dokumente` | D-380: neuer Menüeintrag „Mit Paperless abgleichen“ | Reihenfolge ergänzt |
