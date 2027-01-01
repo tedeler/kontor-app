@@ -20,6 +20,7 @@ import { Baukasten, ausdruckFeld, baukastenAusBaum, regelEditor } from "./regele
 import { zweckZerlegen } from "./zweck.js";
 import { zahlungDialog } from "./erwartet.js";
 import { teilenText } from "./teilen.js";
+import { ketteAbschnitt, ketteFilterSinnvoll, ketteLoesen, kettePartner, ketteZeigen, kettenLagen, loesbar, verkettbar, verketten } from "./ketten.js";
 
 const PRO_SEITE = 200;
 const GRUPPE_SEITE = 500;          // Höchstwert der Buchungsliste; beim Gruppieren eine Seite statt vieler kleiner
@@ -218,6 +219,7 @@ function alteFilterUebernehmen(f, istKategorie) {
 }
 
 const UNBESTAETIGT_TEIL = /^unbest(?:ä|ae)tigt(?:\s*==\s*true)?$/i;   // D-297
+const OHNE_PARTNER_TEIL = /^not\s+verkettet$/i;   // D-377
 const SCHNELL_TEIL = /^(?:datum|dt)\s+(?:in|==)\s+(?:heute|gestern|[+-]\d+[dwmqy]|diese_woche|letzte_woche|dieser_monat|letzter_monat|dieses_quartal|letztes_quartal|dieses_jahr|letztes_jahr|vorjahr)$/i;
 // Tastaturkürzel des Kontoblatts (D-167, neu geordnet D-292): [Vortaste, Taste, Text, Wirkung, Bedingung]. Ohne
 // Vortaste wirken sie auf die markierten Buchungen; „f“ führt zu den Filtern, „v“ zur Ansicht. Groß-/Kleinschreibung
@@ -228,6 +230,8 @@ const KUERZEL = [
   ["", "k", "Kategorie setzen…", (s) => s.mitZielen((ids, el) => s.kategorieWaehlen(ids, el))],
   ["", "t", "Tags…", (s) => s.mitZielen((ids, el) => s.tagsDialog(ids, el))],
   ["", "c", "Kommentar…", (s) => s.mitZielen((ids, el) => s.kommentarDialog(ids, el))],   // D-354
+  ["", "y", "Verketten: markierte Buchungen gehören zusammen", (s) => s.mitZielen((ids) => verketten(s, ids))],   // D-377
+  ["", "Y", "Aus der Kette lösen", (s) => s.mitZielen((ids) => ketteLoesen(s, ids))],
   ["", "s", "Status setzen…", (s) => s.mitZielen((ids, el) => s.statusWaehlen(ids, el))],
   ["", "b", "Als ich bestätigen / zurücknehmen", (s) => s.mitZielen((ids) => {
     const e = s.bestaetigenEintrag(ids);
@@ -282,6 +286,7 @@ const KUERZEL = [
   ["f", "Y", "Zeitraum: letztes Jahr", (s) => s.zeitraumSetzen("letztes_jahr")],
   ["f", "x", "Zeitraum entfernen", (s) => s.zeitraumSetzen(null)],
   ["f", "o", "offen: nur Buchungen, bei denen die Bestätigung fehlt (rot und gelb), ein/aus", (s) => s.unbestaetigtUmschalten()],
+  ["f", "k", "ohne Partner: nur Buchungen, die zu keiner Kette gehören, ein/aus", (s) => s.ohnePartnerUmschalten()],   // D-377
   ["f", "e", "gleicher Empfänger wie die markierte Buchung", (s) => s.filterWieBuchung("km-filter-empfaenger"), "eine"],
   ["f", "E", "ähnlicher Empfänger", (s) => s.filterWieBuchung("km-filter-empfaenger-aehnlich"), "eine"],
   ["f", "z", "gleicher Verwendungszweck", (s) => s.filterWieBuchung("km-filter-zweck"), "eine"],
@@ -737,7 +742,7 @@ class Kontoansicht {
     if (ziel !== null && !this.gruppierung) {
       try {   // Seite der gewählten Buchung in der neuen Liste erfragen, damit sie geladen wird
         const r = await api("GET", "/api/buchungen" + abfrage({ konto_id: this.konto.id, ...this.filter,
-          sortierung: this.sortierung, pro_seite: 1, position_id: ziel, gruppierung: undefined }));
+          sortierung: this.sortierung, ketten: "ja", pro_seite: 1, position_id: ziel, gruppierung: undefined }));
         if (Number.isInteger(r.position)) this.seiten = Math.floor(r.position / PRO_SEITE) + 1;
       } catch (e) { /* dann bleibt es bei der ersten Seite */ }
     }
@@ -807,6 +812,7 @@ class Kontoansicht {
       ? (this.sortierung.startsWith("-") ? "betrag" : "-betrag") : this.sortierung;
     const basis = { konto_id: this.konto.id, ...this.filter, sortierung, pro_seite: proSeite, verdacht: "ja" };
     delete basis.gruppierung;
+    if (!this.gruppierung) basis.ketten = "ja";   // D-377: Buchungen einer Kette direkt untereinander
     // D-130: Buchungen, die einer aus Mails erkannten Erwartung zugeordnet sind (Mail-Abgleich, D-128)
     // D-359: dazu von Hand geplante Eingänge, die sich auf Ausgaben beziehen (Erstattungen)
     const erwartungen = api("GET", "/api/erwartungen" + abfrage({ grund: [...MAIL_GRUENDE, "manuell"], zustand: ERWARTUNG_ZUSTAENDE }))
@@ -1027,6 +1033,8 @@ class Kontoansicht {
     this.unbestaetigtChip = h("button", { type: "button", class: "chip", tid: "filter-unbestaetigt", "aria-pressed": "false",
       title: "Nur rote und gelbe Buchungen zeigen: importiert oder vorläufig (f o)",
       onclick: () => this.unbestaetigtUmschalten() }, "Bestätigung fehlt");
+    this.ohnePartnerChip = h("button", { type: "button", class: "chip", tid: "filter-ohne-partner", "aria-pressed": "false", hidden: true,
+      title: "Nur Buchungen zeigen, die zu keiner Kette gehören (f k)", onclick: () => this.ohnePartnerUmschalten() }, "Ohne Partner");
     // D-236: am Handy sind Filterfeld, Zeitraum und Gruppierung eingeklappt, damit die Liste oben beginnt;
     // der Zustand gilt je Kontoblatt und wirkt nur im mobilen Layout (app.css).
     this.ansichtKnopf = h("button", { type: "button", class: "knopf klein ansicht-umschalter", tid: "ansicht-umschalten",
@@ -1039,7 +1047,7 @@ class Kontoansicht {
     this.zusammenfassungEl, this.alteEl,
     // Zeitraum und Gruppierung teilen sich eine Zeile: die Auswahl-Summen oben verschieben so nichts mehr (D-236)
     h("div", { class: "ansicht-zeile" }, chips, h("div", { class: "filter-schnell", role: "group", "aria-label": "Status" },
-      this.unbestaetigtChip), this.gruppierungLeiste()));
+      this.unbestaetigtChip, this.ohnePartnerChip), this.gruppierungLeiste()));
     // D-250: Esc im Filterfeld (auch bei offener Vervollständigung) führt zurück in die Liste (D-167)
     this.ausdruckFilterEl.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && e.target.closest('[data-testid="filter-ausdruck"]')) setTimeout(() => this.listeFokussieren());
@@ -1079,17 +1087,19 @@ class Kontoansicht {
   /** D-297: Steht „unbestätigt“ als eigener Teil im angewandten Filter? Liefert den Ausdruck ohne diesen Teil
    *  (leer möglich) oder null. Bei „oder“ und Klammern nur in der Form „(…) and unbestätigt“, wie der Schalter sie
    *  selbst anlegt. */
-  ohneUnbestaetigt(text) {
+  ohneUnbestaetigt(text) { return this.ohneTeil(text, UNBESTAETIGT_TEIL); }
+
+  ohneTeil(text, muster) {
     const t = (text || "").trim();
-    const m = /^\((.*)\)\s+(?:and|&&)\s+unbest(?:ä|ae)tigt$/i.exec(t);
-    if (m) {
+    const m = /^\((.*)\)\s+(?:and|&&)\s+([^()]+)$/i.exec(t);
+    if (m && muster.test(m[2])) {
       let tiefe = 0;
       for (const z of m[1]) { if (z === "(") tiefe += 1; else if (z === ")") tiefe -= 1; if (tiefe < 0) return null; }
       return tiefe === 0 ? m[1] : null;
     }
     if (/\bor\b|\|\||[()]/.test(t)) return null;
     const teile = t.split(/\s+(?:and|&&)\s+/);
-    const rest = teile.filter((x) => !UNBESTAETIGT_TEIL.test(x.trim()));
+    const rest = teile.filter((x) => !muster.test(x.trim()));
     return rest.length < teile.length ? rest.join(" and ") : null;
   }
 
@@ -1097,6 +1107,12 @@ class Kontoansicht {
   unbestaetigtUmschalten() {
     const ohne = this.ohneUnbestaetigt(this.ausdruckEingabe.wert);
     return this.ausdruckSetzen(ohne !== null ? ohne : this.mitTeil(UNBESTAETIGT_TEIL, "unbestätigt"));
+  }
+
+  /** Schalter „Ohne Partner“ (f k, D-377): nur Buchungen, die zu keiner Kette gehören. */
+  ohnePartnerUmschalten() {
+    const ohne = this.ohneTeil(this.ausdruckEingabe.wert, OHNE_PARTNER_TEIL);
+    return this.ausdruckSetzen(ohne !== null ? ohne : this.mitTeil(OHNE_PARTNER_TEIL, "not verkettet"));
   }
 
   zusammenfassungZeichnen() {
@@ -1107,6 +1123,11 @@ class Kontoansicht {
       .map(([k, text]) => `${text}: ${k.startsWith("betrag") ? betragText(Number(this.filter[k])) : this.filter[k]}`);
     if (this.ausdruckFilterEl) this.ausdruckFilterEl.dataset.gefiltert = t || alte.length ? "ja" : "nein";
     if (this.unbestaetigtChip) this.unbestaetigtChip.setAttribute("aria-pressed", String(this.ohneUnbestaetigt(t) !== null));
+    if (this.ohnePartnerChip) {
+      const an = this.ohneTeil(t, OHNE_PARTNER_TEIL) !== null;
+      this.ohnePartnerChip.setAttribute("aria-pressed", String(an));
+      this.ohnePartnerChip.hidden = !an && !ketteFilterSinnvoll(this);
+    }
     if (!t && !alte.length) { this.zusammenfassungEl.textContent = ""; return; }
     const teile = [...(t && e && e.gueltig ? e.zusammenfassung : []), ...alte];
     this.zusammenfassungEl.textContent = [...teile, `${this.gesamt} Buchung${this.gesamt === 1 ? "" : "en"}`].join(" · ");
@@ -1648,6 +1669,7 @@ class Kontoansicht {
           this.stift("tags", "Tags bearbeiten", (el) => this.tagsDialog([b.id], el), false)),
         this.bestaetigungZeile(b)),
       this.erstattungAbschnitt(b),
+      ketteAbschnitt(this, b),
       this.kommentarAbschnitt(b),
       detailsAbschnitt(b),
       b.extern_ids.length ? h("p", { class: "dk-herkunft klein", title: b.extern_ids.join("\n") },
@@ -2116,6 +2138,7 @@ class Kontoansicht {
       if (!kompakt) zelle.append(this.spaltenTrenner(feld, text));
       return zelle;
     }));
+    this.kettenLage = kettenLagen(this);   // D-377
     this.zeilen = new Map();
     const fokusImGrid = this.liste.contains(document.activeElement) && document.activeElement.getAttribute("role") === "row";
     const editor = this.editorOffen;
@@ -2253,16 +2276,18 @@ class Kontoansicht {
     const zweiteZeile = !kompakt && kommentarMarke && (b.kommentare || []).length === 1;
     // mobil ist die Spalte Verwendungszweck ausgeblendet: Marken dann beim Empfänger
     const erstattungMarke = this.erstattungMarke(b);
-    if (belegMarke || kommentarMarke || erstattungMarke) {
+    const { klammer, marke: ketteMarke } = ketteZeigen(this, b);   // D-377
+    if (belegMarke || kommentarMarke || erstattungMarke || ketteMarke) {
       const zelle = kompakt ? empf : zweckZelle;
       // Text kürzen, Marken bleiben am Zellenrand sichtbar und anklickbar
       zelle.replaceChildren(...[zweiteZeile ? null : kommentarMarke, h("span", { class: "zelle-text" }, ...zelle.childNodes),
-        erstattungMarke, belegMarke, zweiteZeile ? kommentarMarke : null].filter(Boolean));
+        ketteMarke, erstattungMarke, belegMarke, zweiteZeile ? kommentarMarke : null].filter(Boolean));
       zelle.classList.add("mit-marke");
       if (zweiteZeile) zelle.classList.add("mit-kommentarzeile");
     }
     const zeile = h("div", { role: "row", tid: `buchung-${b.id}`, class: "zeile", "aria-selected": "false",
       tabindex: "-1", "data-id": String(b.id), "data-status": b.status, "data-vorschlag": b.vorschlag ? "ja" : "nein" },
+    klammer,
     datumEl("div", b.datum, { role: "gridcell", class: "zelle zelle-datum", "data-feld": "datum" }),
     empf,
     zweckZelle,
@@ -2462,7 +2487,9 @@ class Kontoansicht {
   }
 
   auswahlZeigen() {
+    const partner = kettePartner(this);   // D-377: Partner der Auswahl leuchten mit auf
     for (const [id, z] of this.zeilen) {
+      z.toggleAttribute("data-kette-partner", partner.has(id));
       z.setAttribute("aria-selected", this.auswahl.has(id) ? "true" : "false");
       z.tabIndex = id === this.fokusId ? 0 : -1;
       z.toggleAttribute("data-markiert", id === this.fokusId);   // mobil sichtbar: die getippte Zeile (D-278)
@@ -3238,6 +3265,8 @@ class Kontoansicht {
       { tid: "km-kategorie", kuerzel: "k", text: "Kategorie setzen…", tun: () => this.kategorieWaehlen(ids, ausloeser) },
       { tid: "km-tags", kuerzel: "t", text: "Tags…", tun: () => this.tagsDialog(ids, ausloeser) },
       { tid: "km-kommentar", kuerzel: "c", text: eine ? "Kommentare…" : "Kommentar…", tun: () => this.kommentarDialog(ids, ausloeser) },
+      { tid: "km-verketten", kuerzel: "y", text: "Verketten", aktiv: verkettbar(this, ids), tun: () => verketten(this, ids) },   // D-377
+      { tid: "km-kette-loesen", kuerzel: "⇧Y", text: "Aus der Kette lösen", aktiv: loesbar(this, ids), tun: () => ketteLoesen(this, ids) },
       { tid: "km-splitten", kuerzel: "x", text: "Splitten…", aktiv: eine || !this.splitHindernis(ids),
         tun: () => this.splitten(ids, ausloeser) },
       { tid: "km-dublette", kuerzel: "⇧X", text: "Als Dublette markieren…", aktiv: !!dublette,
@@ -3547,6 +3576,7 @@ class Kontoansicht {
     k("mehrfach-status", "Status…", (el) => this.statusWaehlen(this.auswahlIds(), el)),
     k("mehrfach-bearbeiten", "Bearbeiten…", (el) => this.mehrfachDialog(this.auswahlIds(), el)),
     k("mehrfach-splitten", "Splitten…", (el) => this.splitten(this.auswahlIds(), el)),   // D-329
+    k("mehrfach-verketten", "Verketten", () => verketten(this, this.auswahlIds())),   // D-377
     k("mehrfach-vorschlag-annehmen", "Vorschläge annehmen", () => this.vorschlag(null, this.auswahlIds(), "annehmen")),
     k("mehrfach-vorschlag-ablehnen", "Vorschläge ablehnen", () => this.vorschlag(null, this.auswahlIds(), "ablehnen")),
     this.istKategorie ? null : knopf("Verschieben…", { tid: "mehrfach-verschieben", class: "knopf nur-mobil",

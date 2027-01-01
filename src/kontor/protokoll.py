@@ -25,7 +25,7 @@ from collections import defaultdict
 from collections.abc import Iterator
 from typing import Any, Callable
 
-from . import buch, db, dokumente, kommentare, erwartung, geheimnisse, kontonamen, kredite, mail, regeln, vorlagen
+from . import buch, db, dokumente, ketten, kommentare, erwartung, geheimnisse, kontonamen, kredite, mail, regeln, vorlagen
 from .validierung import ApiFehler
 
 OBJEKTE = ("konto", "empfaenger", "tag", "buchung", "regel", "verdacht", "abstimmung", "vorlage", "kredit", "postfach",
@@ -48,6 +48,7 @@ _TABELLEN = {
     "split": ("buchung", "buchung_id"),
     "buchung_tag": ("buchung", "buchung_id"),
     "buchung_kommentar": ("buchung", "buchung_id"),   # D-354
+    "buchung_kette": ("buchung", "buchung_id"),   # D-377
     "buchung_extern": ("buchung", "buchung_id"),
     "vorschlag": ("buchung", "buchung_id"),
     "regel": ("regel", "id"),
@@ -80,6 +81,7 @@ BESCHREIBUNG = {
     "mehrfach_tags": "Tags mehrerer Buchungen geändert",
     "kommentar_anlegen": "Kommentar hinzugefügt", "kommentar_aendern": "Kommentar geändert",
     "kommentar_loeschen": "Kommentar gelöscht", "mehrfach_kommentar": "Kommentar an mehrere Buchungen",
+    "kette_bilden": "Buchungen verkettet", "kette_loesen": "Kette gelöst",
     "mehrfach_aendern": "Mehrere Buchungen geändert",
     "mehrfach_loeschen": "Mehrere Buchungen gelöscht", "mehrfach_verschieben": "Buchungen auf anderes Konto verschoben",
     "mehrfach_splits": "Split auf mehrere Buchungen angewendet",
@@ -185,6 +187,8 @@ def _buchung_zustand(b: dict) -> dict:
         z["dokument_ids"] = [d["id"] for d in b["belege"]]
     if b.get("kommentare"):  # D-354: ebenso nur mit Kommentaren
         z["kommentare"] = b["kommentare"]
+    if b.get("kette"):  # D-377: nur in einer Kette
+        z["kette"] = b["kette"]["id"]
     return z
 
 
@@ -332,6 +336,7 @@ def protokolliert(con, quelle: str, aktion: str, zeitpunkt: str, gruppe: str | N
         _vorbereiten(con)
         _leeren(con)
         yield k
+        ketten.verwaiste_entfernen(con)  # D-377: Kette aus nur einer Buchung entfällt
         kredite.verwaiste_entfernen(con)  # M5: Zuordnungen gelöschter Buchungen entfallen (kredite.md 2.3)
         geheimnisse.verwaiste_entfernen(con)  # M6: Tokens/Spiegel/Zustand entfallen mit dem Postfach (mail.md 6.5)
         dokumente.verwaiste_entfernen(con)  # D-123: Dokumente ohne Buchung entfallen
@@ -614,6 +619,7 @@ def _einfuegen(con, objekt: str, f: dict) -> None:
         con.executemany("INSERT INTO dokument_buchung (dokument_id, buchung_id) VALUES (?, ?)",
                         [(d, f["id"]) for d in f.get("dokument_ids", [])])
         kommentare.einfuegen(con, f["id"], f.get("kommentare", []))   # D-354
+        ketten.einfuegen(con, f["id"], f.get("kette"))   # D-377
         v = f["vorschlag"]
         if v is not None:
             con.execute("INSERT INTO vorschlag (buchung_id, kategorie_id, regel_id, quelle, vorher_konto_id,"

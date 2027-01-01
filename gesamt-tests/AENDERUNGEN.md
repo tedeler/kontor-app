@@ -141,3 +141,6 @@ Alle sind nachgezogen; die Auswahl selbst ist unverändert (umbenannte Tests ste
 | `spec/test_openapi.py::test_alle_operationen_vorhanden`, eigene `test_paperless_eigen.py` | D-368: zwei Operationen (`openapi.yaml` 2.43.0); Treffer der Paperless-Suche nennen Adresse und Zahl der Buchungen | Liste und erwartete Antwort ergänzt |
 | `hilfen/m8.py` (`PALETTE_GEHE`), wirkt in `m8/test_m8_tastatur.py`, `m28/test_m28_person_navigation.py` | D-370: Lernmodell als weiteres Ziel der Befehlspalette | Liste am Ende ergänzt; Reihenfolge der übrigen unverändert |
 | `spec/test_openapi.py::test_alle_operationen_vorhanden`, `hilfen/m8.py` (`PALETTE_GEHE`) | D-372: drei Operationen für das PayPal-Konto (`openapi.yaml` 2.44.0), neues Ziel der Befehlspalette | Listen ergänzt |
+| `spec/test_openapi.py::test_alle_operationen_vorhanden`, `test_m5_schemas` | D-377: zwei Operationen zum Verketten, Parameter `ketten` nur an der Liste, nicht am Export (`openapi.yaml` 2.47.0) | Listen ergänzt |
+| eigene `test_m6_eigen.py` (Schemaversion der Sicherung) | D-377: Tabelle `buchung_kette`, Schemaversion 16 | erwartet 16 |
+| eigene `test_kommentare_eigen.py`, `test_konto_typ_inhaber_eigen.py` (ältere Sicherung) | D-377: Sicherungen ab Schemaversion 16 enthalten `buchung_kette` | die nachgebaute ältere Sicherung entfernt auch diese Tabelle |

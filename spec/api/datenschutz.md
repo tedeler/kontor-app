@@ -46,7 +46,7 @@ Lesbar bleiben Ausgaben, Umbuchungen, Namen, Daten und Kategorien.
 
 ## 4. Was im Modus erlaubt ist
 
-Kategorie, Tags, Kommentare, Status, Vorschläge annehmen und ablehnen, Rücknahme von Änderungen, die seit dem Eintritt in den
+Kategorie, Tags, Kommentare, Ketten (der Rest einer Kette ist verdeckt), Status, Vorschläge annehmen und ablehnen, Rücknahme von Änderungen, die seit dem Eintritt in den
 Modus entstanden sind. Nicht erlaubt, weil es verdeckte Beträge verriete:
 
 - eine verdeckte Buchung einer Ausgaben-Kategorie zuordnen oder aus einer herausnehmen (deren Summe ist lesbar);

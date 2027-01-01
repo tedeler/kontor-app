@@ -725,3 +725,9 @@ Neue Quelle `paperless` mit der Aktion `dokument_archivieren` (Dokument geänder
 dazu; bei Zusammenlegung Dokument gelöscht und Buchungen geändert). Neue Aktion `dokument_aus_paperless` (Quelle `manuell`).
 Die Form eines Dokuments enthält `paperless_id` nur an Verweisen. Rückgängig von `dokument_archivieren` geht, solange der
 Inhalt noch vorhanden ist, sonst 409 `rueckgaengig_konflikt`.
+
+## 30. Ketten (D-377, `datenmodell.md` 25)
+
+Die Zugehörigkeit gehört zur Objektart `buchung`; die Protokollform enthält `kette` (Kennung) nur an verketteten Buchungen. Aktionen (Quelle
+`manuell`): `kette_bilden`, `kette_loesen`, je eine Änderung aller betroffenen Buchungen. Löschen einer Buchung ändert die letzte übrige
+Buchung ihrer Kette mit; Rückgängig stellt beide her.

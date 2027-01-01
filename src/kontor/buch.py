@@ -516,6 +516,8 @@ def buchungen_laden(con, ids: list[int], konto_id: int | None = None,
     belege = dokumente.belege_je_buchung(con, [bid for bid in ids if bid in kopf])
     from . import kommentare as _kommentare  # spät: kommentare importiert buch
     notizen = _kommentare.je_buchung(con, [bid for bid in ids if bid in kopf])
+    from . import ketten as _ketten  # spät: ketten importiert buch
+    ketten = _ketten.je_buchung(con, kopf, konten)
     aus = []
     for bid in ids:
         r = kopf.get(bid)
@@ -545,6 +547,8 @@ def buchungen_laden(con, ids: list[int], konto_id: int | None = None,
         })
         if notizen.get(bid):   # D-354: nur mit Kommentaren
             aus[-1]["kommentare"] = notizen[bid]
+        if bid in ketten:   # D-377: nur in einer Kette
+            aus[-1]["kette"] = ketten[bid]
     return aus
 
 
@@ -1088,11 +1092,14 @@ def buchungsliste(con, f: dict) -> dict:
         order = f"(e_norm IS NULL) ASC, e_norm {richtung}, id ASC"
     else:
         order = f"{feld} {richtung}, id ASC"
+    quelle = basis
+    if f.get("ketten") and feld == "datum" and con.execute("SELECT 1 FROM buchung_kette LIMIT 1").fetchone():
+        quelle, order = _ketten_zusammen(basis, richtung)
     seite, pro_seite = f.get("seite", 1), f.get("pro_seite", 50)
     offset = (seite - 1) * pro_seite
     eintraege: list[dict] = []
     if offset < gesamt:
-        zeilen = con.execute(f"{basis} ORDER BY {order} LIMIT ? OFFSET ?", alle_par + [pro_seite, offset])
+        zeilen = con.execute(f"{quelle} ORDER BY {order} LIMIT ? OFFSET ?", alle_par + [pro_seite, offset])
         ids = [z["id"] for z in zeilen]
         eintraege = buchungen_laden(con, ids, konten=None if konten is None else set(konten))
         if f.get("filter") is not None:
@@ -1109,10 +1116,19 @@ def buchungsliste(con, f: dict) -> dict:
     if konten is not None:   # D-322: laufende Summe je Eintrag, unabhängig von den übrigen Filtern
         aus["salden"] = _laufende_salden(con, konten, [e["id"] for e in eintraege], sortierung == "-datum")
     if f.get("position_id") is not None:   # D-271: Stelle (ab 0) in der gefilterten, sortierten Liste oder None
-        r = con.execute(f"SELECT pos FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY {order}) - 1 AS pos FROM ({basis}))"
+        r = con.execute(f"SELECT pos FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY {order}) - 1 AS pos FROM ({quelle}))"
                         " WHERE id = ?", alle_par + [sichere_id(f["position_id"])]).fetchone()
         aus["position"] = None if r is None else r["pos"]
     return aus
+
+
+def _ketten_zusammen(basis: str, richtung: str) -> tuple[str, str]:
+    """D-377: Abfrage und Reihenfolge, in der die Buchungen einer Kette direkt untereinander stehen – dort, wo nach der
+    Sortierung die erste von ihnen steht. Nur Buchungen der gefilterten Liste zählen."""
+    gruppe = f"OVER (PARTITION BY COALESCE(k.kette_id, l.id) ORDER BY l.datum {richtung}, l.id)"
+    return (f"SELECT l.*, FIRST_VALUE(l.datum) {gruppe} AS k_datum, FIRST_VALUE(l.id) {gruppe} AS k_erste"
+            f" FROM ({basis}) l LEFT JOIN buchung_kette k ON k.buchung_id = l.id",
+            f"k_datum {richtung}, k_erste ASC, datum {richtung}, id ASC")
 
 
 def _laufende_salden(con, konten: list[int], ids: list[int], absteigend: bool) -> list[int]:

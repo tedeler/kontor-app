@@ -28,7 +28,7 @@ const FELD_NAMEN = { datum: "Datum", empfaenger_id: "Empfänger", verwendungszwe
   kandidaten: "Mögliche Gegenstücke", erstellt_am: "Erstellt am", faellig: "Fällig", frist: "Frist", herkunft: "Herkunft", versteckt: "Versteckt",
   erstattung: "Erstattung", auslage_ids: "Ausgaben dazu", wiederholung: "Wiederholung", rhythmus: "Rhythmus", bis: "Bis", vorgaenger_id: "Folge von", haendler: "Händler / Zahlungsempfänger",
   richtung: "Richtung", beschreibung: "Beschreibung", kennung: "Kennung", gesamt: "Gesamtbetrag", guthaben: "Guthaben", mails: "Mails",
-  paperless_id: "Nummer in Paperless", mime_typ: "Dateityp", sha256: "Inhalt in Kontor (Prüfsumme)" };
+  kette: "Kette", kommentare: "Kommentare", paperless_id: "Nummer in Paperless", mime_typ: "Dateityp", sha256: "Inhalt in Kontor (Prüfsumme)" };
 /** Gespeicherte Kurzwerte in der Schreibweise der Oberfläche. */
 const WERTE = { jaehrlich: "jährlich", halbjaehrlich: "halbjährlich", vierteljaehrlich: "vierteljährlich", monatlich: "monatlich",
   woechentlich: "wöchentlich", vorlaeufig: "vorläufig", bestaetigt: "bestätigt", importiert: "importiert", abgeglichen: "abgeglichen",

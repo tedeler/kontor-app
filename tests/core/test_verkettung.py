@@ -19,7 +19,9 @@ import zipfile
 
 import pytest
 
-from .paypal_hilfen import Auszug
+from kontor import db
+
+from .paypal_hilfen import Auszug, code
 from .test_paypal import _ablegen, _einlesen, _konto, _lastschrift, _mit, c as paypal_client  # noqa: F401
 
 
@@ -115,7 +117,8 @@ def test_hoechstens_fuenfzig_buchungen(buch):
 
 def test_abgeglichene_buchungen_und_loeschen(buch):
     c = buch
-    a, b, d = c.neu(1, -100, status="abgeglichen"), c.neu(2, 100), c.neu(3, 50)
+    a, b, d = c.neu(1, -100), c.neu(2, 100), c.neu(3, 50)
+    _ok(c.patch(f"/api/buchungen/{a}", json={"status": "abgeglichen"}))
     _verketten(c, a, b, d)
     _ok(c.post("/api/buchungen/mehrfach/loeschen", json={"buchung_ids": [d]}))
     assert _kette(c, a)["buchung_ids"] == [a, b]
@@ -219,3 +222,59 @@ def test_paypal_laesst_von_hand_gesetzte_ketten_stehen(paypal_client):  # noqa: 
     _verketten(c, alt, andere)
     _einlesen(c, _ablegen(c, Auszug().kauf(10, "2026-03-03", 4200, "Laden GmbH")))
     assert _mit(c, 10)["kette"]["buchung_ids"] == sorted([alt, andere, _mit(c, 10)["id"]])
+
+
+# ---------------------------------------------------------------------------------------------- Bankreferenz (D-378)
+
+
+def _zweck(ref):
+    return f"{ref}/PP.1234.PP/. LADEN, Ihr Einkauf bei LADEN End-to-End-Ref.: {ref} CORE / Mandatsref.: 4YS0000000000"
+
+
+R1, R2, R3 = "1000000000001", "1000000000002", "1000000000003"
+
+
+def test_bankreferenz_schlaegt_betrag_und_datum(paypal_client):  # noqa: F811
+    c = paypal_client
+    # gleicher Betrag, gleicher Händler, vertauschte Folge: nur die Referenz sagt, was zusammengehört
+    zwei = _lastschrift(c, "2026-03-05", -2199, {c.kat["Kleidung"]: 2199}, zweck=_zweck(R2))
+    eins = _lastschrift(c, "2026-03-06", -2199, {c.kat["Technik"]: 2199}, zweck=_zweck(R1))
+    a = Auszug().kauf(10, "2026-03-03", 2199, "LADEN", ref=R1).kauf(20, "2026-03-04", 2199, "LADEN", ref=R2)
+    _einlesen(c, _ablegen(c, a))
+    assert (_mit(c, 11)["id"], _mit(c, 21)["id"]) == (eins, zwei)
+    assert _mit(c, 10)["kette"]["buchung_ids"] == sorted([eins, _mit(c, 10)["id"]])
+
+
+def test_fremde_bankreferenz_wird_nie_nach_betrag_zugeordnet(paypal_client):  # noqa: F811
+    c = paypal_client
+    _lastschrift(c, "2026-03-05", -2199, {c.kat["Kleidung"]: 2199}, zweck=_zweck(R3))   # gehört zu einer Zahlung ohne Auszug
+    e = _einlesen(c, _ablegen(c, Auszug().kauf(10, "2026-03-03", 2199, "LADEN", ref=R1)))
+    assert (e["umbuchungen"], [o["grund"] for o in e["offen"]]) == (0, ["keine"])
+    # ohne Referenz im Text entscheidet weiter der Betrag
+    ohne = _lastschrift(c, "2026-03-06", -2199, {c.kat["Kleidung"]: 2199})
+    pid = _ablegen(c, Auszug().kauf(10, "2026-03-03", 2199, "LADEN", ref=R1), "PayPal 2")
+    assert _einlesen(c, pid)["umbuchungen"] == 1 and _mit(c, 11)["id"] == ohne
+
+
+def test_von_hand_umgebuchte_und_falsch_gemerkte_folgen_der_referenz(paypal_client):  # noqa: F811
+    c = paypal_client
+    pid = _ablegen(c, Auszug().kauf(10, "2026-03-03", 2199, "LADEN", ref=R1).kauf(20, "2026-03-04", 2199, "LADEN", ref=R2))
+    _einlesen(c, pid)
+    pp = _konto(c)
+    zwei = _lastschrift(c, "2026-03-05", -2199, {pp: 2199}, zweck=_zweck(R2))
+    eins = _lastschrift(c, "2026-03-06", -2199, {pp: 2199}, zweck=_zweck(R1))
+    _einlesen(c, pid)
+    assert (_mit(c, 11)["id"], _mit(c, 21)["id"]) == (eins, zwei)
+    # so, wie es vor D-378 nach dem Betrag gemerkt wurde: vertauscht
+    con = db.verbinde(c.app.state.config.aktive_datenbank)
+    con.execute("DELETE FROM buchung_kette")
+    con.execute("DELETE FROM buchung_extern WHERE buchung_id IN (?, ?)", (eins, zwei))
+    con.executemany("INSERT INTO buchung_extern (buchung_id, extern_id) VALUES (?, ?)",
+                    [(zwei, f"paypal:{code(11)}"), (eins, f"paypal:{code(21)}")])
+    con.close()
+    _verketten(c, _mit(c, 10)["id"], zwei)
+    _einlesen(c, pid)
+    assert (_mit(c, 11)["id"], _mit(c, 21)["id"]) == (eins, zwei)
+    assert _mit(c, 10)["kette"]["buchung_ids"] == sorted([eins, _mit(c, 10)["id"]])
+    assert _mit(c, 20)["kette"]["buchung_ids"] == sorted([zwei, _mit(c, 20)["id"]])
+    assert _einlesen(c, pid)["aenderung_id"] is None

@@ -3549,8 +3549,8 @@ Navigation → Tab-Leiste → Filter → Aktionen → Buchungsblatt → Einzelhe
 Einzelne Tasten (markierte Buchungen, ohne Markierung die fokussierte): `k` Kategorie, `t` Tags, `s` Status,
 `b` bestätigen, `a`/`A` Vorschlag annehmen/ablehnen, `e` Bearbeiten, `x` Splitten (genau eine), `X` als Dublette
 markieren (Bedingung wie bisher), `g` Gegenbuchung (genau eine), `m`/`M` Dokument/E-Mail anhängen, `n` neue
-Buchung, `p` als Sonderposten markieren bzw. zurücknehmen (D-300), `c` Kommentar (D-354, 64). `d` ist nicht
-mehr die Dublette.
+Buchung, `p` als Sonderposten markieren bzw. zurücknehmen (D-300), `c` Kommentar (D-354, 64), `y`/`Y` verketten/aus
+der Kette lösen und `f k` ohne Partner (D-377, 79). `d` ist nicht mehr die Dublette.
 
 Vortaste `f`:
 
@@ -4226,3 +4226,18 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
 - `paypal-vorschau` zeigt `paypal-ergebnis` (`data-trocken="ja"`) mit `paypal-zahl-*`, `paypal-kontostand` je Konto (`data-gleich`) und der Tabelle
   `paypal-offen` (`data-grund` je Zeile; Betrag aus Sicht des Bankkontos) sowie `paypal-uebrig` mit Links zu den Bankbuchungen (D-375). Erst `paypal-einlesen` ändert etwas; danach dieselbe
   Karte mit `data-trocken="nein"` und `paypal-zum-konto-<id>` je Konto. Eine andere Auswahl verwirft die Vorschau.
+
+## 79. Ketten zusammengehöriger Buchungen (Feature `verkettung`, D-377, `datenmodell.md` 25)
+
+- **Klammer:** Stehen Buchungen einer Kette direkt untereinander, verbindet sie am linken Rand eine Klammer (`kette-klammer`). Nach Datum sortiert
+  und ohne Gruppierung stehen sie immer beieinander (`ketten=ja`), auch wenn Tage dazwischenliegen.
+- **Marke** `kette-marke-<id>` (Desktop im Verwendungszweck, Handy neben dem Empfänger): Stehen alle Partner beieinander, nennt die erste Zeile den
+  Rest („✓ ausgeglichen“, „12,00 € offen“ bzw. „übrig“, im PayPal-Konto statt „offen“ „aus Guthaben“; in schmalen Spalten nur Haken bzw. Betrag);
+  ein Klick wählt die ganze Kette. Fehlt ein Partner
+  daneben (andere Sortierung, Gruppierung, Filter, anderes Konto), steht dort ein Kettensymbol mit `data-fehlen` (Anzahl); ein Klick springt zum
+  nächsten Partner, bei Bedarf in dessen Kontoblatt.
+- **Auswahl:** Partner der gewählten Buchungen tragen `data-kette-partner` und sind getönt.
+- **Verketten und lösen:** `y`/`Y`, Kontextmenü `km-verketten`/`km-kette-loesen`, Mehrfachleiste `mehrfach-verketten` (Desktop; am Handy unter „Mehr“), `dk-kette-loesen`. Lösen nimmt
+  die markierten Buchungen heraus; bei zwei Buchungen ist die Kette damit aufgelöst. Beides wirkt sofort (D-289) und ist rücknehmbar.
+- **Einzelheiten** `dk-kette`: Partner mit Datum, Empfänger und Betrag (`kette-partner-<id>`, Klick springt hin) und `dk-kette-rest`.
+- **Filter „Ohne Partner“** (`filter-ohne-partner`, `f k`): `not verkettet`. Sichtbar im PayPal-Konto und in Blättern, die Ketten zeigen.

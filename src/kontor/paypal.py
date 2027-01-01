@@ -22,7 +22,7 @@ from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
-from . import anbieter, buch, kontonamen, pflege, protokoll
+from . import anbieter, buch, ketten, kontonamen, pflege, protokoll
 from .buch import BESTAND
 from .validierung import ApiFehler
 
@@ -39,6 +39,7 @@ _BETRAG = re.compile(r"([+-]?)(\d{1,3}(?:\.\d{3})+|\d{1,10}),(\d{2})")
 _DATUM = re.compile(r"(\d{2})\.(\d{2})\.(\d{4})")
 _ADRESSE = re.compile(r"[^\s@]{1,100}@[^\s@]{1,150}")
 _BANKTEXT = re.compile(r"paypal|pp\.\d{4}\.pp")
+_REFERENZ = re.compile(r"\d{10,}/pp\.\d{4}\.pp", re.IGNORECASE)   # so beginnt der Verwendungszweck einer Lastschrift von PayPal
 
 
 class AuszugFehler(Exception):
@@ -319,6 +320,40 @@ def _bankbuchungen(con, von: dt.date, bis: dt.date) -> list[_Bankbuchung]:
             if sum(art_von[s["konto_id"]] in BESTAND for s in b["splits"]) == 1]
 
 
+def _passt_referenz(b: Bewegung, text: str) -> bool | None:
+    """D-378: Die Bankreferenz des Auszugs steht im Text der Bankbuchung: True. Steht dort erkennbar eine andere: False. Nennt eine
+    Seite keine: None – dann entscheiden Betrag, Zeit und Händler."""
+    if len(b.referenz) < 8:
+        return None
+    kompakt = re.sub(r"\s", "", text)
+    if b.referenz in kompakt:
+        return True
+    return False if b.referenz.isdigit() and _REFERENZ.search(kompakt) else None
+
+
+def _texte(con, ids: Iterable[int]) -> dict[int, str]:
+    """Verwendungszweck der Buchungen, auch in der Fassung der Bank."""
+    aus: dict[int, str] = defaultdict(str)
+    for r in con.execute(
+            "SELECT b.id, b.verwendungszweck, u.verwendungszweck AS bankzweck FROM buchung b LEFT JOIN buchung_extern x ON x.buchung_id = b.id"
+            " LEFT JOIN bank_umsatz u ON u.kennung = x.extern_id WHERE b.id IN (SELECT value FROM json_each(?))", (json.dumps(list(ids)),)):
+        aus[r["id"]] += f" {r['verwendungszweck']} {r['bankzweck'] or ''}"
+    return aus
+
+
+def _falsche_loesen(con, lauf: _Lauf) -> None:
+    """Früher nur nach dem Betrag gemerkte Bankbuchungen, deren Text eine andere Bankreferenz nennt, wieder freigeben: Sie stehen
+    danach wie von Hand umgebuchte ohne Kennung da und werden neu zugeordnet."""
+    gemerkt = {c: lauf.gebucht[c] for c in lauf.plan.bank if c in lauf.gebucht}
+    texte = _texte(con, gemerkt.values())
+    falsch = {c: i for c, i in gemerkt.items() if _passt_referenz(lauf.plan.bank[c], texte[i]) is False}
+    for c in falsch:
+        con.execute("DELETE FROM buchung_extern WHERE extern_id = ?", (PRAEFIX + c,))
+        del lauf.gebucht[c]
+    if falsch:
+        ketten.loesen(con, sorted(set(falsch.values())))
+
+
 def _von_hand_umgebucht(con, bank: list[Bewegung], konto_von: dict[str, int]) -> dict[str, int]:
     """Bankbuchungen, die der Anwender schon auf das PayPal-Konto gebucht hat (D-242): Code → Buchung. Sie brauchen nur die Kennung."""
     je: dict[tuple[int, int], list[sqlite3.Row]] = defaultdict(list)
@@ -328,15 +363,17 @@ def _von_hand_umgebucht(con, bank: list[Bewegung], konto_von: dict[str, int]) ->
             " AND EXISTS (SELECT 1 FROM split t JOIN konto l ON l.id = t.konto_id WHERE t.buchung_id = b.id AND t.konto_id <> s.konto_id"
             f" AND l.art IN ({buch._platzhalter(len(BESTAND))})) ORDER BY b.datum, b.id", tuple(BESTAND)):
         je[r["konto_id"], r["betrag"]].append(r)
-    paare = {}
-    for b in bank:
-        liste = je[konto_von[b.code], b.betrag]
-        tag = dt.date.fromisoformat(b.datum)
-        for r in liste:
-            if -TAGE_VOR <= (dt.date.fromisoformat(r["datum"]) - tag).days <= TAGE_REFERENZ:
+    texte = _texte(con, [r["id"] for liste in je.values() for r in liste])
+    paare: dict[str, int] = {}
+    for passt in (True, None):   # erst über die Bankreferenz, dann nach Betrag und Zeit
+        for b in bank:
+            liste = je[konto_von[b.code], b.betrag]
+            tag = dt.date.fromisoformat(b.datum)
+            r = next((r for r in liste if b.code not in paare and _passt_referenz(b, texte[r["id"]]) is passt
+                      and -TAGE_VOR <= (dt.date.fromisoformat(r["datum"]) - tag).days <= TAGE_REFERENZ), None)
+            if r is not None:
                 paare[b.code] = r["id"]
                 liste.remove(r)
-                break
     return paare
 
 
@@ -345,14 +382,12 @@ def _abstand(b: Bewegung, k: _Bankbuchung) -> int:
 
 
 def _ueber_referenz(bank: list[Bewegung], kandidaten: list[_Bankbuchung]) -> list[tuple[str, int]]:
-    kompakt = {k.id: re.sub(r"\s", "", k.text) for k in kandidaten}
     aus: dict[int, str] = {}
     for b in bank:
-        if len(b.referenz) >= 8:
-            t = [k.id for k in kandidaten if k.id not in aus and k.betrag == -b.betrag and abs(_abstand(b, k)) <= TAGE_REFERENZ
-                 and b.referenz in kompakt[k.id]]
-            if len(t) == 1:
-                aus[t[0]] = b.code
+        t = [k.id for k in kandidaten if k.id not in aus and k.betrag == -b.betrag and abs(_abstand(b, k)) <= TAGE_REFERENZ
+             and _passt_referenz(b, k.text)]
+        if len(t) == 1:
+            aus[t[0]] = b.code
     return [(c, i) for i, c in aus.items()]
 
 
@@ -371,7 +406,8 @@ def _zuordnen(bank: list[Bewegung], namen: dict[str, tuple[int, str]], kandidate
 
     for code, kid in _ueber_referenz(bank, kandidaten):
         verbinden(code, kid)
-    moeglich = {b.code: [k.id for k in frei.values() if k.betrag == -b.betrag and -TAGE_VOR <= _abstand(b, k) <= TAGE_NACH]
+    moeglich = {b.code: [k.id for k in frei.values() if k.betrag == -b.betrag and -TAGE_VOR <= _abstand(b, k) <= TAGE_NACH
+                         and _passt_referenz(b, k.text) is not False]
                 for b in offen.values()}
     mit_namen = {c: [i for i in ids if anbieter.name_in_teilen(namen[c][1], frei[i].text)] for c, ids in moeglich.items()}
     nur_betrag = {c: [] if mehrere_konten and namen[c][1] else ids for c, ids in moeglich.items()}
@@ -490,6 +526,15 @@ class _Lauf:
             return z
         return None
 
+    def verketten(self) -> None:
+        """D-377: jede Zahlung mit ihren Bankbuchungen verbinden, auch früher eingelesene."""
+        gruppen: dict[int, set[int]] = {}
+        for c, b in self.plan.bank.items():
+            z = self.zahlung_zu(b) if c in self.gebucht else None
+            if z in self.gebucht and self.gebucht[z] != self.gebucht[c]:
+                gruppen.setdefault(self.gebucht[z], {self.gebucht[z]}).add(self.gebucht[c])
+        ketten.ergaenzen(self.con, gruppen)
+
     def haendler(self, code: str | None) -> str:
         if code is None:
             return ""
@@ -579,6 +624,7 @@ def _bank_abgleichen(con, laeufe: list[_Lauf]) -> dict:
     """Die Bankbewegungen aller PayPal-Konten zusammen zuordnen: So nimmt keines dem anderen eine Lastschrift weg."""
     von: dict[str, _Lauf] = {}
     for lauf in laeufe:
+        _falsche_loesen(con, lauf)
         for c, i in _wartende(con, lauf.gebucht, lauf.plan.bank).items():
             buch.buchung_entfernen(con, i)
             del lauf.gebucht[c]
@@ -680,6 +726,7 @@ def _ausfuehren(con, auszuege: list[Auszug], wahl: list[dict], personen: tuple[s
     neue = [i for lauf in laeufe for i in lauf.neue]
     bank = _bank_abgleichen(con, laeufe)
     for lauf in laeufe:
+        lauf.verketten()
         _anfang_setzen(con, lauf.konto, lauf.auszuege[0], lauf.bisher)
     ohne = {r["buchung_id"] for r in con.execute("SELECT buchung_id FROM split WHERE konto_id = ?", (buch.unkategorisiert_id(con),))}
     namen = {k["konto_id"]: k["name"] for k in konten(con)}
