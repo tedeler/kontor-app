@@ -142,3 +142,14 @@ def test_anfragen_und_datenschutz(c):
         assert _senden(c, *ids).status_code == 422
     from kontor import datenschutz
     assert not any("kontoumsaetze" in str(x) for x in datenschutz.FREIGABEN)
+
+
+def test_kontostand_ueber_den_jahreswechsel(c):
+    """Überweisung am 30.12. vom Girokonto, am 02.01. auf dem Verrechnungskonto: Sie zählt im Vergleich nur im neuen Jahr mit."""
+    bid = _ueberweisung(c, "2025-12-30", -50000)
+    alt = _ablegen(c, Umsaetze(2500).zeile(1, "2025-05-02", 7500).zeile(2, "2025-12-31", 100), "Kontoumsätze 2025")
+    neu = _ablegen(c, Umsaetze(10100).zeile(3, "2026-01-02", 50000).zeile(4, "2026-03-01", -100, "Gebühr"), "Kontoumsätze 2026")
+    assert _einlesen(c, neu)["konten"][0]["kontostand"] == {"auszug": 60000, "kontor": 60000}
+    assert _mit(c, 3)["id"] == bid
+    assert _einlesen(c, alt, konten=[])["konten"][0]["kontostand"] == {"auszug": 10100, "kontor": 10100}
+    assert _einlesen(c, neu, konten=[])["konten"][0]["kontostand"] == {"auszug": 60000, "kontor": 60000}

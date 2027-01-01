@@ -378,15 +378,20 @@ class _Lauf:
             (self.konto, tag)))
 
     def kontostand(self) -> dict | None:
-        """Letzter Saldo gegen den Stand in Kontor am selben Tag. Umbuchungen tragen den Tag der anderen Bank; die eigenen Umsätze
-        zählen deshalb immer mit."""
+        """Letzter Saldo gegen den Stand in Kontor am selben Tag. Umbuchungen tragen den Tag der anderen Bank: Die Umsätze der gewählten
+        Dateien zählen deshalb immer mit, und ein fremder Umsatz aus den letzten Tagen der Datei gehört in die des Folgejahres."""
         letzter = max(self.auszuege, key=lambda a: a.bis)
         if letzter.umsaetze[-1].saldo is None:
             return None
         eigene = set(self.gebucht.values())
+        ende = (dt.date.fromisoformat(letzter.bis) - dt.timedelta(days=TAGE)).isoformat()
+        spaeter = {r["buchung_id"] for r in self.con.execute(
+            "SELECT x.buchung_id FROM buchung_extern x JOIN buchung b ON b.id = x.buchung_id WHERE b.datum BETWEEN ? AND ?"
+            " AND substr(x.extern_id, 1, 12) = 'smartbroker:' AND substr(x.extern_id, 1, 19) <> 'smartbroker:anfang:'",
+            (max(ende, letzter.von), letzter.bis))} - eigene
         kontor = sum(r["betrag"] for r in self.con.execute(
             "SELECT s.buchung_id, s.betrag, b.datum FROM split s JOIN buchung b ON b.id = s.buchung_id WHERE s.konto_id = ?", (self.konto,))
-            if r["datum"] <= letzter.bis or r["buchung_id"] in eigene)
+            if r["buchung_id"] in eigene or (r["datum"] <= letzter.bis and r["buchung_id"] not in spaeter))
         return {"auszug": letzter.umsaetze[-1].saldo, "kontor": kontor}
 
 

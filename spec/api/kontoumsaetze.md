@@ -80,7 +80,7 @@ Hand verschiebt sie nicht auf ein anderes Konto.
 
 Ist eine gewählte Datei ungültig, ändert sich nichts (422 `kontoumsaetze_csv_ungueltig`, `details.paperless_id`). `trocken` führt alles aus und rollt es zurück; die Zahlen
 sind dieselben. `kontostand` vergleicht den letzten Saldo mit dem Konto in Kontor am selben Tag; die Umsätze der gewählten Dateien zählen dabei immer mit, weil Umbuchungen das Datum
-der anderen Buchung tragen.
+der anderen Buchung tragen. Umsätze aus anderen Dateien in den letzten fünf Tagen davor zählen nicht: Sie gehören ins Folgejahr.
 
 ## 5. Grenzen
 
