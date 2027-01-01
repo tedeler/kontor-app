@@ -19,7 +19,7 @@ def _env(tmp_path: Path, **zusatz: str) -> dict[str, str]:
 
 
 @pytest.mark.parametrize(("wert", "soll"), [
-    ("Torsten,Tina", ("Torsten", "Tina")),
+    ("Theo,Tara", ("Theo", "Tara")),
     (" Anna , Ben ,Clara ", ("Anna", "Ben", "Clara")),
     ("Jörg", ("Jörg",)),
     ("Anna-Lena,Ole", ("Anna-Lena", "Ole")),
@@ -97,5 +97,5 @@ def test_oberflaeche_kennt_keine_festen_namen(auslieferung):
     for pfad in ("/oeffentlich/app/kern.js", "/oeffentlich/app/haupt.js", "/oeffentlich/app/konto.js",
                  "/oeffentlich/app/seiten.js", "/oeffentlich/app.css"):
         text = auslieferung.get(pfad).text
-        assert "Torsten" not in text and "Tina" not in text, pfad
+        assert "Theo" not in text and "Tara" not in text, pfad
     assert "/api/benutzer" in auslieferung.get("/oeffentlich/app/kern.js").text

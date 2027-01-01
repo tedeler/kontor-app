@@ -72,10 +72,10 @@ def test_status_bestaetigt_erledigt_den_vorschlag_und_tags_aendern_nur_tags(mock
         assert r.status_code == 200, r.text
         b = c.get(f"/api/buchungen/{ids[0]}").json()
         assert (b["status"], b["vorschlag"], b["kategorie_id"]) == ("bestaetigt", None, ziel)
-    tag = c.post("/api/tags", json={"name": "B-Torsten"}).json()
+    tag = c.post("/api/tags", json={"name": "B-Theo"}).json()
     davor = c.get(f"/api/buchungen/{ids[1]}").json()
     r = c.post("/api/buchungen/mehrfach/tags", json={"buchung_ids": [ids[1]], "hinzufuegen": [tag["id"]], "entfernen": []})
     assert r.status_code == 200, r.text
     b = c.get(f"/api/buchungen/{ids[1]}").json()
-    assert [t["name"] for t in b["tags"]] == ["B-Torsten"]
+    assert [t["name"] for t in b["tags"]] == ["B-Theo"]
     assert (b["status"], b["vorschlag"], b["kategorie_id"]) == (davor["status"], davor["vorschlag"], davor["kategorie_id"])

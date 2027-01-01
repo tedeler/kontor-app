@@ -34,7 +34,7 @@ def grund(**k):
 
 
 def test_aufbau():
-    (t,) = texte([grund(tags=["Urlaub", "B-Tina"])])
+    (t,) = texte([grund(tags=["Urlaub", "B-Tara"])])
     assert t.split("\n") == [
         "*Markt Beispiel (fiktiv)*",
         "*−23,40 €* · Ausgabe",
@@ -42,7 +42,7 @@ def test_aufbau():
         "📅 Datum: Sa, 14.11.2026",
         "🏦 Konto: Girokonto",
         "🏷️ Kategorie: Lebensmittel:Supermarkt",
-        "🔖 Tags: Urlaub, B-Tina",
+        "🔖 Tags: Urlaub, B-Tara",
         "",
         "> Einkauf Woche 46",
         "",

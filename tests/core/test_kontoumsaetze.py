@@ -1,4 +1,4 @@
-"""Core-Tests zum Feature „kontoumsaetze-csv“ (D-381): Verrechnungskonto von Smartbroker+ aus CSV in Paperless.
+"""Core-Tests zum Feature „kontoumsaetze-csv“ (D-381): Verrechnungskonto aus CSV in Paperless.
 
 - ``GET /api/kontoumsaetze/auszuege`` nennt die Dateien mit Zeitraum und Stand (aus dem Buchbestand abgeleitet).
 - ``POST /api/kontoumsaetze/einlesen`` bucht jeden Umsatz einmal (Kennung = ``umsatz_id``) gegen „Unkategorisiert“.
@@ -15,7 +15,7 @@ from kontor.plugins.paperless import MockPaperless
 
 from .kontoumsaetze_hilfen import DEPOT, ETF, GIRO, KOPF, Umsaetze, beispiel
 
-ANFANG = f"smartbroker:anfang:{DEPOT}"
+ANFANG = f"depotbank:anfang:{DEPOT}"
 
 
 def _ok(r, status=200):
@@ -32,7 +32,7 @@ def c(mock_client):
     return c
 
 
-def _ablegen(c, u, titel="Smartbroker+ Kontoumsätze 2026 (0001)", datei="umsaetze.csv", typ="text/csv"):
+def _ablegen(c, u, titel="Kontoumsätze 2026 (0001)", datei="umsaetze.csv", typ="text/csv"):
     return MockPaperless.fuer(c.app.state.config).anlegen(titel, u if isinstance(u, bytes) else u.roh(), datei, typ=typ, datum="2026-01-02")
 
 
@@ -43,7 +43,7 @@ def _ersetzen(c, pid, u):
 
 
 def _senden(c, *ids, trocken=False, konten=None):
-    wahl = [{"iban": DEPOT, "name": "Smartbroker"}] if konten is None else konten
+    wahl = [{"iban": DEPOT, "name": "Verrechnung"}] if konten is None else konten
     return c.post("/api/kontoumsaetze/einlesen", json={"paperless_ids": list(ids), "trocken": trocken, "konten": wahl})
 
 
@@ -56,7 +56,7 @@ def _buchungen(c):
 
 
 def _mit(c, kennung):
-    return next((b for b in _buchungen(c) if (kennung if isinstance(kennung, str) else f"smartbroker:{kennung}") in b["extern_ids"]), None)
+    return next((b for b in _buchungen(c) if (kennung if isinstance(kennung, str) else f"depotbank:{kennung}") in b["extern_ids"]), None)
 
 
 def _konto(c, iban=DEPOT):
@@ -97,7 +97,7 @@ def test_beispiel_probelauf_einlesen_und_rueckgaengig(c):
     e = _einlesen(c, pid)
     assert (e["umsaetze_neu"], e["umsaetze_vorhanden"], e["umbuchungen"], e["pruefen"]) == (3, 0, 0, [])
     (k,) = e["konten"]
-    assert (k["konto_id"], k["name"], k["anfang"], k["kontostand"]) == (_konto(c), "Smartbroker", "gesetzt", {"auszug": 35321, "kontor": 35321})
+    assert (k["konto_id"], k["name"], k["anfang"], k["kontostand"]) == (_konto(c), "Verrechnung", "gesetzt", {"auszug": 35321, "kontor": 35321})
     ohne = lambda x: {**x, "trocken": 0, "aenderung_id": 0, "konten": [{**y, "konto_id": 0} for y in x["konten"]]}   # noqa: E731
     assert ohne(probe) == ohne(e) and probe["konten"][0]["konto_id"] is None
 
@@ -224,6 +224,22 @@ def test_von_hand_umgebuchte_bekommt_nur_die_kennung(c):
 # ---------------------------------------------------------------------------------------------- Lesen
 
 
+def test_jede_quelle_in_der_kennung_gilt(c):
+    """D-384: Der Name vor dem Doppelpunkt ist frei. Wechselt ihn der Export, bleibt es bei einem Anfangsbestand."""
+    _einlesen(c, _ablegen(c, Umsaetze(10000, quelle="haus-x").zeile(5, "2026-02-02", 500)))
+    assert _mit(c, "haus-x:5") and _mit(c, f"haus-x:anfang:{DEPOT}")
+    _einlesen(c, _ablegen(c, Umsaetze(9000, quelle="haus2").zeile(4, "2026-01-02", 1000), "Kontoumsätze früher", "b.csv"))
+    anfang = [b for b in _buchungen(c) if any(":anfang:" in x for x in b["extern_ids"])]
+    assert [b["extern_ids"] for b in anfang] == [[f"haus2:anfang:{DEPOT}"]] and anfang[0]["datum"] == "2026-01-02"
+
+
+def test_kennungen_anderer_herkunft_zaehlen_nicht():
+    for x in ("haus-x:1", "haus2:anfang:DE1"):
+        assert kontoumsaetze.ist_umsatz(x), x
+    for x in ("paypal:123", "paypal:anfang:a", "bank:1", "kmy:1", "gnc:1", "alf:1:2", "saldo:1", "kontor:1", "haus:x", "1"):
+        assert not kontoumsaetze.ist_umsatz(x), x
+
+
 def test_quoting_fuehrende_nullen_und_unbekannte_spalten():
     u = Umsaetze().zeile(1, "2026-01-02", -5, zweck='Ein "Zitat"; mit Semikolon', **ETF, neu="x")
     (x,) = kontoumsaetze.lesen(u.roh([*reversed(KOPF), "neu"])).umsaetze
@@ -234,7 +250,8 @@ GEHEIM = "GEHEIM"
 FALSCH = [({"betrag": w}, "betrag") for w in ("1.234,56", "12,5", "1,234", "+1,00", "", GEHEIM)] + [
     ({"buchungstag": "2026-02-30"}, "buchungstag"), ({"buchungstag": "02.01.2026"}, "buchungstag"), ({"valuta": GEHEIM}, "valuta"),
     ({"iban": "DE10000000000000000001"}, "iban"), ({"iban": GIRO}, "iban"), ({"gegenpartei_iban": GEHEIM}, "gegenpartei_iban"), ({"waehrung": "USD"}, "waehrung"),
-    ({"umsatz_id": "smartbroker:1"}, "umsatz_id"), ({"umsatz_id": "smartbroker:x1"}, "umsatz_id"), ({"buchungstag": "2026-01-01"}, "buchungstag"),
+    ({"umsatz_id": "depotbank:1"}, "umsatz_id"), ({"umsatz_id": "depotbank:x1"}, "umsatz_id"), ({"umsatz_id": "paypal:7"}, "umsatz_id"),
+    ({"umsatz_id": "7"}, "umsatz_id"), ({"buchungstag": "2026-01-01"}, "buchungstag"),
     ({"art": ""}, "art"), ({"verwendungszweck": " "}, "verwendungszweck"), ({"saldo": ""}, "saldo"), ({"saldo": "7.50"}, "saldo")]
 
 
