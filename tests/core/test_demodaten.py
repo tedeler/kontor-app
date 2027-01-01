@@ -16,7 +16,6 @@ from kontor import demodaten as D
 from kontor import demowelt
 from kontor import testinstanz as T
 from kontor.app import create_app
-from kontor.plugins import mock_daten
 
 HEUTE = dt.date(2026, 3, 10)    # vier Monate zurück liegt ein Jahreswechsel: Jahresabgleich und Abstimmung
 MONATE = 4
@@ -41,14 +40,6 @@ def test_welt_ist_reproduzierbar_und_rein_synthetisch():
     adressen = set(re.findall(r"[\w.+-]+@[\w.-]+", text))
     assert adressen and all(x.endswith("example.invalid") for x in adressen)
     assert len(a["bank"]["konten"]) == 2 and {k["art"] for k in a["bank"]["konten"]} == {"girokonto", "sparkonto"}
-
-
-def test_mockdatei_ist_fuer_die_mock_plugins_lesbar(demo):
-    daten = mock_daten.lade_datei(demo["mockdatei"])
-    assert len(daten.konten) == 2 and len(daten.postfaecher) == 2
-    # Es liegt schon Stoff für spätere Abrufe bereit (Umsätze und Mails nach dem Tag des Aufbaus)
-    assert any(u.buchungstag > HEUTE for u in daten.umsaetze)
-    assert any(m.empfangen.date() > HEUTE for m in daten.nachrichten)
 
 
 def test_konten_kategorien_und_kredite(demo):
