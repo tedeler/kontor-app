@@ -4254,9 +4254,12 @@ Kontoblatt, zusätzlich zu 46.4 (alle Einträge des Kontextmenüs zeigen ihr Kü
   und erledigt alles in einer Änderung.
 - **Filter** `abgleich-filter` über Titel, Tags, Korrespondent, Dokumenttyp und Datum (alle Wörter müssen vorkommen); `abgleich-alle` und `abgleich-keine` wirken auf die angezeigten
   Dokumente. Ausgefilterte behalten ihre Wahl; `abgleich-filter-stand` nennt, wie viele gewählte gerade nicht zu sehen sind.
-- **Regelwerk** `regelwerk-dialog`, erreichbar aus der Liste (`abgleich-regelwerk`, danach wird neu gesucht) und aus den Einstellungen (`paperless-regelwerk`): je Regel eine
+- **Regelwerk** `regelwerk-dialog`, erreichbar aus der Liste (`abgleich-regelwerk`, danach wird neu gesucht) und von der Seite „Regeln“: je Regel eine
   aufklappbare Karte `regelwerk-regel`, Ausdrucksfelder mit Hervorhebung und Prüfung wie bei Regeln, `regelwerk-hoch`/`-runter`/`-loeschen`, `regelwerk-neu`,
   `regelwerk-speichern`, `regelwerk-vorgabe`. Ein Fehler klappt die Regel auf und setzt den Cursor ins Feld.
+- **Seite „Regeln“** (D-383): Abschnitt `regeln-paperless` nach den eigenen Regeln, nur mit eingerichtetem Paperless, auch ohne Buchungsregeln. Je Regel
+  `regeln-paperless-regel-<n>` (ab 1) mit Bedingung, Suchtext und Auswahl; „Bearbeiten…“ öffnet `regelwerk-dialog` mit dieser Regel aufgeklappt,
+  `regeln-paperless-bearbeiten` das ganze Regelwerk. Der Verweis `paperless-regelwerk` in den Einstellungen führt auf diese Seite.
 
 ## 81. Kontoumsätze einlesen (Feature `kontoumsaetze-csv`, D-381, `kontoumsaetze.md`)
 

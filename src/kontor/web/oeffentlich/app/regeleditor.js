@@ -4,6 +4,7 @@ import {
   stamm,
 } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
+import { regelwerkAbschnitt } from "./belegregeln.js";
 import { AusdruckEingabe, alteBedingungen, feldMenge, hervorgehoben, markiert, sprache } from "./ausdruck.js";
 
 /** Text in die Zwischenablage; ohne sicheren Kontext (http im Heimnetz) über ein verstecktes Textfeld. */
@@ -54,8 +55,8 @@ function klappBereich(schluessel, tid, titel, ...inhalt) {
 
 export async function regelnSeite(seite, kopf) {
   // D-308: Prüfung der automatisch angelegten Regeln; scheitert sie, erscheint die Liste ohne Hinweise.
-  const [liste, sp, pruefung] = await Promise.all([api("GET", "/api/regeln"), sprache("regel"),
-    api("GET", "/api/regeln/pruefung").catch(() => ({ regeln: [] }))]);
+  const [liste, sp, pruefung, belege] = await Promise.all([api("GET", "/api/regeln"), sprache("regel"),
+    api("GET", "/api/regeln/pruefung").catch(() => ({ regeln: [] })), regelwerkAbschnitt()]);
   const befund = new Map((pruefung.regeln || []).map((x) => [x.regel_id, x]));
   const felder = feldMenge(sp);
   kopf(seite, "Regeln",
@@ -88,6 +89,7 @@ export async function regelnSeite(seite, kopf) {
     h("a", { href: "/lernmodell", class: "knopf", tid: "regeln-lernmodell" }, "Lernmodell …"));
   if (!liste.length) {
     seite.append(h("p", { class: "leer" }, "Noch keine Regeln. Regeln ordnen neuen Buchungen eine Kategorie zu, bevor das Lernmodell gefragt wird, und können Tags vergeben."));
+    if (belege) seite.append(belege);
     return { titel: "Regeln" };
   }
   // D-295: zwei Abschnitte; alle eigenen Regeln wirken vor allen automatisch angelegten.
@@ -190,6 +192,8 @@ export async function regelnSeite(seite, kopf) {
     h("p", { class: "hinweis klein" }, "Regeln wirken von oben nach unten; für die Kategorie gilt die erste passende Regel, Tags vergeben alle passenden Regeln. "
       + "Eigene Regeln wirken immer vor den automatisch angelegten. Reihenfolge per Ziehen oder Alt+↑/↓ am Griff."),
     eigene.length ? ul : h("p", { class: "leer" }, "Noch keine eigenen Regeln.")));
+
+  if (belege) seite.append(belege);   // D-383: Regelwerk für Paperless
 
   // Abschnitt „Automatisch angelegt“: eingeklappt, sortier- und durchsuchbar
   if (auto.length) {

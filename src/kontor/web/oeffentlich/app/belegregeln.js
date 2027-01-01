@@ -1,10 +1,11 @@
 /* Kontor – Buchungen mit Paperless abgleichen (Feature „belegregeln“, D-380, oberflaeche.md 80).
  *
  * `abgleichDialog` zeigt zu den gewählten Buchungen, was das Regelwerk in Paperless findet, mit Häkchen und Link je Dokument; erst der Knopf
- * hängt an und entfernt, sofern nicht abgewählt, die übrigen Anhänge dieser Buchungen (eine Änderung, D-382). `regelwerkDialog` bearbeitet das Regelwerk. Alle Texte über h()/textContent. */
+ * hängt an und entfernt, sofern nicht abgewählt, die übrigen Anhänge dieser Buchungen (eine Änderung, D-382). `regelwerkDialog` bearbeitet das
+ * Regelwerk, `regelwerkAbschnitt` zeigt es auf der Seite „Regeln“ (D-383). Alle Texte über h()/textContent. */
 import { aktion, api, betragEl, datumText, fehlerText, h, melde, neueId } from "./kern.js";
 import { bestaetigen, dialog, feld, imDialog, knopf, knopfLeiste } from "./ui.js";
-import { AusdruckEingabe } from "./ausdruck.js";
+import { AusdruckEingabe, feldMenge, hervorgehoben, sprache } from "./ausdruck.js";
 
 const JE_ANFRAGE = 10;
 const zahl = (n, eins, viele) => (n === 1 ? `1 ${eins}` : `${n} ${viele}`);
@@ -213,10 +214,42 @@ function fehlerStelle(e) {
   return f ? [f.ort[2], f.ort[3], f.meldung] : null;
 }
 
-export async function regelwerkDialog(ausloeser, danach) {
+/** Abschnitt „Belege aus Paperless“ der Seite „Regeln“ (D-383); null ohne eingerichtetes Paperless. */
+export async function regelwerkAbschnitt() {
+  let paperless, werk, spRegel, spDokument;
+  try {
+    paperless = await api("GET", "/api/paperless");
+    if (!paperless.eingerichtet) return null;
+    [werk, spRegel, spDokument] = await Promise.all([api("GET", "/api/paperless/regelwerk"), sprache("regel"), sprache("dokument")]);
+  } catch (e) { return null; }   // die übrigen Regeln erscheinen trotzdem
+  const felder = { regel: feldMenge(spRegel), dokument: feldMenge(spDokument) };
+  const el = h("section", { class: "regel-abschnitt", tid: "regeln-paperless", "aria-labelledby": "regeln-paperless-titel" });
+  const neuZeichnen = async () => {
+    try { zeichnen(await api("GET", "/api/paperless/regelwerk")); } catch (e) { melde("fehler", fehlerText(e)); return; }
+    el.querySelector('[data-testid="regeln-paperless-bearbeiten"]').focus();
+  };
+  const zeile = (r, i) => h("li", { tid: `regeln-paperless-regel-${i + 1}`, class: `karte regel-zeile regel-zeile-beleg${r.aktiv ? "" : " inaktiv"}` },
+    h("span", { class: "regel-nr" }, `${i + 1}.`),
+    h("div", { class: "regel-inhalt" }, h("strong", null, r.name), r.aktiv ? null : h("span", { class: "klein" }, " ausgeschaltet"),
+      h("div", { class: "regel-bedingung" }, "Wenn ", hervorgehoben(r.wenn, felder.regel)),
+      h("div", { class: "regel-bedingung" }, "suche ", h("code", null, r.suche), " und hänge an: ",
+        r.dokumente ? hervorgehoben(r.dokumente, felder.dokument) : "alle gefundenen")),
+    knopfLeiste(knopf("Bearbeiten…", { "aria-label": `Bearbeiten: Paperless-Regel ${r.name}`, onclick: (e) => regelwerkDialog(e.currentTarget, neuZeichnen, i) })));
+  const zeichnen = (w) => el.replaceChildren(
+    h("h2", { id: "regeln-paperless-titel" }, `Belege aus Paperless (${w.regeln.length})`),
+    h("p", { class: "hinweis klein" }, "Welche Dokumente „Mit Paperless abgleichen“ zu einer Buchung vorschlägt. Es gilt die erste Regel, die Dokumente auswählt."
+      + (w.vorgabe ? " Noch nicht angepasst: Das sind die mitgelieferten Regeln." : "")),
+    h("ol", { class: "regel-liste", "aria-label": "Regeln für Belege aus Paperless" }, w.regeln.map(zeile)),
+    knopfLeiste(knopf("Regelwerk bearbeiten …", { tid: "regeln-paperless-bearbeiten", onclick: (e) => regelwerkDialog(e.currentTarget, neuZeichnen) })));
+  zeichnen(werk);
+  return el;
+}
+
+/** `offen`: Nummer der Regel (ab 0), die aufgeklappt beginnt. */
+export async function regelwerkDialog(ausloeser, danach, offen = null) {
   let werk;
   try { werk = await api("GET", "/api/paperless/regelwerk"); } catch (e) { melde("fehler", fehlerText(e)); return null; }
-  return dialog("regelwerk-dialog", "Regelwerk für Paperless", (inhalt, d) => {
+  const d = dialog("regelwerk-dialog", "Regelwerk für Paperless", (inhalt, d) => {
     const liste = h("div", { tid: "regelwerk-liste" });
     const umsortieren = (karte, schritt) => {
       if (!schritt) { karte.remove(); neu.focus(); return; }
@@ -257,4 +290,7 @@ export async function regelwerkDialog(ausloeser, danach) {
       werk.vorgabe ? h("p", { class: "klein", tid: "regelwerk-ist-vorgabe" }, "Das sind die mitgelieferten Regeln. Ändere sie nach Bedarf.") : null,
       liste, neu, knopfLeiste(speichern, vorgabe, knopf("Abbrechen", { tid: "regelwerk-abbrechen", onclick: () => d.schliessen(null) }))].filter(Boolean));
   }, { schliessenKnopf: "regelwerk-schliessen", klasse: "dialog-breit", ausloeser });
+  const karte = offen === null ? null : document.querySelectorAll('[data-testid="regelwerk-regel"]')[offen];
+  if (karte) { karte.open = true; karte.querySelector("input").focus(); }
+  return d;
 }

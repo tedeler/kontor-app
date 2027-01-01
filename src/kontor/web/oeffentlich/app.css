@@ -1225,6 +1225,9 @@ html[data-thema="dunkel"] mark.treffer { background: #6a5a12; }
 .regel-auto-leiste { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin: .3rem 0 .6rem; }
 .regel-zeile.regel-zeile-auto { grid-template-columns: auto 1fr auto; }
 [data-layout="mobil"] .regel-zeile.regel-zeile-auto { grid-template-columns: auto 1fr; }
+.regel-zeile.regel-zeile-beleg { grid-template-columns: auto minmax(0, 1fr) auto; }
+[data-layout="mobil"] .regel-zeile.regel-zeile-beleg { grid-template-columns: minmax(0, 1fr); }
+.regel-zeile-beleg .regel-bedingung { overflow-wrap: anywhere; }
 
 .dialog-regel { width: min(78rem, 100%); }
 .regel-editor { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.2rem; }
@@ -1956,6 +1959,8 @@ button.option { width: 100%; border: 0; background: none; color: inherit; font: 
 @media (max-width: 1100px) {
   [data-layout="desktop"] .regel-zeile { grid-template-columns: auto auto auto 1fr; }
   [data-layout="desktop"] .regel-zeile > .knopf-leiste { grid-column: 4 / -1; margin-top: 0; }
+  [data-layout="desktop"] .regel-zeile.regel-zeile-beleg { grid-template-columns: auto minmax(0, 1fr); }
+  [data-layout="desktop"] .regel-zeile.regel-zeile-beleg > .knopf-leiste { grid-column: 2; }
   [data-layout="desktop"] .mb-jahresraster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
