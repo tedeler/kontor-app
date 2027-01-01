@@ -22,9 +22,9 @@ def _bild(page, name):
         page.screenshot(path=str(pathlib.Path(ordner) / f"{name}.png"))
 
 
-def _axe(page):
+def _axe(page, bereich=".dialog-huelle"):
     page.evaluate(resources.files("axe_playwright_python").joinpath("axe.min.js").read_text(encoding="utf-8"))
-    assert not (maengel := page.evaluate(AXE.replace("axe.run(document", "axe.run('.dialog-huelle'"))), maengel
+    assert not (maengel := page.evaluate(AXE.replace("axe.run(document", f"axe.run('{bereich}'"))), maengel
 
 
 def _einrichten(url, tmp_path, zweck):
@@ -151,14 +151,55 @@ def test_regelwerk_bearbeiten(umgebung, tmp_path):  # noqa: F811
     expect(tid(page, f"abgleich-wahl-{b3}-{rechnung}")).not_to_be_checked()
     with httpx.Client(trust_env=False) as c:
         assert [r["name"] for r in c.get(f"{url}/api/paperless/regelwerk").json()["regeln"]] == ["Amazon-Bestellung", "Rechnungsnummer", "Meine", "Händler und Betrag"]
-    # aus den Einstellungen, zurück zur Vorgabe
+    # Die Einstellungen führen zur Seite „Regeln“ (D-383); dort zurück zur Vorgabe
     page.goto(url + "/einstellungen?bereich=daten")
     tid(page, "paperless-regelwerk").click()
+    expect(page).to_have_url(url + "/regeln")
+    abschnitt = tid(page, "regeln-paperless")
+    expect(abschnitt.locator("strong")).to_have_text(["Amazon-Bestellung", "Rechnungsnummer", "Meine", "Händler und Betrag"])
+    tid(page, "regeln-paperless-bearbeiten").click()
     tid(page, "regelwerk-vorgabe").click()
     tid(page, "bestaetigen-dialog").get_by_role("button", name="Vorgabe wiederherstellen").click()
     expect(tid(page, "regelwerk-dialog")).to_have_count(0)
     with httpx.Client(trust_env=False) as c:
         assert c.get(f"{url}/api/paperless/regelwerk").json()["vorgabe"] is True
+    expect(abschnitt.locator("strong")).to_have_text(["Amazon-Bestellung", "Rechnungsnummer", "Händler und Betrag"])
+
+
+def test_regelwerk_auf_der_seite_regeln(umgebung, browser, tmp_path):  # noqa: F811
+    """D-383: Das Regelwerk steht unter „Regeln“, auch ohne Buchungsregeln; ohne Paperless fehlt es."""
+    url, page, _, zweck = umgebung
+    page.goto(url + "/regeln")
+    expect(tid(page, "seite-regeln")).to_contain_text("Noch keine Regeln")
+    expect(tid(page, "regeln-paperless")).to_have_count(0)
+    _einrichten(url, tmp_path, zweck)
+    page.goto(url + "/regeln")
+    expect(tid(page, "regeln-paperless")).to_contain_text("Noch nicht angepasst")
+    _bild(page, "regeln-desktop")
+    _axe(page, "main")
+    page.set_viewport_size({"width": 1000, "height": 800})   # schmal: Knöpfe unter dem Inhalt, Ausdrücke behalten Platz
+    breite = "e => e.getBoundingClientRect().width"
+    assert tid(page, "regeln-paperless-regel-1").locator(".regel-inhalt").evaluate(breite) > 500
+    page.set_viewport_size({"width": 1280, "height": 800})
+    # „Bearbeiten“ einer Regel klappt genau diese auf; nach dem Speichern steht der neue Stand da
+    tid(page, "regeln-paperless-regel-2").get_by_role("button").click()
+    karten = tid(page, "regelwerk-regel")
+    name = karten.nth(1).locator('[data-testid="regelwerk-name"]')
+    expect(name).to_be_focused()
+    assert karten.evaluate_all("l => l.map((k) => k.open)") == [False, True, False]
+    name.fill("Nummer der Rechnung")
+    karten.nth(1).locator('[data-testid="regelwerk-aktiv"]').uncheck()
+    tid(page, "regelwerk-speichern").click()
+    expect(tid(page, "regelwerk-dialog")).to_have_count(0)
+    zweite = tid(page, "regeln-paperless-regel-2")
+    expect(zweite).to_contain_text("Nummer der Rechnung")
+    expect(zweite).to_contain_text("ausgeschaltet")
+    expect(tid(page, "regeln-paperless")).not_to_contain_text("Noch nicht angepasst")
+    with seite(browser, url, **HANDY) as handy:
+        handy.goto(url + "/regeln")
+        expect(tid(handy, "regeln-paperless")).to_be_visible()
+        _bild(handy, "regeln-handy")
+        assert handy.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
 
 
 def test_am_handy_ohne_ueberlauf(umgebung, browser, tmp_path):  # noqa: F811

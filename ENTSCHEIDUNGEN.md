@@ -5930,3 +5930,9 @@ es bei „💬“ mit Anzahl, weil mehrere Texte in einer Zeile nicht lesbar wä
 - **Gelöst wird von der Buchung,** nicht in Paperless und nicht an anderen Buchungen. Hängt ein Dokument danach nirgends mehr, entfällt es in Kontor wie bisher; Rückgängig holt es zurück.
 - **Die Anfrage nennt die Dokumente einzeln** (`entfernen`): Es verschwindet nur, was die Liste gezeigt hat, nicht, was inzwischen dazukam.
 - **`gewaehlt` gilt auch für schon Angehängtes:** Was die Regel nicht auswählt, hat keinen Haken und fiele weg.
+
+## D-383 Regelwerk für Paperless auf der Seite „Regeln“ (`belegregeln`, 2027-01-01, ergänzt D-380)
+
+- **Auftrag:** „Das Regelwerk ist nicht unter ‚Regeln‘ aufgeführt. Da gehört es hin.“
+- **Eigener Abschnitt** statt gemischter Liste: Diese Regeln wählen Dokumente aus und vergeben weder Kategorie noch Tags; ihre Reihenfolge gilt nur unter sich.
+- **Ein Ort:** In den Einstellungen bleibt nur ein Verweis dorthin. Ohne eingerichtetes Paperless fehlt der Abschnitt.

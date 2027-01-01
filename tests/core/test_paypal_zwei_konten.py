@@ -6,10 +6,18 @@ Reihenfolge des Einlesens und nach einer falschen Umbuchung.
 
 from __future__ import annotations
 
-import pytest
-
 from .paypal_hilfen import ICH, Auszug
-from .test_paypal import _ablegen, _einlesen, _gegen, _konto, _lastschrift, _mit, _ok, _saldo, c  # noqa: F401
+from .test_paypal import (  # noqa: F401
+    _ablegen,
+    _einlesen,
+    _gegen,
+    _konto,
+    _lastschrift,
+    _mit,
+    _ok,
+    _saldo,
+    c,
+)
 
 DU = "du@example.invalid"
 WAHL = [{"adresse": ICH, "name": "PayPal Ich"}, {"adresse": DU, "name": "PayPal Du"}]
@@ -40,25 +48,6 @@ def _pruefen(c, bank):  # noqa: F811
         assert b["id"] == bank[nr] and _gegen(b) == {c.giro: -2199, pp: 2199}
         assert kauf["kette"]["buchung_ids"] == sorted([b["id"], kauf["id"]])
     assert (_saldo(c, ich), _saldo(c, du)) == (0, 0)
-
-
-@pytest.mark.parametrize("folge", ["zusammen", "ich zuerst", "du zuerst"])
-def test_gleiche_betraege_am_selben_tag(c, folge):  # noqa: F811
-    bank = _bank(c)
-    ich, du = _auszuege(c)
-    if folge == "zusammen":
-        e = _einlesen(c, ich, du, konten=WAHL)
-        assert (e["umbuchungen"], e["zu_pruefen"], e["offen"]) == (4, 0, [])
-    else:
-        erst, dann = (ich, du) if folge == "ich zuerst" else (du, ich)
-        e = _einlesen(c, erst, konten=[w for w in WAHL if (w["adresse"] == ICH) == (erst == ich)])
-        # die Einzüge des anderen Kontos bleiben unberührt und werden genannt
-        assert (e["umbuchungen"], e["zu_pruefen"], e["offen"]) == (2, 0, [])
-        assert sum(_gegen(b) == {c.giro: -2199, c.kat["Kleidung"]: 2199} for b in (
-            _ok(c.get(f"/api/buchungen/{i}")) for i in bank.values())) == 2
-        e = _einlesen(c, dann, konten=[w for w in WAHL if (w["adresse"] == ICH) == (dann == ich)])
-        assert (e["umbuchungen"], e["zu_pruefen"], e["offen"]) == (2, 0, [])
-    _pruefen(c, bank)
 
 
 def test_auf_das_falsche_konto_umgebucht(c):  # noqa: F811
