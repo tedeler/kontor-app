@@ -196,6 +196,29 @@ class PaperlessHttp:
             {"paperless_id": z["id"], "titel": str(z.get("title") or ""), "datum": str(z.get("created") or "")[:10] or None,
              "korrespondent": namen.get(z.get("correspondent"))} for z in zeilen if isinstance(z.get("id"), int)]}
 
+    def paypal_auszuege(self) -> list[dict]:
+        """CSV-Dateien, bei denen Titel, Korrespondent oder ein Tag „PayPal“ nennt (D-372), mit Inhalt (``roh``)."""
+        gefunden: dict[int, dict] = {}
+        for filter_ in ("title__icontains", "correspondent__name__icontains", "tags__name__icontains"):
+            seite, weiter = 1, True
+            while weiter and seite <= 20:
+                zeilen, gesamt = self._liste("documents/", {filter_: "paypal", "page_size": 100, "page": seite, "ordering": "-created",
+                                                            "fields": "id,title,created,original_file_name"})
+                gefunden |= {z["id"]: z for z in zeilen if isinstance(z.get("id"), int)
+                             and str(z.get("original_file_name") or "").casefold().endswith(".csv")}
+                weiter, seite = seite * 100 < gesamt, seite + 1
+        return [self.paypal_auszug(i, str(z.get("title") or ""), str(z.get("created") or "")[:10] or None)
+                for i, z in sorted(gefunden.items(), key=lambda x: (str(x[1].get("created") or ""), x[0]), reverse=True)]
+
+    def paypal_auszug(self, pid: int, titel: str, datum: str | None) -> dict:
+        d = {"paperless_id": pid, "titel": titel, "datum": datum, "roh": None, "fehler": None}
+        try:
+            return {**d, "roh": self.inhalt(pid, True)[1]}
+        except PaperlessFehler as f:
+            if f.allgemein:
+                raise
+            return {**d, "fehler": f.text}
+
     def _dokument(self, pid: int) -> dict:
         """Ohne Leserecht meldet Paperless das Dokument als nicht vorhanden (404); erst die Metadaten sagen „verboten“."""
         try:
@@ -350,6 +373,16 @@ class MockPaperless:
         return {"gesamt": len(zeilen), "treffer": [
             {"paperless_id": r[0], "titel": r[1], "datum": r[3], "korrespondent": r[2]}
             for r in zeilen[(seite - 1) * SEITE:seite * SEITE]]}
+
+    def paypal_auszuege(self) -> list[dict]:
+        with self._con() as con:
+            zeilen = list(con.execute("SELECT id, titel, korrespondent, datum, inhalt FROM dokument"
+                                      " WHERE typ = 'text/csv' ORDER BY id DESC"))
+        return [{"paperless_id": r[0], "titel": r[1], "datum": r[3], "roh": r[4], "fehler": None} for r in zeilen
+                if "paypal" in f"{r[1]} {r[2] or ''}".casefold()]
+
+    def paypal_auszug(self, pid: int, titel: str, datum: str | None) -> dict:
+        return {"paperless_id": pid, "titel": titel, "datum": datum, "roh": self._wert("inhalt", pid)[0], "fehler": None}
 
     def dokument(self, pid: int) -> dict:
         t, typ, n, datum = self._wert("titel, typ, length(inhalt), datum", pid)

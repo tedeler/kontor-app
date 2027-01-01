@@ -23,6 +23,7 @@ const DATEIEN = [
   "/oeffentlich/app/tabs.js",
   "/oeffentlich/app/dokumente.js",
   "/oeffentlich/app/paperless.js",
+  "/oeffentlich/app/paypal.js",
   "/oeffentlich/app/pdfansicht.js",
   "/oeffentlich/app/erwartet.js",
   "/oeffentlich/app/mail.js",

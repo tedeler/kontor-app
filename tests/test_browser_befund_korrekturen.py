@@ -15,7 +15,7 @@ HEUTE = dt.date(2026, 12, 28)
 SEITEN = {"/": "uebersicht", "/konten": "konten", "/kategorien": "kategorien", "/tags": "tags", "/empfaenger": "empfaenger",
           "/kredite": "kredite", "/erwartet": "erwartet", "/mail": "mail", "/berichte": "berichte",
           "/berichte?art=geldfluss": "berichte", "/regeln": "regeln", "/vorlagen": "vorlagen", "/dubletten": "dubletten",
-          "/import": "import", "/sync": "sync", "/protokoll": "protokoll", "/einstellungen": "einstellungen",
+          "/import": "import", "/paypal": "paypal", "/sync": "sync", "/protokoll": "protokoll", "/einstellungen": "einstellungen",
           "/benachrichtigungen": "benachrichtigungen", "/konten/1": "konto"}
 # region: der Mock-Hinweis steht bewusst außerhalb der Bereiche; label-content-name-mismatch: Symbolzeichen im Knopf
 AXE = """async () => {

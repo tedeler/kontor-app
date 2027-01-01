@@ -37,7 +37,7 @@ from . import (__version__, ausdruck, auswertungen, berichte, buch, db, export, 
                sicherung, verschieben, vorlagen, wiederkehrend)
 from . import aktualisierung
 from . import abgleich, anbieter, ausgleich, bankzugang, bestellmail, config_anzeige, dokumente, erwartung, kontonamen
-from . import analysen, datenschutz, geraetesperre, paperless, sicherung_share, sicherungspunkte, kommentare, sonderposten, umbuchung
+from . import analysen, datenschutz, geraetesperre, paperless, paypal, sicherung_share, sicherungspunkte, kommentare, sonderposten, umbuchung
 from . import anmeldung as anm
 from . import version as versionsinfo
 from .geheimnisse import REST_NAMEN
@@ -59,7 +59,7 @@ WEB = pathlib.Path(__file__).parent / "web"
 SPA_ROUTEN = ["/", "/konten", "/konten/{konto_id:int}", "/kategorien", "/tags", "/konfiguration", "/erwartet", "/mail", "/kredite",
               "/kredite/{kredit_id:int}", "/berichte", "/berichte/monat", "/import", "/einstellungen", "/protokoll", "/sicherung", "/empfaenger", "/regeln", "/lernmodell",
               "/vorlagen", "/dubletten", "/sync", "/sync/konten", "/benachrichtigungen", "/suche", "/tan/{tan_id:int}",
-              "/mail/postfaecher/{postfach_id:int}", "/buchungen/{buchung_id:int}", "/paperless/{paperless_id:int}"]
+              "/mail/postfaecher/{postfach_id:int}", "/buchungen/{buchung_id:int}", "/paperless/{paperless_id:int}", "/paypal"]
 MOCK_HINWEIS = "Mock-Modus: Es werden ausschließlich synthetische Testdaten verwendet (eigene Mock-Datenbank)."
 
 
@@ -289,6 +289,9 @@ SHARE = {"art": S("enum", pflicht=True, werte=("smb", "verzeichnis")),   # D-341
 PAPERLESS = {"url": S("str", pflicht=True, max_len=500), "token": S("str", nullbar=True, max_len=500),   # D-357
              "link_url": S("str", nullbar=True, max_len=500), "kontor_url": S("str", nullbar=True, max_len=500),
              "feld": S("str", nullbar=True, max_len=100)}
+PAYPAL_EINLESEN = {"paperless_ids": S("int_liste", pflicht=True, min_items=1, max_items=100, eindeutig=True), "trocken": S("bool"),   # D-372
+                   "konten": S("objekte", unter={"adresse": S("str", pflicht=True, strip=True, min_len=3, max_len=251), "konto_id": S("int"),
+                                                 "name": S("str", strip=True, min_len=1, max_len=200)})}
 PUNKT_KENNUNG = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{6}$")
 LERN_EINSTELLUNGEN = {"schwelle_promille": S("int"), "regeln_automatisch": S("bool")}
 DUBLETTE_AUFLOESEN = {
@@ -2106,6 +2109,31 @@ def create_app(config: KontorConfig | None = None) -> fastapi.FastAPI:
             return RedirectResponse(await lesen(paperless.dokument_adresse, d["paperless_id"]), 307)
         except paperless.PaperlessFehler as f:
             raise paperless_fehler(f) from None
+
+    # ------------------------------------------------- PayPal-Konto (D-372, paypal.md)
+    @endpunkt("GET", "/api/paypal")
+    async def paypal_lesen(request: Request):
+        return await lesen(lambda con: paypal.sicht(con, paperless.einstellungen(con) is not None))
+
+    @endpunkt("GET", "/api/paypal/auszuege")
+    async def paypal_auszuege(request: Request):
+        dateien = await paperless_ruf(lambda c: c.paypal_auszuege())
+        return {"auszuege": await lesen(lambda con: [paypal.auszug_sicht(con, d) for d in dateien])}
+
+    @endpunkt("POST", "/api/paypal/einlesen")
+    async def paypal_einlesen(request: Request):
+        d = await koerper(request, PAYPAL_EINLESEN)
+        wahl = d.get("konten") or []
+        for i, w in enumerate(wahl):
+            if ("name" in w) == ("konto_id" in w):
+                raise Validierungsfehler([fehler_eintrag(["body", "konten", i], "Entweder „name“ oder „konto_id“ angeben.")])
+
+        def laden(c) -> list[dict]:
+            infos = [(i, c.dokument(i)) for i in d["paperless_ids"]]
+            return [c.paypal_auszug(i, m["titel"], m["datum"]) for i, m in infos]
+        dateien = await paperless_ruf(laden)
+        return await lesen(lambda con: paypal.einlesen(con, dateien, wahl, d.get("trocken", False), sync.jetzt_text(), config.benutzer,
+                                                       config.lernmodell_automatisch))
 
     def dokument_ziel(d: dict) -> int | None:
         """D-360: ``erwartung_id`` statt ``buchung_ids`` hängt das Dokument an eine geplante Zahlung."""

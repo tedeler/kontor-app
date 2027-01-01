@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Kontor REST-API
-  version: 2.43.0
+  version: 2.44.0
   description: |
     REST-Schnittstelle von Kontor, Meilensteine 1 bis 10. Verbindlicher Vertrag
     zwischen Implementierung und Tests. Fachliche Regeln stehen in
@@ -1268,6 +1268,104 @@ paths:
             `import_datei_beschaedigt`, `import_inhalt_ungueltig`) und
             `fehler.details` = vollständiges `ImportErgebnis`
             (`erfolgreich = false`). Nichts wurde importiert.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/paypal:
+    get:
+      tags: [import]
+      operationId: paypalLesen
+      summary: "D-372: PayPal-Konten und Verbindung zu Paperless"
+      responses:
+        "200":
+          description: Stand
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaypalStand"}
+
+  /api/paypal/auszuege:
+    get:
+      tags: [import]
+      operationId: paypalAuszuege
+      summary: "D-372: CSV-Auszüge von PayPal in Paperless, jüngste zuerst, mit Stand"
+      responses:
+        "200":
+          description: Auszüge
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [auszuege]
+                properties:
+                  auszuege:
+                    type: array
+                    items: {$ref: "#/components/schemas/PaypalAuszug"}
+        "409":
+          description: "`paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "502":
+          description: "Paperless nicht erreichbar oder abgelehnt (paperless.md 5)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+
+  /api/paypal/einlesen:
+    post:
+      tags: [import]
+      operationId: paypalEinlesen
+      summary: "D-372: Auszüge einlesen (eine Änderung) oder mit trocken nur durchrechnen"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [paperless_ids]
+              properties:
+                paperless_ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  uniqueItems: true
+                  items: {type: integer}
+                trocken: {type: boolean, default: false}
+                konten:
+                  type: array
+                  description: "Für Adressen ohne Konto: genau eins von name (neues PayPal-Konto) und konto_id (vorhandenes PayPal-Konto)"
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [adresse]
+                    properties:
+                      adresse: {type: string, minLength: 3, maxLength: 251}
+                      name: {type: string, minLength: 1, maxLength: 200}
+                      konto_id: {type: integer}
+      responses:
+        "200":
+          description: Ergebnis
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/PaypalErgebnis"}
+        "404": {$ref: "#/components/responses/NichtGefunden"}
+        "409":
+          description: |
+            `paypal_adresse_unbekannt` (Adresse ohne Konto und ohne Eintrag in `konten`), `paypal_konto_falsch`,
+            `paperless_nicht_eingerichtet`, `geheimnisse_gesperrt`, `token_fehlt`. Nichts wurde geändert.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "422":
+          description: "`validierung`; `paypal_csv_ungueltig` mit `details.paperless_id` (nichts wurde geändert)"
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Fehler"}
+        "502":
+          description: "Paperless nicht erreichbar oder abgelehnt (paperless.md 5)"
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Fehler"}
@@ -6871,6 +6969,89 @@ components:
           oneOf:
             - {$ref: "#/components/schemas/Id"}
             - {type: "null"}
+
+    PaypalStand:
+      type: object
+      additionalProperties: false
+      required: [konten, paperless]
+      properties:
+        konten:
+          type: array
+          description: PayPal-Konten mit den E-Mail-Adressen, an denen ihre Auszüge erkannt werden
+          items:
+            type: object
+            additionalProperties: false
+            required: [konto_id, name, adressen]
+            properties:
+              konto_id: {type: integer}
+              name: {type: string}
+              adressen: {type: array, items: {type: string}}
+        paperless: {type: boolean, description: Verbindung zu Paperless ist eingerichtet}
+
+    PaypalAuszug:
+      type: object
+      additionalProperties: false
+      required: [paperless_id, titel, datum, stand, hinweis, von, bis, zahlungen, neu, offen, adresse, konto_id]
+      properties:
+        paperless_id: {type: integer, minimum: 1}
+        titel: {type: string}
+        datum: {type: [string, "null"], format: date}
+        stand: {type: string, enum: [neu, teilweise, eingelesen, ungueltig]}
+        hinweis: {type: [string, "null"]}
+        von: {type: [string, "null"], format: date}
+        bis: {type: [string, "null"], format: date}
+        zahlungen: {type: integer, minimum: 0}
+        neu: {type: integer, minimum: 0, description: noch nicht gebuchte Zahlungen}
+        offen: {type: integer, minimum: 0, description: gebuchte Bankbewegungen ohne Bankbuchung}
+        adresse: {type: [string, "null"], description: eigene E-Mail-Adresse im Auszug}
+        konto_id: {type: [integer, "null"], description: "PayPal-Konto dieser Adresse; null, wenn sie neu ist"}
+
+    PaypalErgebnis:
+      type: object
+      additionalProperties: false
+      required: [trocken, aenderung_id, zahlungen_neu, zahlungen_vorhanden, umbuchungen, uebergangen, ohne_kategorie, offen, konten]
+      properties:
+        trocken: {type: boolean}
+        aenderung_id: {type: [integer, "null"]}
+        zahlungen_neu: {type: integer, minimum: 0}
+        zahlungen_vorhanden: {type: integer, minimum: 0}
+        umbuchungen: {type: integer, minimum: 0}
+        uebergangen: {type: integer, minimum: 0}
+        ohne_kategorie: {type: integer, minimum: 0}
+        offen:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [buchung_id, konto_id, konto, datum, betrag, name, grund]
+            properties:
+              buchung_id: {type: [integer, "null"], description: "null beim Probelauf"}
+              konto_id: {type: [integer, "null"], description: "null, solange das PayPal-Konto nur im Probelauf besteht"}
+              konto: {type: string, description: Name des PayPal-Kontos}
+              datum: {type: string, format: date}
+              betrag: {type: integer, description: "Cent auf dem PayPal-Konto (Einzug positiv)"}
+              name: {type: [string, "null"]}
+              grund: {type: string, enum: [keine, mehrere, haendler, gesperrt, angaben]}
+        konten:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [konto_id, name, zahlungen_neu, kontostand]
+            properties:
+              konto_id: {type: [integer, "null"]}
+              name: {type: string}
+              zahlungen_neu: {type: integer, minimum: 0}
+              kontostand:
+                description: "null, wenn jüngere Zahlungen schon gebucht sind"
+                oneOf:
+                  - {type: "null"}
+                  - type: object
+                    additionalProperties: false
+                    required: [paypal, kontor]
+                    properties:
+                      paypal: {type: integer}
+                      kontor: {type: integer}
 
     Importvorgang:
       type: object
