@@ -435,7 +435,7 @@ nicht mehr. Ein Thread schreibt Tests und Code.
   `kontor-geraet-gesperrt`.
 - D-351 „im Zweifel verdeckt“: Aufdecken nur über `geraetAufdecken`/`geraetSperrseiteSchliessen` nach einer
   Bestätigung des Servers, nie im Fehlerzweig. `serverKontakt.zeit` (`kern.js`) zählt nur erfolgreiche Antworten außer
-  `/api/geraet…`. Der Merker `kontor.geraet` (nur `pin`, `frist`) wird in `haupt.js` geschrieben und in `thema.js`
+  `/api/geraet…`, und zwar ab dem Absenden (D-374, `bestaetigt`). Der Merker `kontor.geraet` (nur `pin`, `frist`) wird in `haupt.js` geschrieben und in `thema.js`
   gelesen; beide Stellen zusammen ändern.
 
 ## Hinweise zum Datenschutzmodus (Feature `datenschutz-modus`, D-367)

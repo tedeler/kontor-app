@@ -96,3 +96,58 @@ def test_ohne_server_bleibt_kontor_verdeckt(tmp_path, browser, monkeypatch):  # 
         expect(tid(page, "geraet-sperre")).to_have_count(0)
         bereit(page, "einstellungen")
         assert page.evaluate("() => getComputedStyle(document.querySelector('[data-testid=app]')).visibility") == "visible"
+
+
+def test_spaete_antwort_zaehlt_ab_dem_absenden(tmp_path, browser):  # noqa: F811
+    """D-374: Eine Antwort, die erst nach einem Zeitsprung (Ruhezustand) ankommt, belegt nur den Stand beim Absenden."""
+    with server(tmp_path) as (url, _), seite(browser, url, **HANDY) as page:
+        page.clock.install()
+        page.goto(url + "/einstellungen")
+        bereit(page, "einstellungen")
+        angehalten = []
+        page.route("**/api/**", lambda route: route.abort())   # die laufenden Abfragen der Seite wären zu Recht frisch
+        page.route("**/api/benutzer", lambda route: angehalten.append(route))
+        with page.expect_request("**/api/benutzer"):
+            gesendet = page.evaluate("""async () => {
+              const k = await import("/oeffentlich/app/kern.js");
+              const t = Date.now();
+              window.__antwort = k.api("GET", "/api/benutzer").then(() => k.serverKontakt.zeit);
+              return t;
+            }""")
+        page.clock.pause_at(gesendet / 1000 + 330)
+        kontakt = page.evaluate("async () => (await import('/oeffentlich/app/kern.js')).serverKontakt.zeit")
+        while not angehalten:
+            page.wait_for_timeout(20)
+        angehalten[0].continue_()
+        assert page.evaluate("() => window.__antwort") <= max(gesendet + 1000, kontakt)
+
+
+def test_spaete_bestaetigung_oeffnet_die_sperrseite_nicht(tmp_path, browser):  # noqa: F811
+    """D-374: „Nicht gesperrt“ auf eine Anfrage, die länger als die Frist zurückliegt, deckt nichts auf."""
+    from kontor.anmeldung import passwort_setzen
+
+    with server(tmp_path, anmeldung=True) as (url, config), seite(browser, url, **HANDY) as page:
+        passwort_setzen(config, PASSWORT)
+        page.clock.install()
+        page.goto(url + "/einstellungen?bereich=sicherheit")
+        tid(page, "anmeldung-passwort").fill(PASSWORT)
+        tid(page, "anmeldung-passwort").press("Enter")
+        bereit(page, "einstellungen")
+        for feld in ("geraete-pin-neu", "geraete-pin-wiederholen"):
+            tid(page, feld).fill("4711")
+        tid(page, "geraete-pin-festlegen").click()
+        expect(tid(page, "geraete-pin-status")).to_have_attribute("data-gesetzt", "ja")
+        angehalten = []
+        page.route("**/api/geraet/vordergrund", lambda route: angehalten.append(route))
+        page.evaluate(SICHTBARKEIT, "hidden")
+        with page.expect_request("**/api/geraet/vordergrund"):
+            page.evaluate(ZURUECK)
+        page.clock.fast_forward("05:30")
+        expect(tid(page, "geraet-sperre")).to_be_visible()
+        while not angehalten:
+            page.wait_for_timeout(20)
+        with page.expect_response("**/api/geraet/vordergrund"):
+            angehalten[0].fulfill(json={"verfuegbar": True, "pin_gesetzt": True, "gesperrt": False, "sperre_nach_sekunden": 300})
+        page.evaluate("() => new Promise((r) => requestAnimationFrame(() => r()))")
+        expect(tid(page, "geraet-sperre")).to_be_visible()
+        assert page.evaluate(APP_UNSICHTBAR) is True
